@@ -28402,6 +28402,35 @@ select{
   background:#f6f9ff; border:1.5px dashed #b9cdea; color:#274168;
 }
 .hintbox b{color:#b0457e}
+/* ===== 密码锁 ===== */
+#lockWrap{
+  position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(900px 600px at 30% 20%,#f4f0ff,#eef4ff 60%,#fdf1f7);
+  padding:20px;
+}
+#lockWrap.hide{display:none}
+.hintbox{
+  margin-top:12px; padding:12px 14px; border-radius:14px; font-size:.94rem; line-height:1.7;
+  background:#f6f9ff; border:1.5px dashed #b9cdea; color:#274168;
+}
+.hintbox b{color:#b0457e}
+.lockcard{
+  background:rgba(255,255,255,.94); border:1.5px solid rgba(120,150,190,.3);
+  border-radius:22px; padding:22px 20px; max-width:340px; width:100%; text-align:center;
+  box-shadow:0 18px 44px -20px rgba(35,70,120,.45);
+}
+.lockcard b{font-size:1.06rem}
+.lockcard p{font-size:.86rem;color:#5b7396;line-height:1.6;margin:8px 0 14px}
+.lockcard input{
+  width:70%; min-height:52px; text-align:center; letter-spacing:.35em; font-size:1.2rem;
+  border-radius:14px; border:1.5px solid rgba(20,40,70,.28); background:#fff; color:#1d3354;
+}
+.lockcard button{
+  display:block; width:100%; margin-top:12px; min-height:52px; border:0; border-radius:14px;
+  color:#fff; font-size:1rem; font-weight:800; font-family:inherit; cursor:pointer;
+  background:linear-gradient(135deg,#2f5d9e,#b0457e);
+}
+#lockErr{display:block;margin-top:8px;font-size:.82rem;color:#b91c1c;min-height:1.2em}
 .hintbox{
   margin-top:14px;padding:14px 16px;border-radius:16px;font-size:.94rem;line-height:1.75;
   background:linear-gradient(180deg,#f7faff,#eef5ff);
@@ -28417,6 +28446,15 @@ select{
 </style>
 </head>
 <body>
+<div id="lockWrap">
+  <div class="lockcard">
+    <b>🔒 这个板块暂未开放</b>
+    <p>对话内容还在校对，老师输入口令才能进入。<br>学生端请暂不使用。</p>
+    <input id="lockInput" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="口令">
+    <button id="lockGo" type="button">进入</button>
+    <span id="lockErr"></span>
+  </div>
+</div>
 <div class="wrap">
   <h1>💬 对话练习</h1>
   <p class="sub">别人说一句，你想该问什么、还是该怎么回应。</p>
@@ -28564,6 +28602,35 @@ function finish() {
   $('scorePill').textContent = S.right + ' / ' + n;
   $('startBtn').classList.remove('hide');
 }
+
+/* ===== 口令锁：4321 ===== */
+(function () {
+  var CODE = '4321';
+  var wrap = document.getElementById('lockWrap');
+  var inp = document.getElementById('lockInput');
+  var err = document.getElementById('lockErr');
+  var KEY = 'dialogPractice.unlocked';
+  function unlocked() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function open() {
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    if (wrap) wrap.classList.add('hide');
+  }
+  if (unlocked()) { open(); return; }
+  function go() {
+    if (!inp) return;
+    if (inp.value.trim() !== CODE) {
+      if (err) err.textContent = '口令不对';
+      inp.value = '';
+      try { inp.focus(); } catch (e) {}
+      return;
+    }
+    open();
+  }
+  var btn = document.getElementById('lockGo');
+  if (btn) btn.addEventListener('click', go);
+  if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  try { inp.focus(); } catch (e) {}
+})();
 
 fillSel();
 </script>
