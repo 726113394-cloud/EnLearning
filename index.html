@@ -3101,9 +3101,10 @@ body{
 /* ---- 武器本体：剑 / 法杖 / 箭 ---- */
 .pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
 /* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
-.pkfx-blade { margin: -70px 0 0 -70px; width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.95) 34deg,
-    rgba(180,215,255,.55) 62deg, transparent 96deg);
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
   animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes pkfxBlade {
   0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
@@ -3111,14 +3112,15 @@ body{
   100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
 }
 /* 横扫：一圈炸开的光环，撑满教室大屏 */
-.pkfx-sweep { margin: -160px 0 0 -160px; width: 320px; height: 320px; border-radius: 50%;
-  border: 12px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 0 60px rgba(150, 190, 255, .95), inset 0 0 40px rgba(255, 255, 255, .8);
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
   animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
 @keyframes pkfxSweep {
   0% { opacity: 0; transform: scale(.2) rotate(0deg); }
   22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(3.6) rotate(90deg); }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
 }
 /* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
 .pkfx-crack { position: absolute; pointer-events: none;
@@ -3130,10 +3132,10 @@ body{
   100% { opacity: 0; transform: scale(1.01); }
 }
 /* 命中白光 */
-.pkfx-flash { width: var(--fw2, 300px); height: var(--fw2, 300px);
-  margin: calc(var(--fw2, 300px) / -2) 0 0 calc(var(--fw2, 300px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.98), rgba(255,150,140,.62) 38%, rgba(160,140,255,.35) 62%, transparent 74%);
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
   animation: pkfxFlash .38s ease-out forwards; }
 @keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
 /* 冲击环：一圈白边炸开 */
@@ -3144,11 +3146,11 @@ body{
 @keyframes pkfxRing {
   0% { opacity: 1; transform: scale(.28); }
   70% { opacity: .85; }
-  100% { opacity: 0; transform: scale(2.7); }
+  100% { opacity: 0; transform: scale(2); }
 }
 /* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
 .pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 40%, rgba(226, 32, 32, .54) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
   animation: pkfxVignette .55s ease-out forwards; }
 @keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
 /* 雷劈下来的电光 */
@@ -3387,6 +3389,38 @@ body{
         arrow: function (c, t, v) {
           tn(c, t, { type: 'sine', f0: 900, f1: 1700, dur: 0.20, vol: 0.26 * v });
           nz(c, t, { type: 'highpass', f0: 2200, dur: 0.22, vol: 0.20 * v, atk: 0.03 });
+        },
+        /* 🔫 手枪：脆响 + 低频冲击 + 短回声（沙鹰那种"砰"） */
+        gun: function (c, t, v) {
+          nz(c, t, { type: 'highpass', f0: 2600, dur: 0.06, vol: 0.86 * v, atk: 0.002 });
+          nz(c, t, { type: 'bandpass', f0: 900, f1: 260, dur: 0.20, vol: 0.70 * v, q: 0.9, atk: 0.002 });
+          tn(c, t, { type: 'square', f0: 190, f1: 60, dur: 0.16, vol: 0.34 * v });
+          tn(c, t, { type: 'sine', f0: 95, f1: 32, dur: 0.34, vol: 0.40 * v });
+          tn(c, t + 0.055, { type: 'triangle', f0: 3400, f1: 2200, dur: 0.05, vol: 0.12 * v });
+          nz(c, t + 0.16, { type: 'bandpass', f0: 1400, f1: 500, dur: 0.45, vol: 0.16 * v, q: 0.7, atk: 0.06 });
+        },
+        /* 🔫 AK 扫射：一串越来越散的爆音 + 一条底层轰鸣 */
+        ak: function (c, t, v) {
+          for (var i = 0; i < 8; i++) {
+            var d = i * 0.072;
+            nz(c, t + d, { type: 'highpass', f0: 2200, dur: 0.05, vol: (0.62 - i * 0.03) * v, atk: 0.001 });
+            nz(c, t + d, { type: 'bandpass', f0: 800, f1: 240, dur: 0.14, vol: (0.50 - i * 0.025) * v, q: 0.9, atk: 0.002 });
+            tn(c, t + d, { type: 'square', f0: 170, f1: 55, dur: 0.11, vol: (0.24 - i * 0.012) * v });
+          }
+          tn(c, t, { type: 'sine', f0: 80, f1: 30, dur: 0.90, vol: 0.26 * v });
+        },
+        /* 🪓 冷兵器砍击：闷而利的一记"剁"，比 slash 更重 */
+        chop: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 300, f1: 1200, dur: 0.10, vol: 0.66 * v, q: 1.1, atk: 0.002 });
+          tn(c, t, { type: 'triangle', f0: 420, f1: 120, dur: 0.14, vol: 0.40 * v, atk: 0.002 });
+          tn(c, t, { type: 'sine', f0: 130, f1: 44, dur: 0.28, vol: 0.44 * v });
+          nz(c, t + 0.05, { type: 'highpass', f0: 2400, dur: 0.12, vol: 0.22 * v, atk: 0.004 });
+        },
+        /* 🗡 刀光：一条拉开的长风声（比 slash 更长、更亮） */
+        whoosh: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 400, f1: 3000, dur: 0.30, vol: 0.52 * v, q: 1.2, atk: 0.03 });
+          nz(c, t + 0.14, { type: 'highpass', f0: 2600, f1: 4200, dur: 0.26, vol: 0.30 * v, atk: 0.02 });
+          tn(c, t + 0.10, { type: 'sine', f0: 2800, f1: 1600, dur: 0.20, vol: 0.14 * v });
         },
         /* 命中闷响 */
         thud: function (c, t, v) {
@@ -3661,15 +3695,15 @@ body{
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.6), '', 1900);
+      var big = add(l, ART.sword(1.12), '', 1900);
       SFX.play('sweep', 1);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
-        { transform: at(W / 2, H / 2, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
-        { transform: at(W / 2, H / 2, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
-        { transform: at(W / 2, H / 2, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
-        { transform: at(W / 2, H / 2, 'rotate(390deg) scale(1.05)'), opacity: 0 }
-      ], 1180, 'cubic-bezier(.4,0,.34,1)');
+        { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
+        { transform: at(W / 2, H * .44, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
+        { transform: at(W / 2, H * .44, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
+        { transform: at(W / 2, H * .44, 'rotate(390deg) scale(1.05)'), opacity: 0 }
+      ], 880, 'cubic-bezier(.4,0,.34,1)');
       setTimeout(function () {
         var rp = add(l, '', 'pkfx-sweep', 900);
         rp.style.left = W / 2 + 'px';
@@ -3681,7 +3715,7 @@ body{
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
-      drop(big, 1800);
+      drop(big, 1400);
     }
 
     /* ══ 法杖唤雷 ══ 法杖从 A 升起 → 杖顶聚光 → 雷劈到每个受击者 */
@@ -3875,6 +3909,9 @@ body{
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -8566,9 +8603,10 @@ body{
 /* ---- 武器本体：剑 / 法杖 / 箭 ---- */
 .pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
 /* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
-.pkfx-blade { margin: -70px 0 0 -70px; width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.95) 34deg,
-    rgba(180,215,255,.55) 62deg, transparent 96deg);
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
   animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes pkfxBlade {
   0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
@@ -8576,14 +8614,15 @@ body{
   100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
 }
 /* 横扫：一圈炸开的光环，撑满教室大屏 */
-.pkfx-sweep { margin: -160px 0 0 -160px; width: 320px; height: 320px; border-radius: 50%;
-  border: 12px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 0 60px rgba(150, 190, 255, .95), inset 0 0 40px rgba(255, 255, 255, .8);
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
   animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
 @keyframes pkfxSweep {
   0% { opacity: 0; transform: scale(.2) rotate(0deg); }
   22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(3.6) rotate(90deg); }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
 }
 /* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
 .pkfx-crack { position: absolute; pointer-events: none;
@@ -8595,10 +8634,10 @@ body{
   100% { opacity: 0; transform: scale(1.01); }
 }
 /* 命中白光 */
-.pkfx-flash { width: var(--fw2, 300px); height: var(--fw2, 300px);
-  margin: calc(var(--fw2, 300px) / -2) 0 0 calc(var(--fw2, 300px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.98), rgba(255,150,140,.62) 38%, rgba(160,140,255,.35) 62%, transparent 74%);
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
   animation: pkfxFlash .38s ease-out forwards; }
 @keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
 /* 冲击环：一圈白边炸开 */
@@ -8609,11 +8648,11 @@ body{
 @keyframes pkfxRing {
   0% { opacity: 1; transform: scale(.28); }
   70% { opacity: .85; }
-  100% { opacity: 0; transform: scale(2.7); }
+  100% { opacity: 0; transform: scale(2); }
 }
 /* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
 .pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 40%, rgba(226, 32, 32, .54) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
   animation: pkfxVignette .55s ease-out forwards; }
 @keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
 /* 雷劈下来的电光 */
@@ -8852,6 +8891,38 @@ body{
         arrow: function (c, t, v) {
           tn(c, t, { type: 'sine', f0: 900, f1: 1700, dur: 0.20, vol: 0.26 * v });
           nz(c, t, { type: 'highpass', f0: 2200, dur: 0.22, vol: 0.20 * v, atk: 0.03 });
+        },
+        /* 🔫 手枪：脆响 + 低频冲击 + 短回声（沙鹰那种"砰"） */
+        gun: function (c, t, v) {
+          nz(c, t, { type: 'highpass', f0: 2600, dur: 0.06, vol: 0.86 * v, atk: 0.002 });
+          nz(c, t, { type: 'bandpass', f0: 900, f1: 260, dur: 0.20, vol: 0.70 * v, q: 0.9, atk: 0.002 });
+          tn(c, t, { type: 'square', f0: 190, f1: 60, dur: 0.16, vol: 0.34 * v });
+          tn(c, t, { type: 'sine', f0: 95, f1: 32, dur: 0.34, vol: 0.40 * v });
+          tn(c, t + 0.055, { type: 'triangle', f0: 3400, f1: 2200, dur: 0.05, vol: 0.12 * v });
+          nz(c, t + 0.16, { type: 'bandpass', f0: 1400, f1: 500, dur: 0.45, vol: 0.16 * v, q: 0.7, atk: 0.06 });
+        },
+        /* 🔫 AK 扫射：一串越来越散的爆音 + 一条底层轰鸣 */
+        ak: function (c, t, v) {
+          for (var i = 0; i < 8; i++) {
+            var d = i * 0.072;
+            nz(c, t + d, { type: 'highpass', f0: 2200, dur: 0.05, vol: (0.62 - i * 0.03) * v, atk: 0.001 });
+            nz(c, t + d, { type: 'bandpass', f0: 800, f1: 240, dur: 0.14, vol: (0.50 - i * 0.025) * v, q: 0.9, atk: 0.002 });
+            tn(c, t + d, { type: 'square', f0: 170, f1: 55, dur: 0.11, vol: (0.24 - i * 0.012) * v });
+          }
+          tn(c, t, { type: 'sine', f0: 80, f1: 30, dur: 0.90, vol: 0.26 * v });
+        },
+        /* 🪓 冷兵器砍击：闷而利的一记"剁"，比 slash 更重 */
+        chop: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 300, f1: 1200, dur: 0.10, vol: 0.66 * v, q: 1.1, atk: 0.002 });
+          tn(c, t, { type: 'triangle', f0: 420, f1: 120, dur: 0.14, vol: 0.40 * v, atk: 0.002 });
+          tn(c, t, { type: 'sine', f0: 130, f1: 44, dur: 0.28, vol: 0.44 * v });
+          nz(c, t + 0.05, { type: 'highpass', f0: 2400, dur: 0.12, vol: 0.22 * v, atk: 0.004 });
+        },
+        /* 🗡 刀光：一条拉开的长风声（比 slash 更长、更亮） */
+        whoosh: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 400, f1: 3000, dur: 0.30, vol: 0.52 * v, q: 1.2, atk: 0.03 });
+          nz(c, t + 0.14, { type: 'highpass', f0: 2600, f1: 4200, dur: 0.26, vol: 0.30 * v, atk: 0.02 });
+          tn(c, t + 0.10, { type: 'sine', f0: 2800, f1: 1600, dur: 0.20, vol: 0.14 * v });
         },
         /* 命中闷响 */
         thud: function (c, t, v) {
@@ -9126,15 +9197,15 @@ body{
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.6), '', 1900);
+      var big = add(l, ART.sword(1.12), '', 1900);
       SFX.play('sweep', 1);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
-        { transform: at(W / 2, H / 2, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
-        { transform: at(W / 2, H / 2, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
-        { transform: at(W / 2, H / 2, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
-        { transform: at(W / 2, H / 2, 'rotate(390deg) scale(1.05)'), opacity: 0 }
-      ], 1180, 'cubic-bezier(.4,0,.34,1)');
+        { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
+        { transform: at(W / 2, H * .44, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
+        { transform: at(W / 2, H * .44, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
+        { transform: at(W / 2, H * .44, 'rotate(390deg) scale(1.05)'), opacity: 0 }
+      ], 880, 'cubic-bezier(.4,0,.34,1)');
       setTimeout(function () {
         var rp = add(l, '', 'pkfx-sweep', 900);
         rp.style.left = W / 2 + 'px';
@@ -9146,7 +9217,7 @@ body{
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
-      drop(big, 1800);
+      drop(big, 1400);
     }
 
     /* ══ 法杖唤雷 ══ 法杖从 A 升起 → 杖顶聚光 → 雷劈到每个受击者 */
@@ -9340,6 +9411,9 @@ body{
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -15050,9 +15124,10 @@ document.addEventListener('DOMContentLoaded', function() {
 /* ---- 武器本体：剑 / 法杖 / 箭 ---- */
 .pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
 /* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
-.pkfx-blade { margin: -70px 0 0 -70px; width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.95) 34deg,
-    rgba(180,215,255,.55) 62deg, transparent 96deg);
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
   animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes pkfxBlade {
   0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
@@ -15060,14 +15135,15 @@ document.addEventListener('DOMContentLoaded', function() {
   100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
 }
 /* 横扫：一圈炸开的光环，撑满教室大屏 */
-.pkfx-sweep { margin: -160px 0 0 -160px; width: 320px; height: 320px; border-radius: 50%;
-  border: 12px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 0 60px rgba(150, 190, 255, .95), inset 0 0 40px rgba(255, 255, 255, .8);
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
   animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
 @keyframes pkfxSweep {
   0% { opacity: 0; transform: scale(.2) rotate(0deg); }
   22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(3.6) rotate(90deg); }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
 }
 /* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
 .pkfx-crack { position: absolute; pointer-events: none;
@@ -15079,10 +15155,10 @@ document.addEventListener('DOMContentLoaded', function() {
   100% { opacity: 0; transform: scale(1.01); }
 }
 /* 命中白光 */
-.pkfx-flash { width: var(--fw2, 300px); height: var(--fw2, 300px);
-  margin: calc(var(--fw2, 300px) / -2) 0 0 calc(var(--fw2, 300px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.98), rgba(255,150,140,.62) 38%, rgba(160,140,255,.35) 62%, transparent 74%);
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
   animation: pkfxFlash .38s ease-out forwards; }
 @keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
 /* 冲击环：一圈白边炸开 */
@@ -15093,11 +15169,11 @@ document.addEventListener('DOMContentLoaded', function() {
 @keyframes pkfxRing {
   0% { opacity: 1; transform: scale(.28); }
   70% { opacity: .85; }
-  100% { opacity: 0; transform: scale(2.7); }
+  100% { opacity: 0; transform: scale(2); }
 }
 /* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
 .pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 40%, rgba(226, 32, 32, .54) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
   animation: pkfxVignette .55s ease-out forwards; }
 @keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
 /* 雷劈下来的电光 */
@@ -15336,6 +15412,38 @@ document.addEventListener('DOMContentLoaded', function() {
         arrow: function (c, t, v) {
           tn(c, t, { type: 'sine', f0: 900, f1: 1700, dur: 0.20, vol: 0.26 * v });
           nz(c, t, { type: 'highpass', f0: 2200, dur: 0.22, vol: 0.20 * v, atk: 0.03 });
+        },
+        /* 🔫 手枪：脆响 + 低频冲击 + 短回声（沙鹰那种"砰"） */
+        gun: function (c, t, v) {
+          nz(c, t, { type: 'highpass', f0: 2600, dur: 0.06, vol: 0.86 * v, atk: 0.002 });
+          nz(c, t, { type: 'bandpass', f0: 900, f1: 260, dur: 0.20, vol: 0.70 * v, q: 0.9, atk: 0.002 });
+          tn(c, t, { type: 'square', f0: 190, f1: 60, dur: 0.16, vol: 0.34 * v });
+          tn(c, t, { type: 'sine', f0: 95, f1: 32, dur: 0.34, vol: 0.40 * v });
+          tn(c, t + 0.055, { type: 'triangle', f0: 3400, f1: 2200, dur: 0.05, vol: 0.12 * v });
+          nz(c, t + 0.16, { type: 'bandpass', f0: 1400, f1: 500, dur: 0.45, vol: 0.16 * v, q: 0.7, atk: 0.06 });
+        },
+        /* 🔫 AK 扫射：一串越来越散的爆音 + 一条底层轰鸣 */
+        ak: function (c, t, v) {
+          for (var i = 0; i < 8; i++) {
+            var d = i * 0.072;
+            nz(c, t + d, { type: 'highpass', f0: 2200, dur: 0.05, vol: (0.62 - i * 0.03) * v, atk: 0.001 });
+            nz(c, t + d, { type: 'bandpass', f0: 800, f1: 240, dur: 0.14, vol: (0.50 - i * 0.025) * v, q: 0.9, atk: 0.002 });
+            tn(c, t + d, { type: 'square', f0: 170, f1: 55, dur: 0.11, vol: (0.24 - i * 0.012) * v });
+          }
+          tn(c, t, { type: 'sine', f0: 80, f1: 30, dur: 0.90, vol: 0.26 * v });
+        },
+        /* 🪓 冷兵器砍击：闷而利的一记"剁"，比 slash 更重 */
+        chop: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 300, f1: 1200, dur: 0.10, vol: 0.66 * v, q: 1.1, atk: 0.002 });
+          tn(c, t, { type: 'triangle', f0: 420, f1: 120, dur: 0.14, vol: 0.40 * v, atk: 0.002 });
+          tn(c, t, { type: 'sine', f0: 130, f1: 44, dur: 0.28, vol: 0.44 * v });
+          nz(c, t + 0.05, { type: 'highpass', f0: 2400, dur: 0.12, vol: 0.22 * v, atk: 0.004 });
+        },
+        /* 🗡 刀光：一条拉开的长风声（比 slash 更长、更亮） */
+        whoosh: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 400, f1: 3000, dur: 0.30, vol: 0.52 * v, q: 1.2, atk: 0.03 });
+          nz(c, t + 0.14, { type: 'highpass', f0: 2600, f1: 4200, dur: 0.26, vol: 0.30 * v, atk: 0.02 });
+          tn(c, t + 0.10, { type: 'sine', f0: 2800, f1: 1600, dur: 0.20, vol: 0.14 * v });
         },
         /* 命中闷响 */
         thud: function (c, t, v) {
@@ -15610,15 +15718,15 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.6), '', 1900);
+      var big = add(l, ART.sword(1.12), '', 1900);
       SFX.play('sweep', 1);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
-        { transform: at(W / 2, H / 2, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
-        { transform: at(W / 2, H / 2, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
-        { transform: at(W / 2, H / 2, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
-        { transform: at(W / 2, H / 2, 'rotate(390deg) scale(1.05)'), opacity: 0 }
-      ], 1180, 'cubic-bezier(.4,0,.34,1)');
+        { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
+        { transform: at(W / 2, H * .44, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
+        { transform: at(W / 2, H * .44, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
+        { transform: at(W / 2, H * .44, 'rotate(390deg) scale(1.05)'), opacity: 0 }
+      ], 880, 'cubic-bezier(.4,0,.34,1)');
       setTimeout(function () {
         var rp = add(l, '', 'pkfx-sweep', 900);
         rp.style.left = W / 2 + 'px';
@@ -15630,7 +15738,7 @@ document.addEventListener('DOMContentLoaded', function() {
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
-      drop(big, 1800);
+      drop(big, 1400);
     }
 
     /* ══ 法杖唤雷 ══ 法杖从 A 升起 → 杖顶聚光 → 雷劈到每个受击者 */
@@ -15824,6 +15932,9 @@ document.addEventListener('DOMContentLoaded', function() {
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -25974,9 +26085,10 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
 /* ---- 武器本体：剑 / 法杖 / 箭 ---- */
 .pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
 /* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
-.pkfx-blade { margin: -70px 0 0 -70px; width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.95) 34deg,
-    rgba(180,215,255,.55) 62deg, transparent 96deg);
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
   animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes pkfxBlade {
   0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
@@ -25984,14 +26096,15 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
   100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
 }
 /* 横扫：一圈炸开的光环，撑满教室大屏 */
-.pkfx-sweep { margin: -160px 0 0 -160px; width: 320px; height: 320px; border-radius: 50%;
-  border: 12px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 0 60px rgba(150, 190, 255, .95), inset 0 0 40px rgba(255, 255, 255, .8);
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
   animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
 @keyframes pkfxSweep {
   0% { opacity: 0; transform: scale(.2) rotate(0deg); }
   22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(3.6) rotate(90deg); }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
 }
 /* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
 .pkfx-crack { position: absolute; pointer-events: none;
@@ -26003,10 +26116,10 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
   100% { opacity: 0; transform: scale(1.01); }
 }
 /* 命中白光 */
-.pkfx-flash { width: var(--fw2, 300px); height: var(--fw2, 300px);
-  margin: calc(var(--fw2, 300px) / -2) 0 0 calc(var(--fw2, 300px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.98), rgba(255,150,140,.62) 38%, rgba(160,140,255,.35) 62%, transparent 74%);
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
   animation: pkfxFlash .38s ease-out forwards; }
 @keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
 /* 冲击环：一圈白边炸开 */
@@ -26017,11 +26130,11 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
 @keyframes pkfxRing {
   0% { opacity: 1; transform: scale(.28); }
   70% { opacity: .85; }
-  100% { opacity: 0; transform: scale(2.7); }
+  100% { opacity: 0; transform: scale(2); }
 }
 /* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
 .pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 40%, rgba(226, 32, 32, .54) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
   animation: pkfxVignette .55s ease-out forwards; }
 @keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
 /* 雷劈下来的电光 */
@@ -26260,6 +26373,38 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         arrow: function (c, t, v) {
           tn(c, t, { type: 'sine', f0: 900, f1: 1700, dur: 0.20, vol: 0.26 * v });
           nz(c, t, { type: 'highpass', f0: 2200, dur: 0.22, vol: 0.20 * v, atk: 0.03 });
+        },
+        /* 🔫 手枪：脆响 + 低频冲击 + 短回声（沙鹰那种"砰"） */
+        gun: function (c, t, v) {
+          nz(c, t, { type: 'highpass', f0: 2600, dur: 0.06, vol: 0.86 * v, atk: 0.002 });
+          nz(c, t, { type: 'bandpass', f0: 900, f1: 260, dur: 0.20, vol: 0.70 * v, q: 0.9, atk: 0.002 });
+          tn(c, t, { type: 'square', f0: 190, f1: 60, dur: 0.16, vol: 0.34 * v });
+          tn(c, t, { type: 'sine', f0: 95, f1: 32, dur: 0.34, vol: 0.40 * v });
+          tn(c, t + 0.055, { type: 'triangle', f0: 3400, f1: 2200, dur: 0.05, vol: 0.12 * v });
+          nz(c, t + 0.16, { type: 'bandpass', f0: 1400, f1: 500, dur: 0.45, vol: 0.16 * v, q: 0.7, atk: 0.06 });
+        },
+        /* 🔫 AK 扫射：一串越来越散的爆音 + 一条底层轰鸣 */
+        ak: function (c, t, v) {
+          for (var i = 0; i < 8; i++) {
+            var d = i * 0.072;
+            nz(c, t + d, { type: 'highpass', f0: 2200, dur: 0.05, vol: (0.62 - i * 0.03) * v, atk: 0.001 });
+            nz(c, t + d, { type: 'bandpass', f0: 800, f1: 240, dur: 0.14, vol: (0.50 - i * 0.025) * v, q: 0.9, atk: 0.002 });
+            tn(c, t + d, { type: 'square', f0: 170, f1: 55, dur: 0.11, vol: (0.24 - i * 0.012) * v });
+          }
+          tn(c, t, { type: 'sine', f0: 80, f1: 30, dur: 0.90, vol: 0.26 * v });
+        },
+        /* 🪓 冷兵器砍击：闷而利的一记"剁"，比 slash 更重 */
+        chop: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 300, f1: 1200, dur: 0.10, vol: 0.66 * v, q: 1.1, atk: 0.002 });
+          tn(c, t, { type: 'triangle', f0: 420, f1: 120, dur: 0.14, vol: 0.40 * v, atk: 0.002 });
+          tn(c, t, { type: 'sine', f0: 130, f1: 44, dur: 0.28, vol: 0.44 * v });
+          nz(c, t + 0.05, { type: 'highpass', f0: 2400, dur: 0.12, vol: 0.22 * v, atk: 0.004 });
+        },
+        /* 🗡 刀光：一条拉开的长风声（比 slash 更长、更亮） */
+        whoosh: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 400, f1: 3000, dur: 0.30, vol: 0.52 * v, q: 1.2, atk: 0.03 });
+          nz(c, t + 0.14, { type: 'highpass', f0: 2600, f1: 4200, dur: 0.26, vol: 0.30 * v, atk: 0.02 });
+          tn(c, t + 0.10, { type: 'sine', f0: 2800, f1: 1600, dur: 0.20, vol: 0.14 * v });
         },
         /* 命中闷响 */
         thud: function (c, t, v) {
@@ -26534,15 +26679,15 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.6), '', 1900);
+      var big = add(l, ART.sword(1.12), '', 1900);
       SFX.play('sweep', 1);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
-        { transform: at(W / 2, H / 2, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
-        { transform: at(W / 2, H / 2, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
-        { transform: at(W / 2, H / 2, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
-        { transform: at(W / 2, H / 2, 'rotate(390deg) scale(1.05)'), opacity: 0 }
-      ], 1180, 'cubic-bezier(.4,0,.34,1)');
+        { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
+        { transform: at(W / 2, H * .44, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
+        { transform: at(W / 2, H * .44, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
+        { transform: at(W / 2, H * .44, 'rotate(390deg) scale(1.05)'), opacity: 0 }
+      ], 880, 'cubic-bezier(.4,0,.34,1)');
       setTimeout(function () {
         var rp = add(l, '', 'pkfx-sweep', 900);
         rp.style.left = W / 2 + 'px';
@@ -26554,7 +26699,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
-      drop(big, 1800);
+      drop(big, 1400);
     }
 
     /* ══ 法杖唤雷 ══ 法杖从 A 升起 → 杖顶聚光 → 雷劈到每个受击者 */
@@ -26748,6 +26893,9 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -28139,7 +28287,15 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
             pkModeBtn.textContent = '📖 返回单人模式';
             players = [];
             nextPlayerId = 1;
-            addPlayer(); addPlayer();
+            /* 席位数由墙决定（PK 面板里加了丙/丁就有几个），写死在 localStorage['pk.seats']。
+               原来这里写死 addPlayer(); addPlayer(); —— 三人 PK 也只有两个操作台。 */
+            var wantSeats = 2;
+            try {
+                var raw = localStorage.getItem('pk.seats');
+                var n = parseInt(raw, 10);
+                if (n >= 2 && n <= 4) wantSeats = n;
+            } catch (e) { }
+            for (var si = 0; si < wantSeats; si++) addPlayer();
             updatePKContainer();
             resetPKGame();
         } else {
@@ -31095,9 +31251,10 @@ body.pk-mode .status-bar .info {
 /* ---- 武器本体：剑 / 法杖 / 箭 ---- */
 .pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
 /* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
-.pkfx-blade { margin: -70px 0 0 -70px; width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.95) 34deg,
-    rgba(180,215,255,.55) 62deg, transparent 96deg);
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
   animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes pkfxBlade {
   0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
@@ -31105,14 +31262,15 @@ body.pk-mode .status-bar .info {
   100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
 }
 /* 横扫：一圈炸开的光环，撑满教室大屏 */
-.pkfx-sweep { margin: -160px 0 0 -160px; width: 320px; height: 320px; border-radius: 50%;
-  border: 12px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 0 60px rgba(150, 190, 255, .95), inset 0 0 40px rgba(255, 255, 255, .8);
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
   animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
 @keyframes pkfxSweep {
   0% { opacity: 0; transform: scale(.2) rotate(0deg); }
   22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(3.6) rotate(90deg); }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
 }
 /* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
 .pkfx-crack { position: absolute; pointer-events: none;
@@ -31124,10 +31282,10 @@ body.pk-mode .status-bar .info {
   100% { opacity: 0; transform: scale(1.01); }
 }
 /* 命中白光 */
-.pkfx-flash { width: var(--fw2, 300px); height: var(--fw2, 300px);
-  margin: calc(var(--fw2, 300px) / -2) 0 0 calc(var(--fw2, 300px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,.98), rgba(255,150,140,.62) 38%, rgba(160,140,255,.35) 62%, transparent 74%);
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
   animation: pkfxFlash .38s ease-out forwards; }
 @keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
 /* 冲击环：一圈白边炸开 */
@@ -31138,11 +31296,11 @@ body.pk-mode .status-bar .info {
 @keyframes pkfxRing {
   0% { opacity: 1; transform: scale(.28); }
   70% { opacity: .85; }
-  100% { opacity: 0; transform: scale(2.7); }
+  100% { opacity: 0; transform: scale(2); }
 }
 /* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
 .pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 40%, rgba(226, 32, 32, .54) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
   animation: pkfxVignette .55s ease-out forwards; }
 @keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
 /* 雷劈下来的电光 */
@@ -31381,6 +31539,38 @@ body.pk-mode .status-bar .info {
         arrow: function (c, t, v) {
           tn(c, t, { type: 'sine', f0: 900, f1: 1700, dur: 0.20, vol: 0.26 * v });
           nz(c, t, { type: 'highpass', f0: 2200, dur: 0.22, vol: 0.20 * v, atk: 0.03 });
+        },
+        /* 🔫 手枪：脆响 + 低频冲击 + 短回声（沙鹰那种"砰"） */
+        gun: function (c, t, v) {
+          nz(c, t, { type: 'highpass', f0: 2600, dur: 0.06, vol: 0.86 * v, atk: 0.002 });
+          nz(c, t, { type: 'bandpass', f0: 900, f1: 260, dur: 0.20, vol: 0.70 * v, q: 0.9, atk: 0.002 });
+          tn(c, t, { type: 'square', f0: 190, f1: 60, dur: 0.16, vol: 0.34 * v });
+          tn(c, t, { type: 'sine', f0: 95, f1: 32, dur: 0.34, vol: 0.40 * v });
+          tn(c, t + 0.055, { type: 'triangle', f0: 3400, f1: 2200, dur: 0.05, vol: 0.12 * v });
+          nz(c, t + 0.16, { type: 'bandpass', f0: 1400, f1: 500, dur: 0.45, vol: 0.16 * v, q: 0.7, atk: 0.06 });
+        },
+        /* 🔫 AK 扫射：一串越来越散的爆音 + 一条底层轰鸣 */
+        ak: function (c, t, v) {
+          for (var i = 0; i < 8; i++) {
+            var d = i * 0.072;
+            nz(c, t + d, { type: 'highpass', f0: 2200, dur: 0.05, vol: (0.62 - i * 0.03) * v, atk: 0.001 });
+            nz(c, t + d, { type: 'bandpass', f0: 800, f1: 240, dur: 0.14, vol: (0.50 - i * 0.025) * v, q: 0.9, atk: 0.002 });
+            tn(c, t + d, { type: 'square', f0: 170, f1: 55, dur: 0.11, vol: (0.24 - i * 0.012) * v });
+          }
+          tn(c, t, { type: 'sine', f0: 80, f1: 30, dur: 0.90, vol: 0.26 * v });
+        },
+        /* 🪓 冷兵器砍击：闷而利的一记"剁"，比 slash 更重 */
+        chop: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 300, f1: 1200, dur: 0.10, vol: 0.66 * v, q: 1.1, atk: 0.002 });
+          tn(c, t, { type: 'triangle', f0: 420, f1: 120, dur: 0.14, vol: 0.40 * v, atk: 0.002 });
+          tn(c, t, { type: 'sine', f0: 130, f1: 44, dur: 0.28, vol: 0.44 * v });
+          nz(c, t + 0.05, { type: 'highpass', f0: 2400, dur: 0.12, vol: 0.22 * v, atk: 0.004 });
+        },
+        /* 🗡 刀光：一条拉开的长风声（比 slash 更长、更亮） */
+        whoosh: function (c, t, v) {
+          nz(c, t, { type: 'bandpass', f0: 400, f1: 3000, dur: 0.30, vol: 0.52 * v, q: 1.2, atk: 0.03 });
+          nz(c, t + 0.14, { type: 'highpass', f0: 2600, f1: 4200, dur: 0.26, vol: 0.30 * v, atk: 0.02 });
+          tn(c, t + 0.10, { type: 'sine', f0: 2800, f1: 1600, dur: 0.20, vol: 0.14 * v });
         },
         /* 命中闷响 */
         thud: function (c, t, v) {
@@ -31655,15 +31845,15 @@ body.pk-mode .status-bar .info {
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.6), '', 1900);
+      var big = add(l, ART.sword(1.12), '', 1900);
       SFX.play('sweep', 1);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
-        { transform: at(W / 2, H / 2, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
-        { transform: at(W / 2, H / 2, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
-        { transform: at(W / 2, H / 2, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
-        { transform: at(W / 2, H / 2, 'rotate(390deg) scale(1.05)'), opacity: 0 }
-      ], 1180, 'cubic-bezier(.4,0,.34,1)');
+        { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
+        { transform: at(W / 2, H * .44, 'rotate(118deg) scale(1.18)'), opacity: 1, offset: .48 },
+        { transform: at(W / 2, H * .44, 'rotate(266deg) scale(1.32)'), opacity: 1, offset: .74 },
+        { transform: at(W / 2, H * .44, 'rotate(390deg) scale(1.05)'), opacity: 0 }
+      ], 880, 'cubic-bezier(.4,0,.34,1)');
       setTimeout(function () {
         var rp = add(l, '', 'pkfx-sweep', 900);
         rp.style.left = W / 2 + 'px';
@@ -31675,7 +31865,7 @@ body.pk-mode .status-bar .info {
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
-      drop(big, 1800);
+      drop(big, 1400);
     }
 
     /* ══ 法杖唤雷 ══ 法杖从 A 升起 → 杖顶聚光 → 雷劈到每个受击者 */
@@ -31869,6 +32059,9 @@ body.pk-mode .status-bar .info {
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
