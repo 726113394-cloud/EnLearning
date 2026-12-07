@@ -3071,23 +3071,18 @@ body{
 .pk-hp-num{display:flex;justify-content:space-between;font-size:.72rem;font-weight:800;
   color:var(--text-light);margin-bottom:6px;font-variant-numeric:tabular-nums}
 .pk-hp-num .dmg{color:var(--timer-danger)}
-.pk-board{flex:1;min-height:0;display:grid;gap:5px;align-content:start;overflow:hidden}
-/* 复用本文件的 .card / .en-card / .zh-card，只把它从"绝对定位散落"改成网格 */
-.pk-board .card{position:static !important;left:auto !important;top:auto !important;
-  width:auto !important;height:auto !important;min-height:0;transform:none !important;
-  display:flex;align-items:center;justify-content:center;text-align:center;
-  padding:2px 4px;font-size:.78rem;overflow-wrap:break-word}
-.pk-board .card.sel{outline:3px solid var(--btn-primary-start);outline-offset:-1px}
-.pk-board .card.gone{visibility:hidden}
-.pk-board .card.shake{animation:pkShake .3s}
-@keyframes pkShake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* 泳道里的棋盘 = 主棋盘那块面板的缩小版：一样的圆角/内阴影/卡片绝对定位散落。
+   卡片 DOM 与动效由 paintBoardCards() 生成，和单人模式完全同一条代码路径。 */
+.pk-board{flex:1;min-height:0;position:relative;padding:10px;overflow:hidden;
+  background:var(--panel-bg);border:1px solid var(--container-border);border-radius:20px;
+  box-shadow:inset 0 2px 12px var(--shadow-color)}
+.pk-board .card{min-width:32px;min-height:26px}
 .pk-bal{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 4px 0;
   font-size:.76rem;font-weight:800;color:var(--text-light)}
 .pk-bal .bar{flex:0 1 180px;height:6px;border-radius:999px;background:rgba(120,100,170,.16);overflow:hidden}
 .pk-bal .bar i{display:block;height:100%;width:0;border-radius:999px;
   background:linear-gradient(90deg,var(--btn-primary-end),var(--btn-primary-start))}
-@media (max-width:720px){.pk-arena{flex-direction:column;overflow-y:auto}.pk-lane{min-height:280px}}
-@media (prefers-reduced-motion:reduce){.pk-board .card{animation:none!important}}
+@media (max-width:720px){.pk-arena{flex-direction:column;overflow-y:auto}.pk-lane{min-height:300px}}
 /* ===== PKNATIVE:END ===== */
 </style>
 </head>
@@ -4585,16 +4580,13 @@ body{
             if (app.roundNo > 1) showPopup(`第 ${app.roundNo} 轮`, `还剩 ${app.roundQueue.length + app.currentWords.length} 个词`);
         }
 
-        function renderGameBoard() {
-            const board = gameBoard;
-            board.innerHTML = '';
-            if (app.cards.length === 0) {
-                board.innerHTML = `<div class="empty-state"><span class="emoji">🎯</span>暂无卡片</div>`;
-                return;
-            }
-            const bw = board.clientWidth || 600,
-                bh = board.clientHeight || 400;
-            const total = app.cards.length;
+        // 一块棋盘的排版：卡多大、摆在哪。
+        // opt = { roundCardW, roundCardH, splitMode, fixLayout, savedPositions }
+        // 返回的 savedPositions 由调用方自己保管（单人模式存 app，PK 存各自的泳道）
+        function layoutBoardItems(boardEl, cards, opt) {
+            const bw = boardEl.clientWidth || 600,
+                bh = boardEl.clientHeight || 400;
+            const total = cards.length;
             let cols = Math.ceil(Math.sqrt(total * 1.2)),
                 rows = Math.ceil(total / cols);
             let cardW = Math.min(130, (bw - 16) / cols);
@@ -4608,17 +4600,18 @@ body{
             cardH = Math.max(28, cardH);
             // 一轮的卡片尺寸由这一轮的词决定（见 computeCardSize）：
             // 宁可用少几张卡，也不把 grandfather 拆成 gran/dfat/her
-            if (app.roundCardW) {
-                cardW = Math.min(app.roundCardW, bw - 12);
-                cardH = Math.min(app.roundCardH, bh - 12);
+            if (opt.roundCardW) {
+                cardW = Math.min(opt.roundCardW, bw - 12);
+                cardH = Math.min(opt.roundCardH, bh - 12);
             }
             const padding = 5;
-            let positions;
+            let positions,
+                usingGrid = false;
 
-            if (app.splitMode) {
+            if (opt.splitMode) {
                 const enIndices = [],
                     zhIndices = [];
-                app.cards.forEach((c, i) => { if (c.type === 'en') enIndices.push(i);
+                cards.forEach((c, i) => { if (c.type === 'en') enIndices.push(i);
                     else zhIndices.push(i); });
                 const totalEn = enIndices.length,
                     totalZh = zhIndices.length;
@@ -4637,23 +4630,46 @@ body{
                     // 分栏塞不下就退回混合网格：宁可不要左右对照，
                     // 也不能把卡片叠在一起让配对卡看不见
                     positions = gridPositions(total, bw, bh, cardW, cardH, padding);
-                    app.usingGrid = true;
+                    usingGrid = true;
                 }
-                if (app.fixLayout) app.savedPositions = positions;
             } else {
-                if (app.fixLayout && app.savedPositions && app.savedPositions.length === total) {
-                    positions = app.savedPositions;
+                if (opt.fixLayout && opt.savedPositions && opt.savedPositions.length === total) {
+                    positions = opt.savedPositions;
                 } else {
                     positions = getRandomPositions(total, bw - 8, bh - 8, cardW, cardH, padding);
-                    if (positions) { app.usingGrid = false; } else {
+                    if (positions) { usingGrid = false; } else {
                         positions = gridPositions(total, bw, bh, cardW, cardH, padding);
-                        app.usingGrid = true;
+                        usingGrid = true;
                     }
-                    if (app.fixLayout) app.savedPositions = positions;
                 }
             }
 
-            app.cards.forEach((card, index) => {
+            return {
+                bw,
+                bh,
+                cardW,
+                cardH,
+                positions,
+                usingGrid,
+                savedPositions: opt.fixLayout ? positions : null,
+                fontSize: (opt.roundCardW ? CARD_FONT_SIZE : Math.min(14, Math.max(9, cardW / 7.5))) + 'px'
+            };
+        }
+
+        // 一张卡的 DOM：和消消乐主棋盘一模一样（角标 / 文字 / 高光层 / 3D 倾斜）
+        function paintBoardCards(boardEl, cards, geom, onPick) {
+            boardEl.innerHTML = '';
+            if (cards.length === 0) {
+                boardEl.innerHTML = `<div class="empty-state"><span class="emoji">🎯</span>暂无卡片</div>`;
+                return;
+            }
+            const bw = geom.bw,
+                bh = geom.bh,
+                cardW = geom.cardW,
+                cardH = geom.cardH,
+                positions = geom.positions;
+
+            cards.forEach((card, index) => {
                 const div = document.createElement('div');
                 div.className = `card ${card.type === 'en' ? 'en-card' : 'zh-card'}`;
                 if (card.matched) div.classList.add('matched');
@@ -4664,7 +4680,7 @@ body{
                 div.style.top = pos.y + 'px';
                 div.style.width = cardW + 'px';
                 div.style.height = cardH + 'px';
-                div.style.fontSize = (app.roundCardW ? CARD_FONT_SIZE : Math.min(14, Math.max(9, cardW / 7.5))) + 'px';
+                div.style.fontSize = geom.fontSize;
 
                 const tag = document.createElement('span');
                 tag.className = 'type-tag';
@@ -4684,9 +4700,16 @@ body{
                 // 绑定 3D 倾斜（内部会检查是否玻璃模式）
                 attachTilt(div);
 
-                div.addEventListener('click', () => onCardClick(index));
-                board.appendChild(div);
+                div.addEventListener('click', () => onPick(index));
+                boardEl.appendChild(div);
             });
+        }
+
+        function renderGameBoard() {
+            const geom = layoutBoardItems(gameBoard, app.cards, app);
+            app.usingGrid = geom.usingGrid;
+            app.savedPositions = geom.savedPositions;
+            paintBoardCards(gameBoard, app.cards, geom, onCardClick);
         }
 
         function onCardClick(index) {
@@ -6084,29 +6107,32 @@ body{
 <!-- ===== PKNATIVE:END ===== -->
 <script>
 
-/* ===== PKNATIVE:BEGIN 多人 PK 逻辑（原生，复用 sound / app.selectedWords / showPopup） =====
+/* ===== PKNATIVE:BEGIN 多人 PK 逻辑（原生渲染管线） =====
+   棋盘不是另画一套：走的就是主棋盘的 layoutBoardItems() + paintBoardCards()，
+   所以卡片带 EN/中文 角标、玻璃高光 card-shine、3D 倾斜 attachTilt、
+   散落定位 getRandomPositions（放不下退回 gridPositions）、尺寸 computeCardSize；
+   选中是 .selected-card，配对成功是 .matched（绿光 matchGlowPulse），
+   配对错误是 .wrong + .wrong-flash（cardShake / wrongFlash），
+   点选音 sound.beep(600)、成功 sound.success/speedBonus、失败 sound.penalty，
+   反馈走 showPopup —— 和单人模式同一套。
    规则：
-     · 每人一块棋盘，**同一批词**，各自打乱（否则谁抽到短词谁赢）；
+     · 每人一块棋盘，**同一批词**（同一个队列），各自打乱（否则谁抽到短词谁赢）；
      · 消掉一对 = 命中一次，打其他所有存活玩家；
-     · 基础伤害 15×2/存活人数（2人15 / 3人10 / 4人8），
+     · 基础伤害 30÷存活人数（2人15 / 3人10 / 4人8），
        再按受害者剩余血量打折（满血 100%、残血 60%）——这就是"血量平衡"；
-     · 单次封顶 28，一击不致命；血量归零淘汰，剩一人结束。
+     · 这一批消得快有速度奖励（🚀 极速 +3 伤害），口径同单人模式的 🚀 极速 +3；
+     · 单次封顶 28 点，血量归零淘汰，剩一人结束。
    ================================================================================ */
 (function () {
   'use strict';
-  var N = 2, HP_MAX = 100, PAIRS = 5, running = false;
-  var words = [], hp = [], hits = [], dead = [], boards = [];
+  var N = 2, HP_MAX = 100, PAIRS = 6, running = false;
+  var queue = [], hp = [], hits = [], dead = [], lanes = [];
   var wrap = document.getElementById('pkWrap');
   var arena = document.getElementById('pkArena');
   var entryBtn = document.getElementById('pkEntryBtn');
   if (!wrap || !arena || !entryBtn) return;
 
-  function sfxPart(ok) {
-    try { if (ok) sound.success(); else sound.fail(); } catch (e) {}
-  }
-  function sfxHit(combo) {
-    try { sound.beep(660 * Math.pow(1.0595, Math.min(8, combo * 2)), 0.09, 0.22, 'square'); } catch (e) {}
-  }
+  function sfx(fn) { try { fn(); } catch (e) {} }
 
   function pool() {
     var all = (typeof app !== 'undefined' && app.selectedWords && app.selectedWords.length)
@@ -6129,13 +6155,15 @@ body{
     return a;
   }
 
-  function dmgTo(from) {
+  /* 伤害：base 按存活人数摊，再按受害者剩余血量打折；extra 是速度奖励 */
+  function dmgTo(from, extra) {
     var alive = hp.filter(function (v) { return v > 0; }).length;
     var base = Math.max(6, Math.round(30 / Math.max(2, alive)));
+    var cap = Math.round(HP_MAX * 0.28);
     return hp.map(function (v, j) {
       if (j === from || v <= 0) return 0;
       var r = Math.max(0, v) / HP_MAX;
-      return Math.min(Math.round(HP_MAX * 0.28), Math.max(1, Math.round(base * (0.6 + 0.4 * r))));
+      return Math.min(cap, Math.max(1, Math.round(base * (0.6 + 0.4 * r)) + (extra || 0)));
     });
   }
 
@@ -6147,8 +6175,25 @@ body{
     return Math.max(0, Math.min(1, 1 - Math.sqrt(va) / 0.5));
   }
 
+  /* 皮肤跟着工具走：🌙 夜间模式 / ✨ 高级渲染 也作用到 PK 面板
+     （主题变量挂在 [data-theme] 上、玻璃样式挂在 .glass-mode 上，都在 #app 上，
+       所以要把这两个标记镜像到 PK 面板，否则 PK 里永远是亮色普通卡） */
+  function syncSkin() {
+    var appEl = document.getElementById('app');
+    if (!appEl) return;
+    wrap.setAttribute('data-theme', appEl.getAttribute('data-theme') || 'light');
+    wrap.classList.toggle('glass-mode', appEl.classList.contains('glass-mode'));
+  }
+
+  function laneEl(i) { return document.getElementById('pkLane' + i); }
+  function boardEl(i) { var l = laneEl(i); return l ? l.querySelector('.pk-board') : null; }
+  function cardAt(i, idx) {
+    var b = boardEl(i);
+    return b ? b.querySelector('.card[data-index="' + idx + '"]') : null;
+  }
+
   function paintLane(i) {
-    var lane = document.getElementById('pkLane' + i);
+    var lane = laneEl(i);
     if (!lane) return;
     var pct = Math.max(0, hp[i]) / HP_MAX * 100;
     lane.classList.toggle('dead', dead[i]);
@@ -6157,7 +6202,10 @@ body{
     bar.classList.toggle('crit', hp[i] > 0 && hp[i] <= HP_MAX * 0.25);
     bar.querySelector('i').style.width = pct + '%';
     lane.querySelector('.pk-hp-num .v').textContent = '❤️ ' + Math.max(0, Math.round(hp[i])) + ' / ' + HP_MAX;
-    lane.querySelector('.pk-hd-hit').textContent = dead[i] ? '淘汰' : ('命中 ' + hits[i]);
+    var L = lanes[i];
+    lane.querySelector('.pk-hd-hit').textContent = dead[i]
+      ? '淘汰'
+      : ('命中 ' + hits[i] + (L && L.batch ? ' · 第 ' + L.batch + ' 轮' : ''));
   }
 
   function paintAll() {
@@ -6168,100 +6216,167 @@ body{
     if (t) t.textContent = b + '%';
   }
 
-  /* 一块棋盘：同一批词 → 每块自己打乱 */
-  function renderBoard(i) {
-    var lane = document.getElementById('pkLane' + i);
-    var board = lane.querySelector('.pk-board');
-    var items = boards[i].items;
-    var cols = items.length > 10 ? 4 : 3;
-    var rows = Math.ceil(items.length / cols);
-    board.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
-    // ⚠️ 行高要给上限：用 1fr 会把 10 张卡拉成一个个大方块，
-    //    和消消乐自己"宽而扁"的卡片差太远（第一版就是这样）
-    var laneH = board.clientHeight || 520;
-    var rowH = Math.max(44, Math.min(88, Math.floor((laneH - (rows - 1) * 5) / rows)));
-    board.style.gridTemplateRows = 'repeat(' + rows + ',' + rowH + 'px)';
-    board.style.alignContent = 'center';   // 大屏上竖直居中，别让卡片吊在顶上
-    board.innerHTML = items.map(function (c, k) {
-      return '<div class="card ' + (c.type === 'en' ? 'en-card' : 'zh-card') +
-        (c.done ? ' gone' : '') + '" data-k="' + k + '"><span class="card-text">' +
-        (c.type === 'en' ? c.en : c.zh) + '</span></div>';
-    }).join('');
-    Array.prototype.forEach.call(board.querySelectorAll('.card'), function (el) {
-      el.onclick = function () { pick(i, parseInt(el.dataset.k, 10), el); };
+  /* 一整块棋盘：尺寸 + 散落/网格 + 卡片 DOM，全交给主棋盘那两个函数 */
+  function repaint(i) {
+    var L = lanes[i], b = boardEl(i);
+    if (!L || !b) return;
+    var geom = layoutBoardItems(b, L.items, {
+      roundCardW: L.roundCardW,
+      roundCardH: L.roundCardH,
+      splitMode: false,
+      fixLayout: true,
+      savedPositions: L.savedPositions
+    });
+    L.savedPositions = geom.savedPositions;
+    L.usingGrid = geom.usingGrid;
+    paintBoardCards(b, L.items, geom, function (index) { laneClick(i, index); });
+  }
+
+  function paintSelection(i) {
+    var b = boardEl(i), L = lanes[i];
+    if (!b || !L) return;
+    Array.prototype.forEach.call(b.querySelectorAll('.card'), function (el) {
+      el.classList.toggle('selected-card', parseInt(el.dataset.index, 10) === L.selectedIndex);
     });
   }
 
+  function clearSel(i) {
+    if (!lanes[i]) return;
+    lanes[i].selectedIndex = null;
+    paintSelection(i);
+  }
+
+  /* 一批新卡：所有泳道同一批词（公平），各自打乱；尺寸按这批词算（同 startRound） */
   function newBatch(i) {
-    var src = pool();
-    if (!src.length) return false;
-    var pickWords = [];
-    var start = (i * 7 + boards[i].batch * 5) % Math.max(1, src.length);
-    for (var k = 0; k < Math.min(PAIRS, src.length); k++) pickWords.push(src[(start + k) % src.length]);
+    var L = lanes[i];
+    if (!L || !queue.length) return false;
+    var start = (L.batch * PAIRS) % queue.length;
+    var ws = [];
+    for (var k = 0; k < Math.min(PAIRS, queue.length); k++) ws.push(queue[(start + k) % queue.length]);
     var items = [];
-    pickWords.forEach(function (w, idx) {
-      items.push({ id: idx, type: 'en', en: w.en, zh: w.zh });
-      items.push({ id: idx, type: 'zh', en: w.en, zh: w.zh });
+    ws.forEach(function (w, idx) {
+      items.push({ pairId: idx, type: 'en', text: w.en, zh: w.zh, matched: false });
+      items.push({ pairId: idx, type: 'zh', text: w.zh, en: w.en, matched: false });
     });
-    boards[i].items = shuffle(items);
-    boards[i].sel = [];
-    boards[i].batch++;
-    renderBoard(i);
+    shuffle(items);
+    L.words = ws;
+    L.items = items;
+    L.done = 0;
+    L.selectedIndex = null;
+    L.batch++;
+    var size = computeCardSize(ws);
+    var b = boardEl(i);
+    var laneW = (b && b.clientWidth) || 600;
+    // 卡宽：先按这批词算（computeCardSize），再给一个「泳道宽 ÷ 5」的下限——
+    // 不然 5 对短词会算出 56px 的小方块，和主棋盘那种宽卡片差太远
+    L.roundCardW = Math.max(size.cardW, Math.min(112, Math.round((laneW - 16) / 5)));
+    L.roundCardH = size.cardH;
+    L.savedPositions = null;      // 新一批 → 重新散落
+    repaint(i);
+    L.batchStart = Date.now();
+    paintLane(i);                 // 头上那颗「第 N 轮」跟着走
     return true;
   }
 
-  function pick(i, k, el) {
-    if (!running || dead[i] || boards[i].lock) return;
-    var b = boards[i], c = b.items[k];
-    if (c.done) return;
-    var at = b.sel.indexOf(k);
-    if (at >= 0) { b.sel.splice(at, 1); el.classList.remove('sel'); return; }
-    b.sel.push(k);
-    el.classList.add('sel');
-    try { sound.beep(880, 0.04, 0.08); } catch (e) {}
-    if (b.sel.length < 2) return;
+  /* 点卡：和单人模式 onCardClick 同一套节奏（先选中，再判定） */
+  function laneClick(i, index) {
+    if (!running || dead[i]) return;
+    var L = lanes[i];
+    if (!L || L.locked) return;
+    var card = L.items[index];
+    if (!card || card.matched) return;
+    if (L.selectedIndex !== null) {
+      var first = L.items[L.selectedIndex];
+      if (L.selectedIndex === index) { clearSel(i); return; }
+      if (!first || first.matched) { clearSel(i); return; }
+      L.locked = true;
+      judge(i, L.selectedIndex, index);
+      return;
+    }
+    L.selectedIndex = index;
+    paintSelection(i);
+    sfx(function () { sound.beep(600, 0.03, 0.08); });
+  }
 
-    var a1 = b.items[b.sel[0]], a2 = b.items[b.sel[1]];
-    var els = b.sel.map(function (kk) { return b.items[kk] ? kk : kk; });
-    if (a1.id === a2.id && a1.type !== a2.type) {
-      a1.done = a2.done = true;
-      b.sel = [];
+  function judge(i, idx1, idx2) {
+    var L = lanes[i], c1 = L.items[idx1], c2 = L.items[idx2];
+    var isMatch = (c1.pairId === c2.pairId) && (c1.type !== c2.type);
+    var bonusText = '';
+
+    if (isMatch) {
+      c1.matched = c2.matched = true;
+      L.done++;
       hits[i]++;
-      sfxHit(hits[i]);
-      var dmg = dmgTo(i);
+
+      // 速度奖励：这一批消得越快打得越重（口径同单人模式 🚀/⚡/🐢，阈值跟着批数走）
+      var sec = (Date.now() - L.batchStart) / 1000;
+      var bonus = sec <= PAIRS * 2.4 ? 3 : sec <= PAIRS * 3.6 ? 2 : sec <= PAIRS * 5.2 ? 1 : 0;
+      if (bonus > 0) sfx(function () { sound.speedBonus(bonus); });
+      else sfx(function () { sound.success(); });
+
+      // 直接打 .matched，让主棋盘那套淡出 + 绿光动画跑完（不重画，位置就不会跳）
+      var e1 = cardAt(i, idx1), e2 = cardAt(i, idx2);
+      if (e1) e1.classList.add('matched');
+      if (e2) e2.classList.add('matched');
+      clearSel(i);
+
+      var dmg = dmgTo(i, bonus);
       for (var j = 0; j < N; j++) {
-        if (dmg[j] > 0) {
-          hp[j] = Math.max(0, hp[j] - dmg[j]);
-          var nm = document.querySelector('#pkLane' + j + ' .pk-hp-num .dmg');
-          if (nm) { nm.textContent = '−' + dmg[j]; setTimeout(function (x) { return function () { x.textContent = ''; }; }(nm), 1000); }
-          if (hp[j] <= 0 && !dead[j]) { dead[j] = true; try { sound.beep(220, 0.25, 0.2, 'triangle'); } catch (e) {} }
+        if (dmg[j] <= 0) continue;
+        hp[j] = Math.max(0, hp[j] - dmg[j]);
+        var lane = laneEl(j);
+        var nm = lane ? lane.querySelector('.pk-hp-num .dmg') : null;
+        if (nm) {
+          nm.textContent = '−' + dmg[j];
+          (function (x) { setTimeout(function () { x.textContent = ''; }, 1000); })(nm);
+        }
+        if (hp[j] <= 0 && !dead[j]) {
+          dead[j] = true;
+          sfx(function () { sound.beep(220, 0.25, 0.2, 'triangle'); });
         }
       }
-      renderBoard(i);
       paintAll();
+
+      bonusText = bonus === 3 ? '🚀 极速 +3' : bonus === 2 ? '⚡ 快速 +2' : bonus === 1 ? '🐢 中速 +1' : '⏳ 无速度奖励';
+      try { showPopup('✅ 配对成功! ' + bonusText, '玩家' + (i + 1) + ' 命中 ' + hits[i]); } catch (e) {}
+
       var alive = hp.filter(function (v) { return v > 0; }).length;
-      if (alive <= 1) finish();
-      else if (b.items.every(function (x) { return x.done; })) newBatch(i);
+      if (alive <= 1) { L.locked = false; finish(); return; }
+
+      if (L.done >= L.words.length) {
+        try { showPopup('🎯 第 ' + L.batch + ' 轮完成', '玩家' + (i + 1) + ' 换下一批卡片'); } catch (e) {}
+        setTimeout(function () {
+          L.locked = false;
+          if (!running || dead[i]) return;
+          newBatch(i);
+        }, 1100);
+      } else {
+        L.locked = false;
+      }
     } else {
-      b.lock = true;
-      var sels = b.sel.slice();
-      sels.forEach(function (kk) {
-        var e2 = document.querySelector('#pkLane' + i + ' .card[data-k="' + kk + '"]');
-        if (e2) e2.classList.add('shake');
+      sfx(function () { sound.penalty(); });
+      var w1 = cardAt(i, idx1), w2 = cardAt(i, idx2);
+      [w1, w2].forEach(function (el) {
+        if (!el) return;
+        el.classList.add('wrong');
+        el.classList.add('wrong-flash');
       });
-      sfxPart(false);
+      try { showPopup('❌ 配对错误', '玩家' + (i + 1) + ' 再看一眼'); } catch (e) {}
       setTimeout(function () {
-        sels.forEach(function (kk) {
-          var e2 = document.querySelector('#pkLane' + i + ' .card[data-k="' + kk + '"]');
-          if (e2) e2.classList.remove('shake', 'sel');
+        [w1, w2].forEach(function (el) {
+          if (!el) return;
+          el.classList.remove('wrong');
+          el.classList.remove('wrong-flash');
         });
-        b.sel = []; b.lock = false;
-      }, 380);
+      }, 400);
+      clearSel(i);
+      L.locked = false;
     }
   }
 
   function finish() {
     running = false;
+    for (var k = 0; k < N; k++) if (lanes[k]) lanes[k].locked = true;
     var best = 0;
     for (var j = 1; j < N; j++) if (hp[j] > hp[best]) best = j;
     var ttl = '🏆 玩家' + (best + 1) + ' 撑到最后';
@@ -6269,18 +6384,26 @@ body{
       return '玩家' + (j + 1) + '：❤️ ' + Math.round(v) + '（命中 ' + hits[j] + '）';
     }).join('\n') + '\n\n⚖️ 血量平衡 ' + Math.round(balance() * 100) + '%';
     try { showPopup(ttl, msg); } catch (e) { alert(ttl + '\n' + msg); }
-    try { sound.success(); } catch (e) {}
+    sfx(function () { sound.success(); });
   }
 
   function start() {
     var src = pool();
     if (src.length < PAIRS) { alert('请先在上面的「选词」里选够 ' + PAIRS + ' 个单词再开多人 PK'); return; }
-    hp = []; hits = []; dead = []; boards = [];
+    syncSkin();
+    queue = shuffle(src.slice());
+    hp = []; hits = []; dead = []; lanes = [];
     running = true;
     arena.innerHTML = '';
+    // ⚠️ 先把所有泳道都塞进 flex 容器，再铺卡片：
+    //    否则第 1 条泳道测量时它自己占满整行，落点按整屏宽算，卡片会被挤到面板外
     for (var i = 0; i < N; i++) {
       hp[i] = HP_MAX; hits[i] = 0; dead[i] = false;
-      boards[i] = { items: [], sel: [], batch: 0, lock: false };
+      lanes[i] = {
+        items: [], words: [], selectedIndex: null, locked: false,
+        roundCardW: 0, roundCardH: 0, savedPositions: null, usingGrid: false,
+        batch: 0, batchStart: 0, done: 0
+      };
       var lane = document.createElement('div');
       lane.className = 'pk-lane';
       lane.id = 'pkLane' + i;
@@ -6291,8 +6414,8 @@ body{
         '<div class="pk-hp-num"><span class="v">❤️ 100 / 100</span><span class="dmg"></span></div>' +
         '<div class="pk-board"></div>';
       arena.appendChild(lane);
-      newBatch(i);
     }
+    for (var k = 0; k < N; k++) newBatch(k);
     paintAll();
     try { sound.init(); sound.beep(523, 0.1, 0.2); setTimeout(function () { sound.beep(784, 0.12, 0.2); }, 120); } catch (e) {}
   }
@@ -6303,7 +6426,7 @@ body{
       Array.prototype.forEach.call(wrap.querySelectorAll('[data-n]'), function (x) {
         x.classList.toggle('on', x === b);
       });
-      try { sound.beep(900, 0.04, 0.1); } catch (e) {}
+      sfx(function () { sound.beep(900, 0.04, 0.1); });
       if (running) start();     // 换人数直接重开
     };
   });
@@ -6311,15 +6434,31 @@ body{
   document.getElementById('pkExitBtn').onclick = function () {
     running = false;
     wrap.classList.remove('on');
-    try { sound.beep(520, 0.06, 0.12); } catch (e) {}
+    sfx(function () { sound.beep(520, 0.06, 0.12); });
   };
   entryBtn.onclick = function () {
+    syncSkin();
     wrap.classList.add('on');
     Array.prototype.forEach.call(wrap.querySelectorAll('[data-n]'), function (x) {
       x.classList.toggle('on', parseInt(x.dataset.n, 10) === N);
     });
-    try { sound.init(); sound.beep(700, 0.05, 0.12); } catch (e) {}
+    sfx(function () { sound.init(); sound.beep(700, 0.05, 0.12); });
   };
+
+  // 窗口尺寸变了要重排（卡片尺寸跟着泳道宽度走，和主棋盘一样靠重画）
+  var _rsz = null;
+  window.addEventListener('resize', function () {
+    if (!running) return;
+    clearTimeout(_rsz);
+    _rsz = setTimeout(function () {
+      for (var i = 0; i < N; i++) {
+        if (!lanes[i] || dead[i]) continue;
+        lanes[i].savedPositions = null;
+        repaint(i);
+        paintSelection(i);
+      }
+    }, 180);
+  });
 })();
 /* ===== PKNATIVE:JSEEND ===== */
 </script>
@@ -7404,6 +7543,62 @@ body{
     @media (prefers-reduced-motion: reduce) {
         * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+    /* ===== PKBEGIN 双人排词 PK（血条制：复用本文件的 .token / .answer-zone / .card-pool / .btn） ===== */
+    .pk-entry {
+        padding: clamp(6px, 0.9vh, 10px) clamp(12px, 1.2vw, 18px);
+        border-radius: 40px; border: 2px solid rgba(255, 200, 160, 0.35);
+        background: rgba(255, 245, 235, 0.8); color: #4a2a1a;
+        font-weight: 800; cursor: pointer; font-family: inherit;
+        font-size: clamp(0.8rem, 0.2vw + 0.75rem, 1rem);
+        transition: all 0.3s var(--anim-ease);
+    }
+    .pk-entry:hover { background: #fff9f0; border-color: #d98c6a; transform: translateY(-2px); }
+    .pk-wrap {
+        position: fixed; inset: 0; z-index: 900; display: none;
+        flex-direction: column; padding: 10px 12px 12px; overflow: hidden;
+        background: linear-gradient(145deg, #fce4d6 0%, #fde9d0 40%, #fef6e0 100%);
+        color: #4a2a1a; font-family: 'Segoe UI', 'PingFang SC', Roboto, system-ui, sans-serif;
+    }
+    .pk-wrap.on { display: flex; }
+    .pk-top {
+        display: flex; align-items: center; gap: 10px; flex: 0 0 auto; flex-wrap: wrap;
+        background: rgba(255, 245, 235, 0.78); border: 1px solid rgba(255, 220, 180, 0.6);
+        border-radius: 22px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(200, 150, 100, 0.12);
+    }
+    .pk-top .t { font-weight: 800; font-size: clamp(0.9rem, 0.3vw + 0.85rem, 1.1rem); }
+    .pk-top .zh {
+        font-weight: 700; color: #8a5a3a; font-size: clamp(0.85rem, 0.2vw + 0.8rem, 1.05rem);
+        background: rgba(255, 235, 215, 0.6); border: 1px solid rgba(255, 220, 180, 0.5);
+        border-radius: 20px; padding: 4px 14px;
+    }
+    .pk-top .sp { flex: 1; }
+    .pk-arena { flex: 1; min-height: 0; display: flex; gap: 12px; padding-top: 10px; overflow: hidden; align-items: flex-start; overflow-y: auto; }
+    .pk-lane {
+        flex: 1 1 0; min-width: 0; display: flex; flex-direction: column;
+        min-height: min(560px, 64vh);
+        background: rgba(255, 245, 235, 0.7); border: 1px solid rgba(255, 220, 180, 0.6);
+        border-radius: 26px; padding: 10px 12px 12px; overflow: hidden; transition: opacity 0.2s;
+    }
+    .pk-lane.dead { opacity: 0.45; filter: grayscale(0.6); }
+    .pk-lane-hd { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #6a4a35; }
+    .pk-lane-hd .hit { font-size: 0.78rem; color: #9a7a5a; }
+    .pk-hp { height: 14px; border-radius: 999px; background: rgba(247, 184, 138, 0.22); overflow: hidden; margin: 6px 0 4px; box-shadow: inset 0 1px 3px rgba(160, 110, 70, 0.15); }
+    .pk-hp i { display: block; height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #7ecb9b, #3f9e64); transition: width 0.3s cubic-bezier(0.25, 0.9, 0.3, 1); }
+    .pk-hp.warn i { background: linear-gradient(90deg, #f5d381, #dea028); }
+    .pk-hp.crit i { background: linear-gradient(90deg, #f6a596, #d9503c); }
+    .pk-hp-num { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; color: #9a7a5a; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+    .pk-hp-num .dmg { color: #d9503c; }
+    .pk-lane .answer-zone { margin-bottom: 8px; }
+    .pk-lane .card-pool { margin-bottom: 8px; }
+    .pk-zone.done { border-color: #3f9e64; background: rgba(126, 203, 155, 0.18); }
+    .pk-actions { display: flex; gap: 8px; margin-top: auto; }
+    .pk-actions .btn { flex: 1 1 0; }
+    .pk-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0; font-size: 0.78rem; font-weight: 800; color: #9a7a5a; }
+    .pk-foot .bar { flex: 0 1 180px; height: 7px; border-radius: 999px; background: rgba(247, 184, 138, 0.25); overflow: hidden; }
+    .pk-foot .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #f7b88a, #e08a6a); }
+    #pkResultBody { white-space: pre-line; }
+    @media (max-width: 860px) { .pk-arena { flex-direction: column; overflow-y: auto; } .pk-lane { min-height: 340px; } }
+    /* ===== PKEND ===== */
 </style>
 </head>
 <body>
@@ -7444,6 +7639,7 @@ body{
         </div>
         <div class="group">
             <button class="btn-glass" id="shuffleBtn">🔀 重排</button>
+            <button class="pk-entry" id="pkEntryBtn" type="button" title="两个学生一台设备，各自排同一句话，排对打人">⚔️ 双人 PK</button>
         </div>
     </div>
     <div class="main">
@@ -7542,6 +7738,29 @@ body{
     <div class="tut-dots" id="tutDots"></div>
   </div>
 </div>
+
+<!-- ===== PKBEGIN 双人排词 PK 面板 ===== -->
+<div class="pk-wrap" id="pkWrap">
+    <div class="pk-top">
+        <span class="t">⚔️ 双人排词 PK</span>
+        <span class="zh" id="pkSentence">—</span>
+        <span class="sp"></span>
+        <button class="btn btn-primary" id="pkStartBtn" type="button">▶ 开始对战</button>
+        <button class="btn btn-secondary" id="pkExitBtn" type="button">退出</button>
+    </div>
+    <div class="pk-arena" id="pkArena"></div>
+    <div class="pk-foot"><span>⚖️ 血量平衡</span><div class="bar"><i id="pkBalFill"></i></div><span id="pkBalTxt">—</span></div>
+</div>
+<div class="confirm-modal-overlay" id="pkResultOverlay">
+    <div class="confirm-modal-card">
+        <h3 id="pkResultTitle">🏆 比赛结束</h3>
+        <p id="pkResultBody"></p>
+        <div class="confirm-modal-buttons">
+            <button class="confirm-btn primary" id="pkResultClose" type="button">知道了</button>
+        </div>
+    </div>
+</div>
+<!-- ===== PKEND ===== -->
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -11048,6 +11267,311 @@ document.addEventListener('DOMContentLoaded', function() {
         statusBadge.className = 'status-badge';
     }
 
+    // ================================================================
+    //  19. 双人排词 PK（血条制）
+    //  · 同一句话，两人各有一块词池和一个答题区，各自点单词排序；
+    //  · 谁先「检查」且全对 → 这题归他，按剩余血量打折地打对方（+速度奖励）；
+    //  · 检查不对 → 自己 −3 血，还能接着改；对方先对上了，这题立刻锁；
+    //  · 血量归零淘汰，只剩一人时出结果。
+    //  渲染全部复用本文件的 .card-pool .token / .answer-zone .token / .order / .btn，
+    //  所以词块长相、圆角、标号、hover 动效和单人模式完全一致。
+    // ================================================================
+    const PK = {
+        on: false, hpMax: 100, hp: [100, 100], hits: [0, 0], dead: [false, false],
+        pool: [[], []], answer: [[], []], correct: [], zh: '', solved: false,
+        roundStart: 0, nextTimer: null, over: false,
+
+        el(id) { return document.getElementById(id); },
+
+        open() {
+            this.el('pkWrap').classList.add('on');
+            this.start();
+        },
+
+        close() {
+            if (this.nextTimer) { clearTimeout(this.nextTimer); this.nextTimer = null; }
+            this.on = false;
+            this.el('pkWrap').classList.remove('on');
+        },
+
+        start() {
+            if (state.selectedUnits.size === 0) {
+                this.el('pkSentence').textContent = '⚠️ 先在左上角「📚 选择单元」选好单元再来';
+                return;
+            }
+            this.on = true; this.over = false; this.solved = false;
+            this.hp = [this.hpMax, this.hpMax]; this.hits = [0, 0]; this.dead = [false, false];
+            const arena = this.el('pkArena');
+            arena.innerHTML = '';
+            for (let i = 0; i < 2; i++) {
+                const lane = document.createElement('div');
+                lane.className = 'pk-lane';
+                lane.id = 'pkLane' + i;
+                lane.innerHTML =
+                    '<div class="pk-lane-hd"><span>🐾 玩家 ' + (i + 1) + '</span>' +
+                    '<span class="hit" id="pkHit' + i + '">命中 0</span></div>' +
+                    '<div class="pk-hp" id="pkHp' + i + '"><i></i></div>' +
+                    '<div class="pk-hp-num"><span class="v" id="pkHpv' + i + '">❤️ 100 / 100</span>' +
+                    '<span class="dmg" id="pkDmg' + i + '"></span></div>' +
+                    '<div class="status-badge" id="pkMsg' + i + '">点下面的单词排句子</div>' +
+                    '<div class="answer-zone pk-zone" id="pkZone' + i + '"></div>' +
+                    '<div class="card-pool" id="pkPool' + i + '"></div>' +
+                    '<div class="pk-actions">' +
+                    '<button class="btn btn-primary" id="pkCheck' + i + '" type="button">✅ 检查</button>' +
+                    '<button class="btn btn-secondary" id="pkClear' + i + '" type="button">↺ 清空</button>' +
+                    '</div>';
+                arena.appendChild(lane);
+                this.el('pkCheck' + i).addEventListener('click', () => this.submit(i));
+                this.el('pkClear' + i).addEventListener('click', () => this.clearLane(i));
+            }
+            this.el('pkStartBtn').textContent = '🔄 重新开始';
+            Sound.start();
+            this.newSentence();
+        },
+
+        newSentence() {
+            if (!this.on) return;
+            const q = generateQuestion();
+            if (!q) {
+                this.el('pkSentence').textContent = '⚠️ 没有可用的句型模板';
+                return;
+            }
+            this.zh = q.zh || '';
+            this.correct = q.correctWords.slice();
+            this.solved = false;
+            this.roundStart = Date.now();
+            this.el('pkSentence').textContent = this.zh;
+            for (let i = 0; i < 2; i++) {
+                this.pool[i] = shuffleArray(this.correct.slice());
+                this.answer[i] = [];
+                const zone = this.el('pkZone' + i);
+                if (zone) zone.classList.remove('done');
+                this.paintPool(i);
+                this.paintZone(i);
+                if (!this.dead[i]) this.setMsg(i, '点下面的单词排句子', '');
+            }
+            this.paintAll();
+        },
+
+        paintPool(i) {
+            const box = this.el('pkPool' + i);
+            if (!box) return;
+            box.innerHTML = '';
+            this.pool[i].forEach((word, pi) => {
+                const t = document.createElement('div');
+                const used = this.answer[i].some(it => it.pi === pi);
+                t.className = 'token' + (used ? ' used' : '');
+                t.dataset.pi = pi;
+                t.textContent = toDisplayForm(word);
+                if (!used) t.addEventListener('click', () => this.pushWord(i, pi));
+                box.appendChild(t);
+            });
+        },
+
+        paintZone(i) {
+            const zone = this.el('pkZone' + i);
+            if (!zone) return;
+            zone.innerHTML = '';
+            if (!this.answer[i].length) {
+                zone.innerHTML = '<span class="placeholder">👆 点下面的单词加到这儿</span>';
+                return;
+            }
+            this.answer[i].forEach((it, idx) => {
+                const d = document.createElement('div');
+                d.className = 'token';
+                d.dataset.idx = idx;
+                d.textContent = idx === 0 ? toFirstPositionForm(it.word) : toDisplayForm(it.word);
+                const o = document.createElement('span');
+                o.className = 'order';
+                o.textContent = idx + 1;
+                d.appendChild(o);
+                d.addEventListener('click', () => this.pullBack(i, idx));
+                zone.appendChild(d);
+                if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    d.animate([
+                        { transform: 'scale(0.6) rotate(-6deg)', opacity: 0 },
+                        { transform: 'scale(1.08) rotate(3deg)', opacity: 1, offset: 0.65 },
+                        { transform: 'scale(1) rotate(0)', opacity: 1 }
+                    ], { duration: 260, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' });
+                }
+            });
+        },
+
+        canPlay(i) {
+            return this.on && !this.over && !this.solved && !this.dead[i];
+        },
+
+        pushWord(i, pi) {
+            if (!this.canPlay(i)) return;
+            if (this.answer[i].some(it => it.pi === pi)) return;
+            this.answer[i].push({ pi, word: this.pool[i][pi] });
+            Sound.click();
+            this.paintPool(i);
+            this.paintZone(i);
+        },
+
+        pullBack(i, idx) {
+            if (!this.canPlay(i)) return;
+            this.answer[i].splice(idx, 1);
+            Sound.click();
+            this.paintPool(i);
+            this.paintZone(i);
+        },
+
+        clearLane(i) {
+            if (!this.canPlay(i)) return;
+            this.answer[i] = [];
+            Sound.click();
+            this.paintPool(i);
+            this.paintZone(i);
+        },
+
+        setMsg(i, text, cls) {
+            const el = this.el('pkMsg' + i);
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'status-badge' + (cls ? ' ' + cls : '');
+        },
+
+        damageTo(from) {
+            const alive = this.dead.filter(d => !d).length;
+            const base = Math.max(6, Math.round(30 / Math.max(2, alive)));
+            const cap = Math.round(this.hpMax * 0.28);
+            const sec = (Date.now() - this.roundStart) / 1000;
+            const bonus = sec <= 20 ? 3 : sec <= 30 ? 2 : sec <= 45 ? 1 : 0;
+            const out = [0, 0];
+            for (let j = 0; j < 2; j++) {
+                if (j === from || this.dead[j]) continue;
+                const r = Math.max(0, this.hp[j]) / this.hpMax;
+                out[j] = Math.min(cap, Math.max(1, Math.round(base * (0.6 + 0.4 * r)) + bonus));
+            }
+            return out;
+        },
+
+        hurt(target, n) {
+            this.hp[target] = Math.max(0, this.hp[target] - n);
+            const dmgEl = this.el('pkDmg' + target);
+            if (dmgEl) {
+                dmgEl.textContent = '−' + n;
+                setTimeout(() => { const e = this.el('pkDmg' + target); if (e) e.textContent = ''; }, 1100);
+            }
+            if (this.hp[target] <= 0) this.dead[target] = true;
+        },
+
+        submit(i) {
+            if (!this.canPlay(i)) return;
+            const user = this.answer[i].map(it => cmpKeyOf(it.word));
+            const correct = this.correct.map(t => cmpKeyOf(t));
+            const same = user.length === correct.length && user.every((w, k) => w === correct[k]);
+
+            if (same) {
+                this.solved = true;
+                this.hits[i]++;
+                const dmg = this.damageTo(i);
+                for (let j = 0; j < 2; j++) if (dmg[j] > 0) this.hurt(j, dmg[j]);
+                Sound.correct();
+                const zone = this.el('pkZone' + i);
+                if (zone) zone.classList.add('done');
+                const other = 1 - i;
+                this.setMsg(i, '✅ 完全正确！' + (dmg[other] ? ' 打掉对方 ' + dmg[other] + ' 血' : ''), 'correct');
+                if (!this.dead[other]) this.setMsg(other, '😵 对方先拼好了，这一题锁了', 'wrong');
+                this.paintAll();
+                if (this.checkOver()) return;
+                if (this.nextTimer) clearTimeout(this.nextTimer);
+                this.nextTimer = setTimeout(() => {
+                    this.nextTimer = null;
+                    if (this.on && !this.over) this.newSentence();
+                }, 1400);
+            } else {
+                let why = '顺序不对';
+                try {
+                    const dg = diagnose(user, correct);
+                    if (dg && dg.msg) why = dg.msg;
+                } catch (e) {}
+                this.hurt(i, 3);
+                Sound.wrong();
+                this.setMsg(i, '❌ ' + why + '（自己 −3 血）', 'wrong');
+                this.paintAll();
+                this.checkOver();
+            }
+        },
+
+        paintAll() {
+            for (let i = 0; i < 2; i++) {
+                const hp = Math.max(0, this.hp[i]);
+                const bar = this.el('pkHp' + i);
+                if (bar) {
+                    const fill = bar.querySelector('i');
+                    if (fill) fill.style.width = (hp / this.hpMax * 100) + '%';
+                    bar.classList.toggle('warn', hp > 0 && hp <= this.hpMax * 0.5 && hp > this.hpMax * 0.25);
+                    bar.classList.toggle('crit', hp > 0 && hp <= this.hpMax * 0.25);
+                }
+                const v = this.el('pkHpv' + i);
+                if (v) v.textContent = '❤️ ' + Math.round(hp) + ' / ' + this.hpMax + (this.dead[i] ? ' · 淘汰' : '');
+                const hi = this.el('pkHit' + i);
+                if (hi) hi.textContent = '命中 ' + this.hits[i];
+                const lane = this.el('pkLane' + i);
+                if (lane) lane.classList.toggle('dead', !!this.dead[i]);
+                if (this.dead[i]) {
+                    this.setMsg(i, '💀 已淘汰，观战吧', 'wrong');
+                    const ck = this.el('pkCheck' + i), cl = this.el('pkClear' + i);
+                    if (ck) ck.disabled = true;
+                    if (cl) cl.disabled = true;
+                }
+            }
+            const b = Math.round(this.balance() * 100);
+            const f = this.el('pkBalFill'), t = this.el('pkBalTxt');
+            if (f) f.style.width = b + '%';
+            if (t) t.textContent = b + '%';
+        },
+
+        balance() {
+            const rs = this.hp.map(v => Math.max(0, v) / this.hpMax);
+            const m = (rs[0] + rs[1]) / 2;
+            const sd = Math.sqrt(((rs[0] - m) ** 2 + (rs[1] - m) ** 2) / 2);
+            return Math.max(0, Math.min(1, 1 - sd / 0.5));
+        },
+
+        checkOver() {
+            const alive = this.dead.filter(d => !d).length;
+            if (alive > 1 || this.over) return false;
+            this.over = true;
+            if (this.nextTimer) { clearTimeout(this.nextTimer); this.nextTimer = null; }
+            const win = this.dead[0] ? 1 : 0;
+            this.el('pkResultTitle').textContent = '🏆 玩家 ' + (win + 1) + ' 撑到最后';
+            this.el('pkResultBody').textContent =
+                '玩家1：❤️ ' + Math.round(Math.max(0, this.hp[0])) + '（命中 ' + this.hits[0] + '）\n' +
+                '玩家2：❤️ ' + Math.round(Math.max(0, this.hp[1])) + '（命中 ' + this.hits[1] + '）\n\n' +
+                '⚖️ 血量平衡 ' + Math.round(this.balance() * 100) + '%';
+            this.el('pkResultOverlay').classList.add('show');
+            Sound.correct();
+            this.paintAll();
+            return true;
+        }
+    };
+
+    const pkEntryBtn = document.getElementById('pkEntryBtn');
+    if (pkEntryBtn) pkEntryBtn.addEventListener('click', () => { Sound.start(); PK.open(); });
+    const pkStartBtn = document.getElementById('pkStartBtn');
+    if (pkStartBtn) pkStartBtn.addEventListener('click', () => { Sound.start(); PK.start(); });
+    const pkExitBtn = document.getElementById('pkExitBtn');
+    if (pkExitBtn) pkExitBtn.addEventListener('click', () => { Sound.click(); PK.close(); });
+    const pkResultClose = document.getElementById('pkResultClose');
+    if (pkResultClose) pkResultClose.addEventListener('click', () => {
+        document.getElementById('pkResultOverlay').classList.remove('show');
+        PK.close();
+    });
+
+    // 验收/排障用的探针（页面上不显示）
+    window.__pkProbe = function () {
+        return {
+            on: PK.on, over: PK.over, solved: PK.solved, zh: PK.zh,
+            hp: PK.hp.slice(), dead: PK.dead.slice(), hits: PK.hits.slice(),
+            correct: PK.correct.slice(),
+            answer: PK.answer.map(x => x.map(it => it.word))
+        };
+    };
+
     console.log('🧩 句型建筑师 · 已启动（卡片池小写 + 位置识别首字母大写）');
 });
 </script>
@@ -11697,6 +12221,29 @@ document.addEventListener('DOMContentLoaded', function() {
             font-weight: 600;
             margin: 2px 0 6px;
         }
+        /* 血条：抢答成功打别人，答错自己掉 3，归零淘汰 */
+        .player-card .p-hpbar {
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(140, 170, 110, 0.22);
+            overflow: hidden;
+            margin: 0 2px 6px;
+            box-shadow: inset 0 1px 3px rgba(60, 90, 40, 0.12);
+        }
+        .player-card .p-hpbar i {
+            display: block;
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #8bd06a, #4f9c34);
+            transition: width 0.3s cubic-bezier(0.25, 0.9, 0.3, 1);
+        }
+        .player-card .p-hpbar.warn i { background: linear-gradient(90deg, #f5d381, #dea028); }
+        .player-card .p-hpbar.crit i { background: linear-gradient(90deg, #f6a596, #d9503c); }
+        .player-card .p-hits { font-style: normal; font-size: 0.62rem; color: #7d9a68; margin-left: 5px; }
+        .player-card.dead { opacity: 0.5; filter: grayscale(0.6); }
+        .player-card.dead .p-options button { pointer-events: none; }
+        .player-card .p-status.dead { color: #a8442f; font-weight: 700; }
         .player-card .p-score span {
             background: linear-gradient(135deg, #ffb74d, #ff8a65);
             color: #fff;
@@ -12676,7 +13223,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="header-controls">
                 <div class="mode-toggle">
                     <button class="active" data-mode="single">🧑 单人</button>
-                    <button data-mode="multi">👥 多人抢答</button>
+                    <button data-mode="multi">⚔️ 多人血条抢答</button>
                 </div>
                 <button class="btn-unit-select" id="unitSelectBtn">
                     📌 选择单元 <span class="badge" id="unitBadge">0</span>
@@ -12717,7 +13264,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="mode-panel" id="multiPanel">
                 <div class="multi-topbar">
                     <div class="info-item">📝 第 <span class="num" id="multiProgress">0/0</span> 题</div>
-                    <div class="info-item">🏆 最高分 <span class="score-num" id="multiTopScore">0</span> 分</div>
+                    <div class="info-item">❤️ 最高血量 <span class="score-num" id="multiTopScore">100</span></div>
                     <div class="config-group">
                         📊 题数 <input type="number" id="multiTotalInput" value="10" min="3" max="30" />
                     </div>
@@ -14143,6 +14690,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 history: [],
                 autoNextTimer: null,
                 playerIdCounter: 0,
+                gameOver: false,
             }
         };
 
@@ -14618,6 +15166,8 @@ document.addEventListener('DOMContentLoaded', function() {
         // ================================================================
         //  8. 多人模式
         // ================================================================
+        const PK_HP_MAX = 100;
+
         const Multi = {
             init() {
                 const p1 = this.addPlayer('玩家1');
@@ -14630,7 +15180,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             addPlayer(name) {
                 const id = 'p' + (++STATE.multi.playerIdCounter);
-                const player = { id, name, score: 0, wrongCount: 0 };
+                const player = { id, name, hp: PK_HP_MAX, hits: 0, dead: false };
                 STATE.multi.players.push(player);
                 STATE.multi.playerStatus[id] = 'pending';
                 this.renderPlayers();
@@ -14686,8 +15236,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 const valid = all.filter(w => w.word && w.word.trim().length > 0);
                 STATE.multi.words = shuffle([...valid]);
                 STATE.multi.index = 0;
-                STATE.multi.players.forEach(p => { p.score = 0;
-                    p.wrongCount = 0; });
+                STATE.multi.players.forEach(p => { p.hp = PK_HP_MAX;
+                    p.hits = 0;
+                    p.dead = false; });
+                STATE.multi.gameOver = false;
                 STATE.multi.history = [];
                 STATE.multi.answered = false;
                 STATE.multi.correctPlayerId = null;
@@ -14709,6 +15261,58 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.renderQuestion();
                 this.updateUI();
                 this.updateUnitBadge();
+            },
+
+            alivePlayers() {
+                return STATE.multi.players.filter(p => !p.dead && p.hp > 0);
+            },
+
+            // 伤害：基础 30 ÷ 存活人数，再按受害者剩余血量打折，单次封顶 28
+            damageFrom(fromId) {
+                const alive = Math.max(2, this.alivePlayers().length);
+                const base = Math.max(6, Math.round(30 / alive));
+                const cap = Math.round(PK_HP_MAX * 0.28);
+                const out = [];
+                for (const p of STATE.multi.players) {
+                    if (p.id === fromId || p.dead) continue;
+                    const r = Math.max(0, p.hp) / PK_HP_MAX;
+                    out.push({ player: p, dmg: Math.min(cap, Math.max(1, Math.round(base * (0.6 + 0.4 * r)))) });
+                }
+                return out;
+            },
+
+            // 归零的人封住按钮、卡面变灰（画血条在 renderPlayers 里）
+            checkGameOver() {
+                for (const p of STATE.multi.players) {
+                    if (!p.dead && p.hp <= 0) p.dead = true;
+                }
+                if (STATE.multi.gameOver) return true;
+                const alive = this.alivePlayers();
+                if (alive.length > 1) return false;
+                STATE.multi.gameOver = true;
+                STATE.multi.answered = true;
+                if (STATE.multi.autoNextTimer) {
+                    clearTimeout(STATE.multi.autoNextTimer);
+                    STATE.multi.autoNextTimer = null;
+                }
+                const champ = alive[0] || null;
+                multiStatus.textContent = champ ? `🏆 ${champ.name} 撑到最后！血量 ${Math.round(champ.hp)}` : '🏆 本局结束';
+                multiStatus.className = 'status-badge multi-correct';
+                multiPlayBtn.disabled = true;
+                multiReplayBtn.disabled = true;
+                sfx.cheer();
+                if (champ) {
+                    const cardEl = playersArea.querySelector(`.player-card[data-id="${champ.id}"]`);
+                    if (cardEl) showFirework(cardEl);
+                    else showFirework(activeListeningArea());
+                }
+                const table = STATE.multi.players
+                    .map(p => `${p.name}：❤️ ${Math.round(Math.max(0, p.hp))}（命中 ${p.hits || 0}）`)
+                    .join('\n');
+                if (window.__showToast) window.__showToast('🏆 血量结算\n' + table, 8000);
+                this.renderPlayers();
+                this.updateUI();
+                return true;
             },
 
             renderQuestion() {
@@ -14785,26 +15389,33 @@ document.addEventListener('DOMContentLoaded', function() {
                     const isCorrect = status === 'correct';
                     const isWrong = status === 'wrong';
                     const isPending = status === 'pending';
-                    const disabled = !isPending || STATE.multi.answered || STATE.multi.allWrong;
+                    const disabled = p.dead || !isPending || STATE.multi.answered || STATE.multi.allWrong;
 
                     let cardClass = 'player-card';
                     if (isCorrect) cardClass += ' card-correct';
                     if (isWrong) cardClass += ' card-wrong';
                     if (STATE.multi.answered && !isCorrect && !isWrong) cardClass += ' card-locked';
+                    if (p.dead) cardClass += ' dead';
 
                     let statusText = statusMap[status] || '⏳ 等待作答';
                     let statusClass = '';
                     if (isCorrect) statusClass = 'correct';
                     if (isWrong) statusClass = 'wrong';
                     if (STATE.multi.answered && !isCorrect && !isWrong) statusClass = 'locked';
+                    if (p.dead) { statusText = '💀 已淘汰'; statusClass = 'dead'; }
+
+                    const hp = Math.max(0, p.hp);
+                    const hpCls = (hp > 0 && hp <= PK_HP_MAX * 0.25) ? ' crit'
+                        : (hp > 0 && hp <= PK_HP_MAX * 0.5 ? ' warn' : '');
 
                     html += `
                         <div class="${cardClass}" data-id="${p.id}">
+                            <div class="p-hpbar${hpCls}" data-hp="${p.id}"><i style="width:${hp / PK_HP_MAX * 100}%"></i></div>
                             <div class="p-name">
                                 ${p.name}
                                 <button class="p-edit" data-id="${p.id}">✎</button>
                             </div>
-                            <div class="p-score">⭐ <span>${p.score}</span></div>
+                            <div class="p-score">❤️ <span data-num="${p.id}">${Math.round(hp)}</span><em class="p-hits">/${PK_HP_MAX} · 命中 ${p.hits || 0}</em></div>
                             <div class="p-options">
                                 ${letters.map((letter, idx) => {
                                     const optWord = STATE.multi.options[idx] || '';
@@ -14879,9 +15490,11 @@ document.addEventListener('DOMContentLoaded', function() {
             },
 
             playerSelect(playerId, optIdx) {
-                if (STATE.multi.answered || STATE.multi.allWrong) return;
+                if (STATE.multi.answered || STATE.multi.allWrong || STATE.multi.gameOver) return;
                 const status = STATE.multi.playerStatus[playerId];
                 if (status !== 'pending') return;
+                const me = STATE.multi.players.find(pl => pl.id === playerId);
+                if (me && me.dead) return;
 
                 const selectedWord = STATE.multi.options[optIdx];
                 const correct = STATE.multi.correctWord;
@@ -14891,10 +15504,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     STATE.multi.playerStatus[playerId] = 'correct';
                     STATE.multi.answered = true;
                     STATE.multi.correctPlayerId = playerId;
-                    const p = STATE.multi.players.find(p => p.id === playerId);
-                    if (p) p.score += 2;
+                    const p = me;
+                    if (p) p.hits = (p.hits || 0) + 1;
+                    // 抢答成功 → 打其他所有还活着的人
+                    const dmgs = this.damageFrom(playerId);
+                    for (const d of dmgs) d.player.hp = Math.max(0, d.player.hp - d.dmg);
                     sfx.multiCorrect();
-                    multiStatus.textContent = `🎉 ${p ? p.name : '玩家'} 抢答成功！ +2分`;
+                    const hitTxt = dmgs.length
+                        ? dmgs.map(d => `${d.player.name} −${d.dmg}`).join('，')
+                        : '只剩你一个人了';
+                    multiStatus.textContent = `🎉 ${p ? p.name : '玩家'} 抢答成功！${hitTxt}`;
                     multiStatus.className = 'status-badge multi-correct';
                     // 在答对的玩家卡片位置放礼花
                     const cardEl = playersArea.querySelector(`.player-card[data-id="${playerId}"]`);
@@ -14914,18 +15533,26 @@ document.addEventListener('DOMContentLoaded', function() {
                         timestamp: Date.now()
                     });
                     if (STATE.multi.autoNextTimer) clearTimeout(STATE.multi.autoNextTimer);
-                    STATE.multi.autoNextTimer = setTimeout(() => {
-                        this.next();
-                    }, 1500);
+                    if (!this.checkGameOver()) {
+                        STATE.multi.autoNextTimer = setTimeout(() => {
+                            this.next();
+                        }, 1500);
+                    }
                 } else {
                     STATE.multi.playerStatus[playerId] = 'wrong';
-                    const p = STATE.multi.players.find(p => p.id === playerId);
-                    if (p) p.wrongCount++;
+                    const p = me;
+                    if (p) p.hp = Math.max(0, p.hp - 3);
                     sfx.wrong();
-                    multiStatus.textContent = `❌ ${p ? p.name : '玩家'} 答错了！`;
+                    multiStatus.textContent = `❌ ${p ? p.name : '玩家'} 答错了！自己 −3 血`;
                     multiStatus.className = 'status-badge multi-wrong';
 
-                    const allWrong = STATE.multi.players.every(p => STATE.multi.playerStatus[p.id] === 'wrong');
+                    if (this.checkGameOver()) {
+                        this.renderPlayers();
+                        this.updateUI();
+                        return;
+                    }
+
+                    const allWrong = STATE.multi.players.every(p => p.dead || STATE.multi.playerStatus[p.id] === 'wrong');
                     if (allWrong) {
                         STATE.multi.allWrong = true;
                         multiStatus.textContent = `😅 所有人都答错了，正确答案是 “${correct}”`;
@@ -14935,7 +15562,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             word: wordObj.word,
                             meaning: wordObj.meaning,
                             correctPlayer: null,
-                            wrongPlayers: STATE.multi.players.map(p => p.name),
+                            wrongPlayers: STATE.multi.players.filter(pl => !pl.dead).map(p => p.name),
                             options: [...STATE.multi.options],
                             timestamp: Date.now()
                         });
@@ -15059,8 +15686,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     clearTimeout(STATE.multi.autoNextTimer);
                     STATE.multi.autoNextTimer = null;
                 }
-                STATE.multi.players.forEach(p => { p.score = 0;
-                    p.wrongCount = 0; });
+                STATE.multi.players.forEach(p => { p.hp = PK_HP_MAX;
+                    p.hits = 0;
+                    p.dead = false; });
                 this.loadWords();
                 sfx.reset();
                 multiStatus.textContent = '🔄 已重置';
@@ -15075,8 +15703,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 const total = parseInt(multiTotalInput.value) || 10;
                 const done = Math.min(STATE.multi.index + (STATE.multi.answered || STATE.multi.allWrong ? 1 : 0), total);
                 multiProgress.textContent = `${Math.min(done, total)}/${total}`;
-                const topScore = STATE.multi.players.reduce((max, p) => Math.max(max, p.score), 0);
-                multiTopScore.textContent = topScore;
+                const topHp = STATE.multi.players.reduce((max, p) => Math.max(max, Math.max(0, p.hp)), 0);
+                multiTopScore.textContent = Math.round(topHp);
                 this.updateUnitBadge();
             },
 
@@ -21659,6 +22287,35 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         }
         .pk-player.correct-flash { background: #e2f3e8 !important; }
         .pk-player.wrong-flash { background: #fde8e5 !important; }
+        /* 血条：答对打别人、答错掉自己的血，归零淘汰 */
+        .pk-hpbar {
+            height: 13px;
+            border-radius: 999px;
+            background: #ece4dc;
+            overflow: hidden;
+            margin: 2px 4px 6px;
+            box-shadow: inset 0 1px 3px rgba(90, 70, 50, 0.12);
+        }
+        .pk-hpbar > i {
+            display: block;
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #7ecb9b, #3f9e64);
+            transition: width 0.3s cubic-bezier(0.25, 0.9, 0.3, 1);
+        }
+        .pk-hpbar.warn > i { background: linear-gradient(90deg, #f5d381, #dea028); }
+        .pk-hpbar.crit > i { background: linear-gradient(90deg, #f6a596, #d9503c); }
+        .pk-player.dead { opacity: 0.5; filter: grayscale(0.65); }
+        .pk-player.dead .pk-option { pointer-events: none; }
+        .pk-out {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 30px;
+            background: #f4e3dd;
+            color: #a8442f;
+            font-weight: 700;
+        }
         .remove-player {
             position: absolute;
             top: 12px;
@@ -21688,11 +22345,13 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
             border: 1px solid #e2d6c8;
         }
         .pk-score {
-            font-size: 2.2rem;
+            font-size: 1.05rem;
             font-weight: 700;
             color: #1a2e4a;
-            margin: 10px 0;
+            margin: 2px 0 12px;
+            font-variant-numeric: tabular-nums;
         }
+        .pk-score .hits { font-size: 0.8rem; color: #7a6a58; font-weight: 600; margin-left: 8px; }
         .pk-question {
             background: #fdf6ed;
             border-radius: 40px;
@@ -22635,13 +23294,12 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     <div id="pkMode" class="pk-mode">
         <div class="pk-container" id="pkContainer"></div>
         <div class="pk-control">
-            <span class="target-label">🎯 目标分数:</span>
-            <input type="number" id="targetScoreInput" class="target-input" value="5" min="1" step="1">
+            <span class="target-label">❤️ 每人 100 血</span>
             <button id="addPlayerBtn" class="add-player-btn">➕ 添加玩家</button>
             <button id="pkStartBtn" class="pk-start-btn">▶ 开始新对局</button>
-            <button id="pkResetBtn" class="pk-reset-btn" data-label="🔄 重来" title="所有玩家分数清零并重新洗牌">🔄 重来</button>
+            <button id="pkResetBtn" class="pk-reset-btn" data-label="🔄 重来" title="所有玩家血量回满并重新洗牌">🔄 重来</button>
         </div>
-        <div class="footer-note" style="background:transparent; border-top:none;">PK规则：每位玩家独立答题，限时10秒，答对+1分，答错-1分（最低0分）。每个玩家独立遍历所有单词，全部答完自动重置。</div>
+        <div class="footer-note" style="background:transparent; border-top:none;">PK规则：每人一张血条（100 起）。答对 → 打其他所有玩家（伤害按存活人数摊、残血时打折、单次封顶 28），答错 -3、超时 -2 掉自己的血；血量归零淘汰，只剩一人时出结果。限时 10 秒，每人独立答题。</div>
     </div>
     <div class="footer-note">✅ 全年级（三~六年级）所有单元单词（含粗体）。开启“仅粗体词”后只考察粗体词汇。点击“选词”可自定义每个单元的单词列表。</div>
 </div>
@@ -23213,7 +23871,8 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     let singleQuestionQueue = [];
     let score = 0, answeredCount = 0, answered = false;
     let currentQuestionObj = null, currentCorrectValue = "";
-    let isPKMode = false, pkActive = false, players = [], pkTargetScore = 5, nextPlayerId = 1;
+    let isPKMode = false, pkActive = false, players = [], nextPlayerId = 1;
+    const PK_HP_MAX = 100;
     let glassEnabled = false; // 默认关闭
 
     // DOM 引用
@@ -23241,7 +23900,6 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     const addPlayerBtn = document.getElementById('addPlayerBtn');
     const pkStartBtn = document.getElementById('pkStartBtn');
     const pkResetBtn = document.getElementById('pkResetBtn');
-    const targetScoreInput = document.getElementById('targetScoreInput');
 
     // ================================================================
     //  工具函数
@@ -23605,8 +24263,65 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     }
 
     // ================================================================
-    //  PK 模式（复用之前的逻辑，略作调整）
+    //  PK 模式（血条制：答对打别人，答错/超时掉自己的血，归零淘汰）
     // ================================================================
+    function pkAlivePlayers() { return players.filter(p => !p.dead && p.hp > 0); }
+
+    // 伤害：基础 30 ÷ 存活人数，再按受害者剩余血量打折（满血 100%、残血 60%），
+    // extra 是速度奖励（答得越快打得越重）；单次封顶 28，一击打不死满血的人
+    function pkDamage(fromIdx, extra) {
+        const alive = Math.max(2, pkAlivePlayers().length);
+        const base = Math.max(6, Math.round(30 / alive));
+        const cap = Math.round(PK_HP_MAX * 0.28);
+        const out = {};
+        for (const p of players) {
+            if (p.idx === fromIdx || p.dead) continue;
+            const r = Math.max(0, p.hp) / PK_HP_MAX;
+            out[p.idx] = Math.min(cap, Math.max(1, Math.round(base * (0.6 + 0.4 * r)) + (extra || 0)));
+        }
+        return out;
+    }
+
+    function pkPaintHp(p) {
+        const bar = document.getElementById(`hpbar_${p.idx}`);
+        const num = document.getElementById(`score_${p.idx}`);
+        const hp = Math.max(0, p.hp);
+        if (bar) {
+            const fill = bar.querySelector('i');
+            if (fill) fill.style.width = (hp / PK_HP_MAX * 100) + '%';
+            bar.classList.toggle('warn', hp > 0 && hp <= PK_HP_MAX * 0.5 && hp > PK_HP_MAX * 0.25);
+            bar.classList.toggle('crit', hp > 0 && hp <= PK_HP_MAX * 0.25);
+        }
+        if (num) {
+            num.innerHTML = `❤️ ${Math.round(hp)} / ${PK_HP_MAX}` +
+                (p.dead ? ' <span class="hits">淘汰</span>' : `<span class="hits">命中 ${p.hits || 0}</span>`);
+        }
+        const card = document.querySelector(`.pk-player[data-idx='${p.idx}']`);
+        if (card) card.classList.toggle('dead', !!p.dead);
+    }
+
+    // 血量归零的人：停表、封住选项、卡面变灰
+    function pkApplyEliminations() {
+        for (const p of players) {
+            if (p.dead || p.hp > 0) continue;
+            p.dead = true;
+            if (p.timer) { clearInterval(p.timer); p.timer = null; }
+            const optsDiv = document.getElementById(`opts_${p.idx}`);
+            if (optsDiv) optsDiv.innerHTML = '';
+            const qDiv = document.getElementById(`q_${p.idx}`);
+            if (qDiv) qDiv.innerHTML = '<span class="pk-out">💀 已淘汰，观战吧</span>';
+            const timerSpan = document.getElementById(`timer_${p.idx}`);
+            if (timerSpan) {
+                timerSpan.innerText = '--s';
+                timerSpan.classList.remove('urgent');
+                timerSpan.style.removeProperty('--t');
+            }
+            const winMsg = document.getElementById(`win_${p.idx}`);
+            if (winMsg) winMsg.innerText = '';
+            pkPaintHp(p);
+        }
+    }
+
     function buildPlayerQueue(player) {
         const words = getCurrentWordList(currentGrade, currentBook, currentUnit);
         const queue = words.map(item => ({ ...item }));
@@ -23622,6 +24337,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     }
 
     function loadQuestionForPlayer(p) {
+        if (p.dead) return false;
         const item = getNextPlayerQuestion(p);
         if (!item) {
             buildPlayerQueue(p);
@@ -23651,29 +24367,39 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
                 btn.innerHTML = `${letters[idx]}. ${escapeHtml(opt)}`;
                 btn.setAttribute('data-opt', opt);
                 btn.addEventListener('click', () => {
-                    if (!pkActive || p.answered) return;
+                    if (!pkActive || p.answered || p.dead) return;
                     const selected = btn.getAttribute('data-opt');
                     const isCorrect = (selected === p.correctAnswer);
                     // PK 每题答完会立刻给该玩家换下一题（选项整块重建），
-                    // 所以别在这里给选项标对错 —— 反馈靠卡片闪光 + 分数的加减 + 音效。
+                    // 所以别在这里给选项标对错 —— 反馈靠卡片闪光 + 血条 + 音效。
                     if (isCorrect) {
-                        p.score = Math.min(p.score + 1, pkTargetScore);
-                        floatBadge(document.getElementById('score_' + p.idx), '+1', true);
+                        p.hits = (p.hits || 0) + 1;
+                        // 速度奖励：剩 7 秒以上 +3，4 秒以上 +2，2 秒以上 +1
+                        const bonus = p.timeLeft >= 7 ? 3 : p.timeLeft >= 4 ? 2 : p.timeLeft >= 2 ? 1 : 0;
+                        const dmgMap = pkDamage(p.idx, bonus);
+                        for (const key in dmgMap) {
+                            const victim = players.find(v => v.idx === Number(key));
+                            if (!victim) continue;
+                            victim.hp = Math.max(0, victim.hp - dmgMap[key]);
+                            pkPaintHp(victim);
+                            floatBadge(document.getElementById('score_' + victim.idx), '−' + dmgMap[key], false);
+                        }
                         sfx.playCorrect();
                         flashPlayerCard(p.idx, true);
                     } else {
-                        p.score = Math.max(p.score - 1, 0);
-                        floatBadge(document.getElementById('score_' + p.idx), '-1', false);
+                        p.hp = Math.max(0, p.hp - 3);
+                        pkPaintHp(p);
+                        floatBadge(document.getElementById('score_' + p.idx), '-3', false);
                         sfx.playWrong();
                         flashPlayerCard(p.idx, false);
                     }
-                    updatePlayerScoreUI(p.idx, p.score);
+                    updatePlayerScoreUI(p.idx);
                     if (checkWinner(p.idx)) return;
                     p.answered = true;
                     optsDiv.childNodes.forEach(btn => btn.style.pointerEvents = 'none');
                     if (p.timer) clearInterval(p.timer);
                     p.timer = null;
-                    if (pkActive && !checkWinner(p.idx)) {
+                    if (pkActive && !p.dead) {
                         p.answered = false;
                         p.timeLeft = 10;
                         setTimerLabel(p.idx, 10);
@@ -23701,11 +24427,13 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
                 clearInterval(p.timer);
                 p.timer = null;
                 p.answered = true;
-                p.score = Math.max(p.score - 1, 0);
-                updatePlayerScoreUI(p.idx, p.score);
+                p.hp = Math.max(0, p.hp - 2);
+                pkPaintHp(p);
+                floatBadge(document.getElementById('score_' + p.idx), '-2', false);
                 flashPlayerCard(p.idx, false);
                 sfx.playWrong();
                 if (checkWinner(p.idx)) return;
+                if (p.dead) return;
                 p.answered = false;
                 p.timeLeft = 10;
                 setTimerLabel(p.idx, 10);
@@ -23714,9 +24442,9 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         }, 1000);
     }
 
-    function updatePlayerScoreUI(idx, score) {
-        const scoreSpan = document.getElementById(`score_${idx}`);
-        if (scoreSpan) scoreSpan.innerText = score;
+    function updatePlayerScoreUI(idx) {
+        const p = players.find(x => x.idx === idx);
+        if (p) pkPaintHp(p);
     }
 
     function flashPlayerCard(idx, isCorrect) {
@@ -23727,50 +24455,51 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         setTimeout(() => card.classList.remove(className), 520);
     }
 
+    // 结算：先封掉被清空血的人，只剩一个人活着就收尾
     function checkWinner(winnerIdx) {
-        const winner = players.find(p => p.idx === winnerIdx);
-        if (winner && winner.score >= pkTargetScore) {
-            pkActive = false;
-            for (let p of players) if (p.timer) clearInterval(p.timer);
-            sfx.playCheer();
-            showFireworkForPlayer(winnerIdx);
-            const sorted = [...players].sort((a,b) => b.score - a.score);
-            let rankHtml = '';
-            for (let i=0; i<sorted.length; i++) {
-                rankHtml += `<div class="rank-item">${i+1}. 玩家 ${sorted[i].idx} — ${sorted[i].score} 分</div>`;
-            }
-            const modal = document.createElement('div');
-            modal.className = 'rank-modal';
-            modal.innerHTML = `
-                <div class="rank-card">
-                    <h2>🏆 比赛结束 🏆</h2>
-                    <div class="rank-list">${rankHtml}</div>
-                    <button class="rank-close">关闭</button>
-                </div>
-            `;
-            document.body.appendChild(modal);
-            modal.querySelector('.rank-close').addEventListener('click', () => modal.remove());
-            return true;
+        pkApplyEliminations();
+        const alive = players.filter(p => !p.dead);
+        if (alive.length > 1) return false;
+        pkActive = false;
+        for (const p of players) if (p.timer) clearInterval(p.timer);
+        const sorted = [...players].sort((a, b) => (b.dead ? -1 : 0) - (a.dead ? -1 : 0) || b.hp - a.hp);
+        const champ = alive[0] || sorted[0];
+        sfx.playCheer();
+        if (champ) showFireworkForPlayer(champ.idx);
+        let rankHtml = '';
+        for (let i = 0; i < sorted.length; i++) {
+            const p = sorted[i];
+            rankHtml += `<div class="rank-item">${i + 1}. 玩家 ${p.idx} — ❤️ ${Math.round(Math.max(0, p.hp))}（命中 ${p.hits || 0}）</div>`;
         }
-        return false;
+        const modal = document.createElement('div');
+        modal.className = 'rank-modal';
+        modal.innerHTML = `
+            <div class="rank-card">
+                <h2>🏆 ${champ ? '玩家 ' + champ.idx + ' 撑到最后' : '比赛结束'} 🏆</h2>
+                <div class="rank-list">${rankHtml}</div>
+                <button class="rank-close">关闭</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.rank-close').addEventListener('click', () => modal.remove());
+        return true;
     }
 
     function startPKGame() {
-        let newTarget = parseInt(targetScoreInput.value, 10);
-        if (isNaN(newTarget) || newTarget < 1) newTarget = 5;
-        pkTargetScore = newTarget;
-        targetScoreInput.value = pkTargetScore;
         if (pkActive) stopAllTimersAndReset();
         pkActive = true;
         for (let p of players) {
-            p.score = 0;
+            p.hp = PK_HP_MAX;
+            p.hits = 0;
+            p.dead = false;
             p.answered = false;
             p.timeLeft = 10;
             if (p.timer) clearInterval(p.timer);
             buildPlayerQueue(p);
-            updatePlayerScoreUI(p.idx, 0);
+            pkPaintHp(p);
             const winMsg = document.getElementById(`win_${p.idx}`);
             if (winMsg) winMsg.innerText = '';
+            setTimerLabel(p.idx, 10);
             if (!loadQuestionForPlayer(p)) { pkActive = false; return; }
             startTimerForPlayer(p);
         }
@@ -23780,11 +24509,13 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         if (pkActive) stopAllTimersAndReset();
         pkActive = false;
         for (let p of players) {
-            p.score = 0;
+            p.hp = PK_HP_MAX;
+            p.hits = 0;
+            p.dead = false;
             p.answered = false;
             if (p.timer) clearInterval(p.timer);
             buildPlayerQueue(p);
-            updatePlayerScoreUI(p.idx, 0);
+            pkPaintHp(p);
             const qDiv = document.getElementById(`q_${p.idx}`);
             const optsDiv = document.getElementById(`opts_${p.idx}`);
             const timerSpan = document.getElementById(`timer_${p.idx}`);
@@ -23819,7 +24550,8 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         if (players.length >= 8) return;
         const newId = nextPlayerId++;
         const newPlayer = {
-            idx: newId, score: 0, timer: null, answered: false, timeLeft: 10,
+            idx: newId, hp: PK_HP_MAX, hits: 0, dead: false,
+            timer: null, answered: false, timeLeft: 10,
             questionData: null, correctAnswer: "", questionQueue: []
         };
         buildPlayerQueue(newPlayer);
@@ -23848,13 +24580,15 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
             card.innerHTML = `
                 <button class="remove-player" data-idx="${p.idx}">✖</button>
                 <h3>🧑‍🎓 玩家 ${p.idx}</h3>
-                <div class="pk-score" id="score_${p.idx}">${p.score}</div>
+                <div class="pk-hpbar" id="hpbar_${p.idx}"><i></i></div>
+                <div class="pk-score" id="score_${p.idx}"></div>
                 <div class="pk-question" id="q_${p.idx}">等待开始</div>
                 <div class="pk-options" id="opts_${p.idx}"></div>
                 <div class="pk-timer" id="timer_${p.idx}">--s</div>
                 <div class="winner-msg" id="win_${p.idx}"></div>
             `;
             pkContainer.appendChild(card);
+            pkPaintHp(p);
         }
         document.querySelectorAll('.remove-player').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -23872,7 +24606,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         if (enable) {
             singleDiv.style.display = 'none';
             pkDiv.style.display = 'block';
-            modeBadge.innerHTML = '🎮 多人独立PK · 全词遍历 🎮';
+            modeBadge.innerHTML = '⚔️ 多人血条 PK · 答对打人 · 打空淘汰 ⚔️';
             pkModeBtn.textContent = '📖 返回单人模式';
             players = [];
             nextPlayerId = 1;
@@ -26254,6 +26988,34 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     font-variant-numeric: tabular-nums;
     color: #2f5d9e;
 }
+/* 血条：抢到打别人，抢错自己掉 3，归零淘汰 */
+.pcard .php {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(47, 93, 158, .14);
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(24, 44, 84, .12);
+}
+.pcard .php i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5fb98a, #2f7d5e);
+    transition: width .3s cubic-bezier(.25, .9, .3, 1);
+}
+.pcard .php.warn i { background: linear-gradient(90deg, #f2c96b, #d6921f); }
+.pcard .php.crit i { background: linear-gradient(90deg, #f0a08f, #b0455f); }
+.pcard .pout {
+    font-size: .76rem;
+    font-weight: 800;
+    color: #a83b52;
+    text-align: center;
+    padding: 6px 0;
+    background: rgba(168, 59, 82, .1);
+    border-radius: 10px;
+}
+.pcard.dead { opacity: .55; filter: grayscale(.6); }
 .pcard .pdel {
     flex: 0 0 auto;
     width: 26px;
@@ -26795,7 +27557,7 @@ body.pk-mode .status-bar .info {
                 <label>🎮 玩法</label>
                 <select id="modeSelect">
                     <option value="solo">🖐 大屏拖拽</option>
-                    <option value="pk">⚔️ 多人 PK</option>
+                    <option value="pk">⚔️ 多人血条 PK</option>
                 </select>
             </div>
             <div class="settings-group">
@@ -26916,7 +27678,7 @@ var CARDS_PER_CAT = 2;          // 每个类别至少 2 张才用
 var CATS_PER_ROUND = 3;         // 每轮 3 个类别框
 var DRAG_START = 6;             // 超过这么多像素才算"开始拖动"（低于它算点击）
 var SCORE_OK = 10, SCORE_BAD = -5;
-var PK_OK = 2, PK_BAD = -1;
+var PK_HP_MAX = 100;
 var PK_QUESTIONS = 10;
 
 var $ = function (id) { return document.getElementById(id); };
@@ -27076,7 +27838,7 @@ var S = {
   book: '', units: [], optPos: false, optAll: false, mode: 'solo',
   rounds: [], roundIdx: 0, cards: [], boxes: {}, settled: 0,
   score: 0, hit: 0, miss: 0, total: 0,
-  pkQs: [], pkIdx: 0, players: [],
+  pkQs: [], pkIdx: 0, players: [], pkWinner: null,
   playing: false, startedAt: 0, elapsed: 0, tick: null,
   dragging: false
 };
@@ -27621,11 +28383,13 @@ function startPk() {
   S.pkQs = qs; S.pkIdx = 0;
   if (!S.players.length) {
     S.players = [
-      { id: 1, name: '玩家 1', score: 0, pick: null, locked: false },
-      { id: 2, name: '玩家 2', score: 0, pick: null, locked: false }
+      { id: 1, name: '玩家 1', hp: PK_HP_MAX, hits: 0, dead: false, pick: null, locked: false },
+      { id: 2, name: '玩家 2', hp: PK_HP_MAX, hits: 0, dead: false, pick: null, locked: false }
     ];
   } else {
-    S.players.forEach(function (p) { p.score = 0; p.pick = null; p.locked = false; });
+    S.players.forEach(function (p) {
+      p.hp = PK_HP_MAX; p.hits = 0; p.dead = false; p.pick = null; p.locked = false;
+    });
   }
   renderPk();
   return true;
@@ -27653,7 +28417,7 @@ function renderPk() {
   var head = document.createElement('div');
   head.className = 'pk-head';
   var l = document.createElement('span');
-  l.textContent = '⚔️ 抢答 · 谁快谁得分';
+  l.textContent = '⚔️ 抢答 · 抢到就打人 · 打空淘汰';
   var r = document.createElement('span');
   r.innerHTML = '第 <b id="pkNo">' + (S.pkIdx + 1) + '</b> / <b id="pkAll">' + S.pkQs.length + '</b> 题';
   head.appendChild(l); head.appendChild(r);
@@ -27707,7 +28471,7 @@ function addPlayer() {
   S.players.push({
     id: Date.now() + Math.floor(Math.random() * 1000),
     name: nm || ('玩家 ' + (S.players.length + 1)),
-    score: 0, pick: null, locked: false
+    hp: PK_HP_MAX, hits: 0, dead: false, pick: null, locked: false
   });
   if (inp) inp.value = '';
   sfxTap();
@@ -27742,9 +28506,19 @@ function paintPlayers() {
   if (!q) return;
   box.innerHTML = '';
   S.players.forEach(function (p) {
+    var hero = Math.max(0, p.hp);
     var card = document.createElement('div');
-    card.className = 'pcard' + (p.locked ? ' locked' : '');
+    card.className = 'pcard' + (p.locked ? ' locked' : '') + (p.dead ? ' dead' : '');
     card.dataset.pid = String(p.id);
+
+    // 血条在最上面（老师要求：血条长在玩家卡上方）
+    var bar = document.createElement('div');
+    bar.className = 'php' + (hero > 0 && hero <= PK_HP_MAX * 0.25 ? ' crit'
+      : hero > 0 && hero <= PK_HP_MAX * 0.5 ? ' warn' : '');
+    var fill = document.createElement('i');
+    fill.style.width = (hero / PK_HP_MAX * 100) + '%';
+    bar.appendChild(fill);
+    card.appendChild(bar);
 
     var hd = document.createElement('div');
     hd.className = 'ph';
@@ -27755,7 +28529,7 @@ function paintPlayers() {
 
     var sc = document.createElement('span');
     sc.className = 'ps';
-    sc.textContent = p.score + ' 分';
+    sc.textContent = '❤️ ' + Math.round(hero);
 
     var del = document.createElement('button');
     del.type = 'button';
@@ -27772,48 +28546,89 @@ function paintPlayers() {
     hd.appendChild(nm); hd.appendChild(sc); hd.appendChild(del);
     card.appendChild(hd);
 
-    var po = document.createElement('div');
-    po.className = 'po';
-    q.opts.forEach(function (opt, i) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = 'ABCD'.charAt(i) + ' ' + opt;
-      b.dataset.opt = opt;
-      // 抢到了（q.solved）之后谁都不能再点 —— 这题已经结束
-      if (p.locked || q.solved) b.disabled = true;
-      if (p.pick === opt) {
-        b.classList.add(p.locked ? (q.correctList.indexOf(opt) >= 0 ? 'good' : 'bad') : 'pick');
-      }
-      b.addEventListener('click', function () { answerPk(p, opt); });
-      po.appendChild(b);
-    });
-    card.appendChild(po);
+    if (p.dead) {
+      var out = document.createElement('div');
+      out.className = 'pout';
+      out.textContent = '💀 淘汰 · 命中 ' + (p.hits || 0);
+      card.appendChild(out);
+    } else {
+      var po = document.createElement('div');
+      po.className = 'po';
+      q.opts.forEach(function (opt, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'ABCD'.charAt(i) + ' ' + opt;
+        b.dataset.opt = opt;
+        // 抢到了（q.solved）之后谁都不能再点 —— 这题已经结束
+        if (p.locked || q.solved) b.disabled = true;
+        if (p.pick === opt) {
+          b.classList.add(p.locked ? (q.correctList.indexOf(opt) >= 0 ? 'good' : 'bad') : 'pick');
+        }
+        b.addEventListener('click', function () { answerPk(p, opt); });
+        po.appendChild(b);
+      });
+      card.appendChild(po);
+    }
     box.appendChild(card);
   });
+}
+
+/* 结算用的伤害：基础 30 ÷ 存活人数，再按受害者剩余血量打折，单次封顶 28 */
+function pkDamageFrom(p) {
+  var alive = S.players.filter(function (x) { return !x.dead && x.hp > 0; }).length;
+  var base = Math.max(6, Math.round(30 / Math.max(2, alive)));
+  var cap = Math.round(PK_HP_MAX * 0.28);
+  var out = [];
+  S.players.forEach(function (x) {
+    if (x === p || x.dead) return;
+    var r = Math.max(0, x.hp) / PK_HP_MAX;
+    out.push({ player: x, dmg: Math.min(cap, Math.max(1, Math.round(base * (0.6 + 0.4 * r)))) });
+  });
+  return out;
+}
+
+/* 血量归零 → 淘汰；只剩一个人 → 立刻收尾 */
+function checkPkOver() {
+  S.players.forEach(function (p) { if (!p.dead && p.hp <= 0) p.dead = true; });
+  var alive = S.players.filter(function (p) { return !p.dead; });
+  if (alive.length > 1) return false;
+  S.pkWinner = alive[0] || null;
+  paintPlayers();      // 先把淘汰的卡画成灰的，关掉结算页也能看见
+  finishPk();
+  return true;
 }
 
 /* ---------- 抢答：谁先选对，这题就归他 ----------
    ⚠️ 这不是"每人各答一遍再一起揭晓"（老师 2026-10-26 明确要求抢答）。
    q.solved 一旦置真，这一题就锁了：慢的人按钮直接 disabled，点不动。
-   抢错的人扣 1 分并失去这一题的作答权（locked），剩下的人还能接着抢；
-   全员都抢错才揭晓答案，那题没人得分。 */
+   抢到的人打其他所有还活着的人；抢错的人自己 -3 血并失去这一题的作答权（locked），
+   剩下的人还能接着抢；全员都抢错才揭晓答案。 */
 function answerPk(p, opt) {
-  if (!p || p.locked) return;
+  if (!p || p.locked || p.dead) return;
   var q = S.pkQs[S.pkIdx];
   if (!q || q.solved) return;              // 已经有人抢到了
   var ok = q.correctList.indexOf(opt) >= 0;
   p.pick = opt; p.locked = true;
   if (ok) {
-    p.score += PK_OK;
+    p.hits = (p.hits || 0) + 1;
     q.solved = true;
     q.winner = p;
+    var dmgs = pkDamageFrom(p);
+    q.dmgs = dmgs;
+    dmgs.forEach(function (d) { d.player.hp = Math.max(0, d.player.hp - d.dmg); });
     sfxOk();
-    showPopup('🏆 ' + p.name + ' 抢到！+' + PK_OK, '正确答案：' + catIcon(q.correctList[0]) + ' ' + q.correctList[0]);
+    var hitTxt = dmgs.length
+      ? dmgs.map(function (d) { return d.player.name + ' −' + d.dmg; }).join('，')
+      : '只剩你一个人了';
+    showPopup('🏆 ' + p.name + ' 抢到！' + hitTxt,
+      '正确答案：' + catIcon(q.correctList[0]) + ' ' + q.correctList[0]);
   } else {
-    p.score += PK_BAD;
+    p.hp = Math.max(0, p.hp - 3);
     sfxBad();
+    if (p.hp <= 0) showPopup('💀 ' + p.name + ' 淘汰', '抢错 −3 血，血量归零');
   }
   paintPlayers();
+  if (checkPkOver()) return;
   afterPlayersChange();
 }
 
@@ -27827,7 +28642,10 @@ function revealPk() {
   var tx = document.createElement('span');
   tx.className = q.solved ? 'pr-good' : 'pr-bad';
   tx.textContent = q.solved
-    ? ('🏆 ' + q.winner.name + ' 抢到！+' + PK_OK)
+    ? ('🏆 ' + q.winner.name + ' 抢到！' +
+        (q.dmgs && q.dmgs.length
+          ? q.dmgs.map(function (d) { return d.player.name + ' −' + d.dmg; }).join('，')
+          : ''))
     : '没人抢对';
   bar.appendChild(tx);
 
@@ -27850,8 +28668,12 @@ function revealPk() {
 }
 
 function finishPk() {
-  var list = S.players.slice().sort(function (a, b) { return b.score - a.score; });
-  var rank = list.map(function (p) { return { name: p.name, score: p.score }; });
+  var list = S.players.slice().sort(function (a, b) {
+    return (a.dead ? 1 : 0) - (b.dead ? 1 : 0) || b.hp - a.hp;
+  });
+  var rank = list.map(function (p) {
+    return { name: p.name, hp: Math.max(0, Math.round(p.hp)), hits: p.hits || 0 };
+  });
   S.playing = false;
   paintStart();
   showResult({ pk: true, rank: rank });
@@ -27868,13 +28690,13 @@ function showResult(o) {
     title.className = 'title';
     rows[0].textContent = o.rank.length;
     rows[0].nextElementSibling.textContent = '👥 玩家';
-    rows[1].textContent = o.rank.length > 1 ? o.rank[0].score : (o.rank[0] ? o.rank[0].score : 0);
-    rows[1].nextElementSibling.textContent = '⭐ 冠军分';
+    rows[1].textContent = o.rank.length > 1 ? o.rank[0].hp : (o.rank[0] ? o.rank[0].hp : 0);
+    rows[1].nextElementSibling.textContent = '❤️ 冠军血量';
     rows[2].textContent = S.pkQs.length;
     rows[2].nextElementSibling.textContent = '📇 一共题数';
     rows[3].textContent = S.elapsed;
     rows[3].nextElementSibling.textContent = '⏱️ 用时(秒)';
-    $('resultScore').textContent = o.rank.length > 1 ? o.rank[0].score : 0;
+    $('resultScore').textContent = o.rank.length > 1 ? o.rank[0].hp : 0;
     box.hidden = false;
     box.innerHTML = '';
     o.rank.forEach(function (r, i) {
@@ -27885,7 +28707,7 @@ function showResult(o) {
       var nm = document.createElement('span');
       nm.textContent = r.name;
       var sc = document.createElement('b');
-      sc.textContent = r.score + ' 分';
+      sc.textContent = '❤️ ' + r.hp + '（命中 ' + r.hits + '）';
       row.appendChild(no); row.appendChild(nm); row.appendChild(sc);
       box.appendChild(row);
     });
@@ -27916,7 +28738,7 @@ function updateStatus() {
   var sc = $('scoreDisplay');
   if (sc) {
     sc.textContent = S.mode === 'pk'
-      ? String(S.players.reduce(function (n, p) { return Math.max(n, p.score); }, 0))
+      ? String(S.players.reduce(function (n, p) { return Math.max(n, Math.round(Math.max(0, p.hp))); }, 0))
       : String(S.score);
     sc.className = 'value gold';
   }
@@ -28189,7 +29011,21 @@ window.__catAPI = {
   reset: function () { resetAll(); },
   mode: function () { return S.mode; },
   settled: function () { return S.settled; },
-  total: function () { return S.cards.length; }
+  total: function () { return S.cards.length; },
+  // PK 血条状态：给验收脚本和排障用（页面上不显示）
+  pk: function () {
+    var q = S.pkQs[S.pkIdx] || null;
+    return {
+      idx: S.pkIdx,
+      total: S.pkQs.length,
+      solved: !!(q && q.solved),
+      correct: q ? q.correctList.slice() : [],
+      opts: q ? q.opts.slice() : [],
+      players: S.players.map(function (p) {
+        return { id: p.id, name: p.name, hp: Math.round(Math.max(0, p.hp)), dead: !!p.dead, hits: p.hits || 0 };
+      })
+    };
+  }
 };
 
 })();
@@ -28682,7 +29518,8 @@ window.__catAPI = {
         { ico: '🎮', h: '两种玩法随便挑', sel: '#modeSelect', loopMs: 0,
           p: '<b>🖐 大屏拖拽</b>：一个人或全班一起，把单词拖进类别框。<br>' +
             '<b>⚔️ 多人抢答</b>：一个单词亮出来，几个学生抢着选自己卡上的 A/B/C/D —— ' +
-            '<b>谁先选对谁得分，这题立刻结束</b>；抢错扣分，且这题不能再答。',
+            '<b>谁先选对，这题就归他，并且打掉别人一截血</b>；抢错自己 −3 血，且这题不能再答。' +
+            '血量归零就淘汰，只剩一个人时出结果。',
           run: function () { spotOn([byId('modeSelect')], 8); } },
 
         { ico: '🚀', h: '点开始，棋盘就出来了', sel: '#startBtn', loopMs: 2600,
