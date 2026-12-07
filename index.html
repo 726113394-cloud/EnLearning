@@ -3254,7 +3254,7 @@ body{
     var NOTE = null;          // 各工具接进来的发声函数（heal / death 仍用它）
     var lastVignette = 0;     // 一次多人同时挨打只闪一层屏幕红，别叠成常亮
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
-    var WEAPONS = ['sword', 'staff', 'bow'];
+    var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
     function reduced() {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -3563,6 +3563,79 @@ body{
           '<path d="M33 154 h12 v22 h-12 z" fill="#59381A" stroke="#876711" stroke-width="1.8"/>' +
           '<circle cx="39" cy="180" r="6" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
       },
+      gun: function (k) {
+        /* 沙鹰：方套筒 + 露出的枪管 + 握把 + 扳机护圈 */
+        return '<svg class="pkfx-wp" width="' + Math.round(128 * k) + '" height="' + Math.round(86 * k) +
+          '" viewBox="0 0 128 86">' +
+          '<path d="M12 26 h74 v20 h-74 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M12 26 h74 v7 h-74 z" fill="#9CA3AF"/>' +
+          '<path d="M86 30 h30 v12 h-30 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<circle cx="116" cy="36" r="4.4" fill="#111827"/>' +
+          '<path d="M30 46 l10 0 6 26 -18 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M42 50 q10 6 0 12" fill="none" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M20 38 h50" stroke="#F3F4F6" stroke-width="2" opacity=".55"/></svg>';
+      },
+      ak: function (k) {
+        /* AK：长机匣 + 弯弹匣 + 木托 + 准星 */
+        return '<svg class="pkfx-wp" width="' + Math.round(196 * k) + '" height="' + Math.round(74 * k) +
+          '" viewBox="0 0 196 74">' +
+          '<path d="M26 24 h108 v16 h-108 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M134 28 h52 v8 h-52 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<path d="M138 22 v6" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M62 40 l26 0 8 26 -24 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M6 26 l20 -8 v28 l-20 -8 z" fill="#8B5E34" stroke="#4A2E17" stroke-width="2.2"/>' +
+          '<path d="M96 40 l8 0 4 14 -8 0 z" fill="#374151" stroke="#111827" stroke-width="2"/>' +
+          '<path d="M36 30 h84" stroke="#F3F4F6" stroke-width="2" opacity=".5"/></svg>';
+      },
+      bow: function (k, pull) {
+        /* 弓：弓臂 + 弓弦。pull 0~1 控制弦被拉开多少（弓臂同步往里收一点） */
+        var p = Math.max(0, Math.min(1, pull == null ? 0 : pull));
+        var tipX = 8 + p * 4, midX = 30 - p * 16;
+        return '<svg class="pkfx-wp" width="' + Math.round(120 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 120 190">' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#8B5E34" stroke-width="9" stroke-linecap="round"/>' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#EBC24A" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M' + tipX + ' 8 L' + midX + ' 95 L' + tipX + ' 182" fill="none" ' +
+          'stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round"/>' +
+          (p > .02 ? '<path d="M' + midX + ' 95 l52 0" stroke="#DC2626" stroke-width="3" opacity=".9"/>' : '') +
+          '</svg>';
+      },
+      axe: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(186 * k) +
+          '" viewBox="0 0 104 186">' +
+          '<rect x="46" y="20" width="12" height="150" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62 C4 80 22 92 52 92 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".85"/>' +
+          '<path d="M52 92 h14 v-14 h-14 z" fill="#8B5E34" stroke="#472A11" stroke-width="2"/></svg>';
+      },
+      halberd: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(110 * k) + '" height="' + Math.round(196 * k) +
+          '" viewBox="0 0 110 196">' +
+          '<rect x="50" y="34" width="11" height="152" rx="5" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M55 4 L66 30 L58 34 L55 26 L52 34 L44 30 Z" fill="#E8EEF7" stroke="#38495F" stroke-width="2.2"/>' +
+          '<path d="M56 30 C84 36 96 52 92 66 C88 52 76 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M56 30 C28 36 16 52 20 66 C24 52 36 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M50 44 h11 v8 h-11 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      cleaver: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 104 190">' +
+          '<rect x="44" y="62" width="13" height="116" rx="6" fill="#3F2A18" stroke="#20140A" stroke-width="2.4"/>' +
+          '<path d="M50 60 L50 6 C82 10 96 30 94 56 C92 66 76 70 50 60 Z" ' +
+          'fill="#D7DEE9" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 12 C78 18 90 34 89 54" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>' +
+          '<path d="M44 62 h20 v10 h-20 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      hammer: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(112 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 112 190">' +
+          '<rect x="50" y="46" width="13" height="132" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M18 18 h76 v34 h-76 z" rx="6" fill="#8A93A3" stroke="#2F3A48" stroke-width="2.8"/>' +
+          '<path d="M18 18 h76 v10 h-76 z" fill="#C9D3E0" opacity=".85"/>' +
+          '<path d="M18 26 v18 M94 26 v18" stroke="#2F3A48" stroke-width="3"/></svg>';
+      },
       staff: function (k) {
         return '<svg class="pkfx-wp" width="' + Math.round(96 * k) + '" height="' + Math.round(190 * k) +
           '" viewBox="0 0 96 190">' +
@@ -3673,8 +3746,11 @@ body{
       var a = rectOf(from);
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
-        var sw = add(l, ART.sword(1.15), '', 1600);
-        SFX.play('slash', 1);
+        /* 冷兵器**随机**：刀 / 斧 / 戟 / 锤 / 剑，不再是每次一柄剑 */
+        var MELEE = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+        var mk = MELEE[Math.floor(Math.random() * MELEE.length)];
+        var sw = add(l, ART[mk](1.15), '', 1600);
+        SFX.play('whoosh', 1);              /* 挥动：拉长的刀光风声 */
         run(sw, [
           { transform: at(a.cx, a.cy + 26, 'rotate(-34deg) scale(.5)'), opacity: 0 },
           { transform: at(a.cx, a.cy - 34, 'rotate(-24deg) scale(1)'), opacity: 1, offset: .24 },
@@ -3687,7 +3763,7 @@ body{
           var bl = add(l, '', 'pkfx-blade', 540);
           bl.style.left = t.cx + 'px';
           bl.style.top = t.cy + 'px';
-          SFX.play('slash', 0.7);
+          SFX.play('chop', 0.85);          /* 命中：一记闷而利的"剁" */
           impact(l, targets[0].el, targets[0].shake, targets[0].text);
         }, 660);
         drop(sw, 1500);
@@ -3695,8 +3771,11 @@ body{
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.12), '', 1900);
+      var MELEE2 = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+      var mk2 = MELEE2[Math.floor(Math.random() * MELEE2.length)];
+      var big = add(l, ART[mk2](1.12), '', 1900);
       SFX.play('sweep', 1);
+      SFX.play('whoosh', 0.8);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
         { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
@@ -3711,7 +3790,7 @@ body{
       }, 240);
       targets.forEach(function (t, i) {
         setTimeout(function () {
-          SFX.play('slash', 0.55);
+          SFX.play('chop', 0.55);
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
@@ -3767,8 +3846,24 @@ body{
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
         var ang = Math.atan2(t.cy - a.cy, t.cx - a.cx) * 180 / Math.PI;
-        var ar = add(l, ART.arrow(1.3), '', 900);
+        /* ① 弓先出现，弦被拉开（弓臂跟着弯）② 搭箭蓄一下 ③ 放 */
+        var bw = add(l, ART.bow(1.5, 0), '', 1200);
+        var angB = (t.cx >= a.cx) ? 0 : 180;       /* 目标在左就镜像，弓口朝左 */
+        bw.style.transformOrigin = '50% 50%';
+        run(bw, [
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(.6)'), opacity: 0 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 1, offset: .22 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1.06)'), opacity: 1, offset: .72 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 0 }
+        ], 620, 'cubic-bezier(.2,.8,.3,1)');
+        /* 拉弦：换一张 pull 更大的弓图，视觉上弦被拉到满 */
+        setTimeout(function () {
+          try { bw.innerHTML = ART.bow(1.5, 1); } catch (e) { }
+        }, 170);
         SFX.play('bow', 1);
+        drop(bw, 1000);
+        var ar = add(l, ART.arrow(1.3), '', 900);
+        setTimeout(function () { SFX.play('bow', 0.7); }, 210);
         run(ar, [
           { transform: at(a.cx, a.cy, 'rotate(' + ang + 'deg) scale(.7)'), opacity: 0 },
           { transform: at(a.cx + (t.cx - a.cx) * 0.3, a.cy + (t.cy - a.cy) * 0.3 - 42,
@@ -3780,8 +3875,19 @@ body{
         drop(ar, 780);
         return;
       }
-      var up = add(l, ART.arrow(1.4), '', 820);
+      /* 多人：弓先朝上举起来拉弦，再速射 */
+      var bwu = add(l, ART.bow(1.35, 0), '', 1100);
+      run(bwu, [
+        { transform: at(a.cx, a.cy, 'rotate(-88deg) scale(.6)'), opacity: 0 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(1)'), opacity: 1, offset: .3 },
+        { transform: at(a.cx, a.cy - 46, 'rotate(-88deg) scale(1.05)'), opacity: 1, offset: .8 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(.9)'), opacity: 0 }
+      ], 620, 'cubic-bezier(.2,.8,.3,1)');
+      setTimeout(function () { try { bwu.innerHTML = ART.bow(1.35, 1); } catch (e) { } }, 160);
       SFX.play('bow', 1);
+      drop(bwu, 1000);
+      var up = add(l, ART.arrow(1.4), '', 820);
+      setTimeout(function () { SFX.play('bow', 0.7); }, 200);
       run(up, [
         { transform: at(a.cx, a.cy, 'rotate(-86deg) scale(.7)'), opacity: 0 },
         { transform: at(a.cx, a.cy - 150, 'rotate(-86deg) scale(1)'), opacity: 1, offset: .55 },
@@ -3805,13 +3911,136 @@ body{
       });
     }
 
+
+    /* ══ 枪击 ══ 单人：旋转掏枪 → 转身瞄准（自动分左右）→ 一枪；
+       多人：端出 AK → 枪口横扫 → 依次点到每个人身上 */
+    function playGun(l, from, targets) {
+      var a = rectOf(from);
+      if (targets.length === 1) {
+        var t = downPoint(targets[0]);
+        var toRight = t.cx >= a.cx;
+        var gun = add(l, ART.gun(1.25), '', 1500);
+        /* 旋转掏枪：原地转两圈甩出来，再摆到瞄准姿态（目标在左就翻转 180°） */
+        run(gun, [
+          { transform: at(a.cx, a.cy + 16, 'rotate(-520deg) scale(.4)'), opacity: 0 },
+          { transform: at(a.cx, a.cy - 12, 'rotate(-180deg) scale(.9)'), opacity: 1, offset: .34 },
+          { transform: at(a.cx, a.cy - 18, 'rotate(0deg) scale(1)'), opacity: 1, offset: .56 },
+          { transform: at(a.cx + (toRight ? 10 : -10), a.cy - 22, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1.06)'), opacity: 1, offset: .78 },
+          { transform: at(a.cx + (toRight ? 4 : -4), a.cy - 24, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1)'), opacity: 0 }
+        ], 760, 'cubic-bezier(.3,.05,.4,1)');
+        /* 开火：枪口焰 + 后座 + 弹道线 + 弹壳 */
+        setTimeout(function () {
+          var mx = a.cx + (toRight ? 56 : -56), my = a.cy - 24;
+          var fl = add(l, '', 'pkfx-flash', 320);
+          fl.style.left = mx + 'px'; fl.style.top = my + 'px';
+          fl.style.setProperty('--fw2', '120px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 58%,transparent 74%)';
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = mx + 'px'; tr.style.top = my + 'px';
+          tr.style.width = Math.abs(t.cx - mx) + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          tr.style.opacity = '.95';
+          l.appendChild(tr);
+          var angT = Math.atan2(t.cy - my, t.cx - mx) * 180 / Math.PI;
+          if (!toRight) angT += 180;
+          run(tr, [{ transform: 'rotate(' + angT + 'deg) scaleX(.1)', opacity: .95 },
+                   { transform: 'rotate(' + angT + 'deg) scaleX(1)', opacity: 0 }], 240, 'ease-out');
+          drop(tr, 320);
+          /* 弹壳：往反方向弹一下 */
+          var cs = document.createElement('div');
+          cs.className = 'pkfx-item';
+          cs.style.position = 'absolute';
+          cs.style.left = a.cx + 'px'; cs.style.top = (a.cy - 30) + 'px';
+          cs.style.width = '7px'; cs.style.height = '14px'; cs.style.borderRadius = '2px';
+          cs.style.background = 'linear-gradient(180deg,#FDE68A,#B45309)';
+          l.appendChild(cs);
+          run(cs, [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (toRight ? -34 : 34) + 'px,-46px) rotate(320deg)', opacity: .9, offset: .6 },
+            { transform: 'translate(' + (toRight ? -52 : 52) + 'px,26px) rotate(680deg)', opacity: 0 }
+          ], 620, 'ease-in');
+          drop(cs, 700);
+          SFX.play('gun', 1);
+          impact(l, targets[0].el, targets[0].shake, targets[0].text);
+        }, 420);
+        drop(gun, 1500);
+        return;
+      }
+      /* 多人：AK **端在自己手上** —— 枪身钉在攻击者卡片上，只做小幅摆动和后座，
+         枪口焰在枪口位置，弹道线从枪口射向每个敌人（不再飞到场中央去）。 */
+      var W = window.innerWidth, H = window.innerHeight;
+      var gunX = a.cx, gunY = a.cy - 6;
+      /* 枪口在枪身右前方（敌人多在右边就往右摆，否则镜像） */
+      var avgX = 0;
+      targets.forEach(function (t) { var pp = downPoint(t); avgX += pp.cx; });
+      avgX = avgX / targets.length;
+      var faceRight = avgX >= a.cx;
+      var baseRot = 0;
+      var muzzleX = gunX + (faceRight ? 62 : -62);
+      var muzzleY = gunY - 10;
+
+      var ak = add(l, ART.ak(1.05), '', 2100);
+      var f0 = 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY) + 'px) rotate(' + baseRot + 'deg)';
+      run(ak, [
+        { transform: 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY + 26) + 'px) rotate(-18deg) scale(.55)',
+          opacity: 0 },
+        { transform: f0 + ' scale(1)', opacity: 1, offset: .22 },
+        { transform: f0 + ' scale(1.02) translate(-4px,2px)', opacity: 1, offset: .34 },
+        { transform: f0 + ' scale(1) translate(2px,-1px)', opacity: 1, offset: .5 },
+        { transform: f0 + ' scale(1.01) translate(-3px,1px)', opacity: 1, offset: .68 },
+        { transform: f0 + ' scale(1) translate(0,0)', opacity: 1, offset: .86 },
+        { transform: f0 + ' scale(.98) translate(0,4px)', opacity: 0 }
+      ], 1000, 'cubic-bezier(.2,.8,.3,1)');
+      SFX.play('ak', 1);
+
+      targets.forEach(function (t, i) {
+        setTimeout(function () {
+          var b2 = downPoint(t);
+          /* 枪口焰（就在自己枪口），沿弹道方向稍微拉长 */
+          var fl = add(l, '', 'pkfx-flash', 240);
+          fl.style.left = muzzleX + 'px';
+          fl.style.top = muzzleY + 'px';
+          fl.style.setProperty('--fw2', '86px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 56%,transparent 74%)';
+          /* 弹道线：从自己枪口 → 这个敌人 */
+          var dx = b2.cx - muzzleX, dy = b2.cy - muzzleY;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = muzzleX + 'px';
+          tr.style.top = muzzleY + 'px';
+          tr.style.width = len + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          l.appendChild(tr);
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          run(tr, [{ transform: 'rotate(' + ang + 'deg) scaleX(.08)', opacity: .95 },
+                   { transform: 'rotate(' + ang + 'deg) scaleX(1)', opacity: 0 }], 200, 'ease-out');
+          drop(tr, 280);
+          SFX.play('gun', 0.55);
+          impact(l, t.el, t.shake, t.text);
+        }, 240 + i * 145);
+      });
+      drop(ak, 2100);
+    }
+
     /* 武器：外层/调用方指定了就用指定的，否则**每次随机**（老师 2026-12-07：
        "每次都随机，不固定"）。 */
     function weaponOf(w) {
       var forced = window.PKFX_WEAPON || '';
       if (forced === 'bolt') forced = 'staff';
       if (forced === 'arrow') forced = 'bow';
+      if (forced === 'gun' || forced === 'pistol' || forced === 'ak') return 'gun';
       if (forced === 'sword' || forced === 'bow' || forced === 'staff') return forced;
+      if (w === 'gun' || w === 'pistol' || w === 'ak') return 'gun';
       if (w === 'sword' || w === 'bow' || w === 'staff') return w;
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
@@ -3824,6 +4053,7 @@ body{
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
+      else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
       else playSword(l, q.from, q.targets);
     }
 
@@ -3843,6 +4073,9 @@ body{
       var weapon = weaponOf(w);
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
+      /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
+         会抽到不同武器、被下面的 flush 切成两套动作 —— 屏幕上就同时出现两种攻击手段。 */
+      if (queue && queue.from === fromEl) weapon = queue.weapon;
       if (queue && (queue.from !== fromEl || queue.weapon !== weapon)) flush();
       var now = Date.now();
       if (!queue) queue = { from: fromEl, weapon: weapon, targets: [], timer: 0, t0: now };
@@ -3909,6 +4142,15 @@ body{
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -8756,7 +8998,7 @@ body{
     var NOTE = null;          // 各工具接进来的发声函数（heal / death 仍用它）
     var lastVignette = 0;     // 一次多人同时挨打只闪一层屏幕红，别叠成常亮
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
-    var WEAPONS = ['sword', 'staff', 'bow'];
+    var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
     function reduced() {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -9065,6 +9307,79 @@ body{
           '<path d="M33 154 h12 v22 h-12 z" fill="#59381A" stroke="#876711" stroke-width="1.8"/>' +
           '<circle cx="39" cy="180" r="6" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
       },
+      gun: function (k) {
+        /* 沙鹰：方套筒 + 露出的枪管 + 握把 + 扳机护圈 */
+        return '<svg class="pkfx-wp" width="' + Math.round(128 * k) + '" height="' + Math.round(86 * k) +
+          '" viewBox="0 0 128 86">' +
+          '<path d="M12 26 h74 v20 h-74 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M12 26 h74 v7 h-74 z" fill="#9CA3AF"/>' +
+          '<path d="M86 30 h30 v12 h-30 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<circle cx="116" cy="36" r="4.4" fill="#111827"/>' +
+          '<path d="M30 46 l10 0 6 26 -18 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M42 50 q10 6 0 12" fill="none" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M20 38 h50" stroke="#F3F4F6" stroke-width="2" opacity=".55"/></svg>';
+      },
+      ak: function (k) {
+        /* AK：长机匣 + 弯弹匣 + 木托 + 准星 */
+        return '<svg class="pkfx-wp" width="' + Math.round(196 * k) + '" height="' + Math.round(74 * k) +
+          '" viewBox="0 0 196 74">' +
+          '<path d="M26 24 h108 v16 h-108 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M134 28 h52 v8 h-52 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<path d="M138 22 v6" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M62 40 l26 0 8 26 -24 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M6 26 l20 -8 v28 l-20 -8 z" fill="#8B5E34" stroke="#4A2E17" stroke-width="2.2"/>' +
+          '<path d="M96 40 l8 0 4 14 -8 0 z" fill="#374151" stroke="#111827" stroke-width="2"/>' +
+          '<path d="M36 30 h84" stroke="#F3F4F6" stroke-width="2" opacity=".5"/></svg>';
+      },
+      bow: function (k, pull) {
+        /* 弓：弓臂 + 弓弦。pull 0~1 控制弦被拉开多少（弓臂同步往里收一点） */
+        var p = Math.max(0, Math.min(1, pull == null ? 0 : pull));
+        var tipX = 8 + p * 4, midX = 30 - p * 16;
+        return '<svg class="pkfx-wp" width="' + Math.round(120 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 120 190">' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#8B5E34" stroke-width="9" stroke-linecap="round"/>' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#EBC24A" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M' + tipX + ' 8 L' + midX + ' 95 L' + tipX + ' 182" fill="none" ' +
+          'stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round"/>' +
+          (p > .02 ? '<path d="M' + midX + ' 95 l52 0" stroke="#DC2626" stroke-width="3" opacity=".9"/>' : '') +
+          '</svg>';
+      },
+      axe: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(186 * k) +
+          '" viewBox="0 0 104 186">' +
+          '<rect x="46" y="20" width="12" height="150" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62 C4 80 22 92 52 92 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".85"/>' +
+          '<path d="M52 92 h14 v-14 h-14 z" fill="#8B5E34" stroke="#472A11" stroke-width="2"/></svg>';
+      },
+      halberd: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(110 * k) + '" height="' + Math.round(196 * k) +
+          '" viewBox="0 0 110 196">' +
+          '<rect x="50" y="34" width="11" height="152" rx="5" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M55 4 L66 30 L58 34 L55 26 L52 34 L44 30 Z" fill="#E8EEF7" stroke="#38495F" stroke-width="2.2"/>' +
+          '<path d="M56 30 C84 36 96 52 92 66 C88 52 76 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M56 30 C28 36 16 52 20 66 C24 52 36 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M50 44 h11 v8 h-11 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      cleaver: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 104 190">' +
+          '<rect x="44" y="62" width="13" height="116" rx="6" fill="#3F2A18" stroke="#20140A" stroke-width="2.4"/>' +
+          '<path d="M50 60 L50 6 C82 10 96 30 94 56 C92 66 76 70 50 60 Z" ' +
+          'fill="#D7DEE9" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 12 C78 18 90 34 89 54" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>' +
+          '<path d="M44 62 h20 v10 h-20 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      hammer: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(112 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 112 190">' +
+          '<rect x="50" y="46" width="13" height="132" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M18 18 h76 v34 h-76 z" rx="6" fill="#8A93A3" stroke="#2F3A48" stroke-width="2.8"/>' +
+          '<path d="M18 18 h76 v10 h-76 z" fill="#C9D3E0" opacity=".85"/>' +
+          '<path d="M18 26 v18 M94 26 v18" stroke="#2F3A48" stroke-width="3"/></svg>';
+      },
       staff: function (k) {
         return '<svg class="pkfx-wp" width="' + Math.round(96 * k) + '" height="' + Math.round(190 * k) +
           '" viewBox="0 0 96 190">' +
@@ -9175,8 +9490,11 @@ body{
       var a = rectOf(from);
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
-        var sw = add(l, ART.sword(1.15), '', 1600);
-        SFX.play('slash', 1);
+        /* 冷兵器**随机**：刀 / 斧 / 戟 / 锤 / 剑，不再是每次一柄剑 */
+        var MELEE = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+        var mk = MELEE[Math.floor(Math.random() * MELEE.length)];
+        var sw = add(l, ART[mk](1.15), '', 1600);
+        SFX.play('whoosh', 1);              /* 挥动：拉长的刀光风声 */
         run(sw, [
           { transform: at(a.cx, a.cy + 26, 'rotate(-34deg) scale(.5)'), opacity: 0 },
           { transform: at(a.cx, a.cy - 34, 'rotate(-24deg) scale(1)'), opacity: 1, offset: .24 },
@@ -9189,7 +9507,7 @@ body{
           var bl = add(l, '', 'pkfx-blade', 540);
           bl.style.left = t.cx + 'px';
           bl.style.top = t.cy + 'px';
-          SFX.play('slash', 0.7);
+          SFX.play('chop', 0.85);          /* 命中：一记闷而利的"剁" */
           impact(l, targets[0].el, targets[0].shake, targets[0].text);
         }, 660);
         drop(sw, 1500);
@@ -9197,8 +9515,11 @@ body{
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.12), '', 1900);
+      var MELEE2 = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+      var mk2 = MELEE2[Math.floor(Math.random() * MELEE2.length)];
+      var big = add(l, ART[mk2](1.12), '', 1900);
       SFX.play('sweep', 1);
+      SFX.play('whoosh', 0.8);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
         { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
@@ -9213,7 +9534,7 @@ body{
       }, 240);
       targets.forEach(function (t, i) {
         setTimeout(function () {
-          SFX.play('slash', 0.55);
+          SFX.play('chop', 0.55);
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
@@ -9269,8 +9590,24 @@ body{
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
         var ang = Math.atan2(t.cy - a.cy, t.cx - a.cx) * 180 / Math.PI;
-        var ar = add(l, ART.arrow(1.3), '', 900);
+        /* ① 弓先出现，弦被拉开（弓臂跟着弯）② 搭箭蓄一下 ③ 放 */
+        var bw = add(l, ART.bow(1.5, 0), '', 1200);
+        var angB = (t.cx >= a.cx) ? 0 : 180;       /* 目标在左就镜像，弓口朝左 */
+        bw.style.transformOrigin = '50% 50%';
+        run(bw, [
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(.6)'), opacity: 0 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 1, offset: .22 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1.06)'), opacity: 1, offset: .72 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 0 }
+        ], 620, 'cubic-bezier(.2,.8,.3,1)');
+        /* 拉弦：换一张 pull 更大的弓图，视觉上弦被拉到满 */
+        setTimeout(function () {
+          try { bw.innerHTML = ART.bow(1.5, 1); } catch (e) { }
+        }, 170);
         SFX.play('bow', 1);
+        drop(bw, 1000);
+        var ar = add(l, ART.arrow(1.3), '', 900);
+        setTimeout(function () { SFX.play('bow', 0.7); }, 210);
         run(ar, [
           { transform: at(a.cx, a.cy, 'rotate(' + ang + 'deg) scale(.7)'), opacity: 0 },
           { transform: at(a.cx + (t.cx - a.cx) * 0.3, a.cy + (t.cy - a.cy) * 0.3 - 42,
@@ -9282,8 +9619,19 @@ body{
         drop(ar, 780);
         return;
       }
-      var up = add(l, ART.arrow(1.4), '', 820);
+      /* 多人：弓先朝上举起来拉弦，再速射 */
+      var bwu = add(l, ART.bow(1.35, 0), '', 1100);
+      run(bwu, [
+        { transform: at(a.cx, a.cy, 'rotate(-88deg) scale(.6)'), opacity: 0 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(1)'), opacity: 1, offset: .3 },
+        { transform: at(a.cx, a.cy - 46, 'rotate(-88deg) scale(1.05)'), opacity: 1, offset: .8 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(.9)'), opacity: 0 }
+      ], 620, 'cubic-bezier(.2,.8,.3,1)');
+      setTimeout(function () { try { bwu.innerHTML = ART.bow(1.35, 1); } catch (e) { } }, 160);
       SFX.play('bow', 1);
+      drop(bwu, 1000);
+      var up = add(l, ART.arrow(1.4), '', 820);
+      setTimeout(function () { SFX.play('bow', 0.7); }, 200);
       run(up, [
         { transform: at(a.cx, a.cy, 'rotate(-86deg) scale(.7)'), opacity: 0 },
         { transform: at(a.cx, a.cy - 150, 'rotate(-86deg) scale(1)'), opacity: 1, offset: .55 },
@@ -9307,13 +9655,136 @@ body{
       });
     }
 
+
+    /* ══ 枪击 ══ 单人：旋转掏枪 → 转身瞄准（自动分左右）→ 一枪；
+       多人：端出 AK → 枪口横扫 → 依次点到每个人身上 */
+    function playGun(l, from, targets) {
+      var a = rectOf(from);
+      if (targets.length === 1) {
+        var t = downPoint(targets[0]);
+        var toRight = t.cx >= a.cx;
+        var gun = add(l, ART.gun(1.25), '', 1500);
+        /* 旋转掏枪：原地转两圈甩出来，再摆到瞄准姿态（目标在左就翻转 180°） */
+        run(gun, [
+          { transform: at(a.cx, a.cy + 16, 'rotate(-520deg) scale(.4)'), opacity: 0 },
+          { transform: at(a.cx, a.cy - 12, 'rotate(-180deg) scale(.9)'), opacity: 1, offset: .34 },
+          { transform: at(a.cx, a.cy - 18, 'rotate(0deg) scale(1)'), opacity: 1, offset: .56 },
+          { transform: at(a.cx + (toRight ? 10 : -10), a.cy - 22, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1.06)'), opacity: 1, offset: .78 },
+          { transform: at(a.cx + (toRight ? 4 : -4), a.cy - 24, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1)'), opacity: 0 }
+        ], 760, 'cubic-bezier(.3,.05,.4,1)');
+        /* 开火：枪口焰 + 后座 + 弹道线 + 弹壳 */
+        setTimeout(function () {
+          var mx = a.cx + (toRight ? 56 : -56), my = a.cy - 24;
+          var fl = add(l, '', 'pkfx-flash', 320);
+          fl.style.left = mx + 'px'; fl.style.top = my + 'px';
+          fl.style.setProperty('--fw2', '120px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 58%,transparent 74%)';
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = mx + 'px'; tr.style.top = my + 'px';
+          tr.style.width = Math.abs(t.cx - mx) + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          tr.style.opacity = '.95';
+          l.appendChild(tr);
+          var angT = Math.atan2(t.cy - my, t.cx - mx) * 180 / Math.PI;
+          if (!toRight) angT += 180;
+          run(tr, [{ transform: 'rotate(' + angT + 'deg) scaleX(.1)', opacity: .95 },
+                   { transform: 'rotate(' + angT + 'deg) scaleX(1)', opacity: 0 }], 240, 'ease-out');
+          drop(tr, 320);
+          /* 弹壳：往反方向弹一下 */
+          var cs = document.createElement('div');
+          cs.className = 'pkfx-item';
+          cs.style.position = 'absolute';
+          cs.style.left = a.cx + 'px'; cs.style.top = (a.cy - 30) + 'px';
+          cs.style.width = '7px'; cs.style.height = '14px'; cs.style.borderRadius = '2px';
+          cs.style.background = 'linear-gradient(180deg,#FDE68A,#B45309)';
+          l.appendChild(cs);
+          run(cs, [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (toRight ? -34 : 34) + 'px,-46px) rotate(320deg)', opacity: .9, offset: .6 },
+            { transform: 'translate(' + (toRight ? -52 : 52) + 'px,26px) rotate(680deg)', opacity: 0 }
+          ], 620, 'ease-in');
+          drop(cs, 700);
+          SFX.play('gun', 1);
+          impact(l, targets[0].el, targets[0].shake, targets[0].text);
+        }, 420);
+        drop(gun, 1500);
+        return;
+      }
+      /* 多人：AK **端在自己手上** —— 枪身钉在攻击者卡片上，只做小幅摆动和后座，
+         枪口焰在枪口位置，弹道线从枪口射向每个敌人（不再飞到场中央去）。 */
+      var W = window.innerWidth, H = window.innerHeight;
+      var gunX = a.cx, gunY = a.cy - 6;
+      /* 枪口在枪身右前方（敌人多在右边就往右摆，否则镜像） */
+      var avgX = 0;
+      targets.forEach(function (t) { var pp = downPoint(t); avgX += pp.cx; });
+      avgX = avgX / targets.length;
+      var faceRight = avgX >= a.cx;
+      var baseRot = 0;
+      var muzzleX = gunX + (faceRight ? 62 : -62);
+      var muzzleY = gunY - 10;
+
+      var ak = add(l, ART.ak(1.05), '', 2100);
+      var f0 = 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY) + 'px) rotate(' + baseRot + 'deg)';
+      run(ak, [
+        { transform: 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY + 26) + 'px) rotate(-18deg) scale(.55)',
+          opacity: 0 },
+        { transform: f0 + ' scale(1)', opacity: 1, offset: .22 },
+        { transform: f0 + ' scale(1.02) translate(-4px,2px)', opacity: 1, offset: .34 },
+        { transform: f0 + ' scale(1) translate(2px,-1px)', opacity: 1, offset: .5 },
+        { transform: f0 + ' scale(1.01) translate(-3px,1px)', opacity: 1, offset: .68 },
+        { transform: f0 + ' scale(1) translate(0,0)', opacity: 1, offset: .86 },
+        { transform: f0 + ' scale(.98) translate(0,4px)', opacity: 0 }
+      ], 1000, 'cubic-bezier(.2,.8,.3,1)');
+      SFX.play('ak', 1);
+
+      targets.forEach(function (t, i) {
+        setTimeout(function () {
+          var b2 = downPoint(t);
+          /* 枪口焰（就在自己枪口），沿弹道方向稍微拉长 */
+          var fl = add(l, '', 'pkfx-flash', 240);
+          fl.style.left = muzzleX + 'px';
+          fl.style.top = muzzleY + 'px';
+          fl.style.setProperty('--fw2', '86px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 56%,transparent 74%)';
+          /* 弹道线：从自己枪口 → 这个敌人 */
+          var dx = b2.cx - muzzleX, dy = b2.cy - muzzleY;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = muzzleX + 'px';
+          tr.style.top = muzzleY + 'px';
+          tr.style.width = len + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          l.appendChild(tr);
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          run(tr, [{ transform: 'rotate(' + ang + 'deg) scaleX(.08)', opacity: .95 },
+                   { transform: 'rotate(' + ang + 'deg) scaleX(1)', opacity: 0 }], 200, 'ease-out');
+          drop(tr, 280);
+          SFX.play('gun', 0.55);
+          impact(l, t.el, t.shake, t.text);
+        }, 240 + i * 145);
+      });
+      drop(ak, 2100);
+    }
+
     /* 武器：外层/调用方指定了就用指定的，否则**每次随机**（老师 2026-12-07：
        "每次都随机，不固定"）。 */
     function weaponOf(w) {
       var forced = window.PKFX_WEAPON || '';
       if (forced === 'bolt') forced = 'staff';
       if (forced === 'arrow') forced = 'bow';
+      if (forced === 'gun' || forced === 'pistol' || forced === 'ak') return 'gun';
       if (forced === 'sword' || forced === 'bow' || forced === 'staff') return forced;
+      if (w === 'gun' || w === 'pistol' || w === 'ak') return 'gun';
       if (w === 'sword' || w === 'bow' || w === 'staff') return w;
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
@@ -9326,6 +9797,7 @@ body{
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
+      else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
       else playSword(l, q.from, q.targets);
     }
 
@@ -9345,6 +9817,9 @@ body{
       var weapon = weaponOf(w);
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
+      /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
+         会抽到不同武器、被下面的 flush 切成两套动作 —— 屏幕上就同时出现两种攻击手段。 */
+      if (queue && queue.from === fromEl) weapon = queue.weapon;
       if (queue && (queue.from !== fromEl || queue.weapon !== weapon)) flush();
       var now = Date.now();
       if (!queue) queue = { from: fromEl, weapon: weapon, targets: [], timer: 0, t0: now };
@@ -9411,6 +9886,15 @@ body{
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -15277,7 +15761,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var NOTE = null;          // 各工具接进来的发声函数（heal / death 仍用它）
     var lastVignette = 0;     // 一次多人同时挨打只闪一层屏幕红，别叠成常亮
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
-    var WEAPONS = ['sword', 'staff', 'bow'];
+    var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
     function reduced() {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -15586,6 +16070,79 @@ document.addEventListener('DOMContentLoaded', function() {
           '<path d="M33 154 h12 v22 h-12 z" fill="#59381A" stroke="#876711" stroke-width="1.8"/>' +
           '<circle cx="39" cy="180" r="6" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
       },
+      gun: function (k) {
+        /* 沙鹰：方套筒 + 露出的枪管 + 握把 + 扳机护圈 */
+        return '<svg class="pkfx-wp" width="' + Math.round(128 * k) + '" height="' + Math.round(86 * k) +
+          '" viewBox="0 0 128 86">' +
+          '<path d="M12 26 h74 v20 h-74 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M12 26 h74 v7 h-74 z" fill="#9CA3AF"/>' +
+          '<path d="M86 30 h30 v12 h-30 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<circle cx="116" cy="36" r="4.4" fill="#111827"/>' +
+          '<path d="M30 46 l10 0 6 26 -18 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M42 50 q10 6 0 12" fill="none" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M20 38 h50" stroke="#F3F4F6" stroke-width="2" opacity=".55"/></svg>';
+      },
+      ak: function (k) {
+        /* AK：长机匣 + 弯弹匣 + 木托 + 准星 */
+        return '<svg class="pkfx-wp" width="' + Math.round(196 * k) + '" height="' + Math.round(74 * k) +
+          '" viewBox="0 0 196 74">' +
+          '<path d="M26 24 h108 v16 h-108 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M134 28 h52 v8 h-52 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<path d="M138 22 v6" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M62 40 l26 0 8 26 -24 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M6 26 l20 -8 v28 l-20 -8 z" fill="#8B5E34" stroke="#4A2E17" stroke-width="2.2"/>' +
+          '<path d="M96 40 l8 0 4 14 -8 0 z" fill="#374151" stroke="#111827" stroke-width="2"/>' +
+          '<path d="M36 30 h84" stroke="#F3F4F6" stroke-width="2" opacity=".5"/></svg>';
+      },
+      bow: function (k, pull) {
+        /* 弓：弓臂 + 弓弦。pull 0~1 控制弦被拉开多少（弓臂同步往里收一点） */
+        var p = Math.max(0, Math.min(1, pull == null ? 0 : pull));
+        var tipX = 8 + p * 4, midX = 30 - p * 16;
+        return '<svg class="pkfx-wp" width="' + Math.round(120 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 120 190">' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#8B5E34" stroke-width="9" stroke-linecap="round"/>' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#EBC24A" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M' + tipX + ' 8 L' + midX + ' 95 L' + tipX + ' 182" fill="none" ' +
+          'stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round"/>' +
+          (p > .02 ? '<path d="M' + midX + ' 95 l52 0" stroke="#DC2626" stroke-width="3" opacity=".9"/>' : '') +
+          '</svg>';
+      },
+      axe: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(186 * k) +
+          '" viewBox="0 0 104 186">' +
+          '<rect x="46" y="20" width="12" height="150" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62 C4 80 22 92 52 92 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".85"/>' +
+          '<path d="M52 92 h14 v-14 h-14 z" fill="#8B5E34" stroke="#472A11" stroke-width="2"/></svg>';
+      },
+      halberd: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(110 * k) + '" height="' + Math.round(196 * k) +
+          '" viewBox="0 0 110 196">' +
+          '<rect x="50" y="34" width="11" height="152" rx="5" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M55 4 L66 30 L58 34 L55 26 L52 34 L44 30 Z" fill="#E8EEF7" stroke="#38495F" stroke-width="2.2"/>' +
+          '<path d="M56 30 C84 36 96 52 92 66 C88 52 76 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M56 30 C28 36 16 52 20 66 C24 52 36 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M50 44 h11 v8 h-11 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      cleaver: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 104 190">' +
+          '<rect x="44" y="62" width="13" height="116" rx="6" fill="#3F2A18" stroke="#20140A" stroke-width="2.4"/>' +
+          '<path d="M50 60 L50 6 C82 10 96 30 94 56 C92 66 76 70 50 60 Z" ' +
+          'fill="#D7DEE9" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 12 C78 18 90 34 89 54" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>' +
+          '<path d="M44 62 h20 v10 h-20 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      hammer: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(112 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 112 190">' +
+          '<rect x="50" y="46" width="13" height="132" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M18 18 h76 v34 h-76 z" rx="6" fill="#8A93A3" stroke="#2F3A48" stroke-width="2.8"/>' +
+          '<path d="M18 18 h76 v10 h-76 z" fill="#C9D3E0" opacity=".85"/>' +
+          '<path d="M18 26 v18 M94 26 v18" stroke="#2F3A48" stroke-width="3"/></svg>';
+      },
       staff: function (k) {
         return '<svg class="pkfx-wp" width="' + Math.round(96 * k) + '" height="' + Math.round(190 * k) +
           '" viewBox="0 0 96 190">' +
@@ -15696,8 +16253,11 @@ document.addEventListener('DOMContentLoaded', function() {
       var a = rectOf(from);
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
-        var sw = add(l, ART.sword(1.15), '', 1600);
-        SFX.play('slash', 1);
+        /* 冷兵器**随机**：刀 / 斧 / 戟 / 锤 / 剑，不再是每次一柄剑 */
+        var MELEE = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+        var mk = MELEE[Math.floor(Math.random() * MELEE.length)];
+        var sw = add(l, ART[mk](1.15), '', 1600);
+        SFX.play('whoosh', 1);              /* 挥动：拉长的刀光风声 */
         run(sw, [
           { transform: at(a.cx, a.cy + 26, 'rotate(-34deg) scale(.5)'), opacity: 0 },
           { transform: at(a.cx, a.cy - 34, 'rotate(-24deg) scale(1)'), opacity: 1, offset: .24 },
@@ -15710,7 +16270,7 @@ document.addEventListener('DOMContentLoaded', function() {
           var bl = add(l, '', 'pkfx-blade', 540);
           bl.style.left = t.cx + 'px';
           bl.style.top = t.cy + 'px';
-          SFX.play('slash', 0.7);
+          SFX.play('chop', 0.85);          /* 命中：一记闷而利的"剁" */
           impact(l, targets[0].el, targets[0].shake, targets[0].text);
         }, 660);
         drop(sw, 1500);
@@ -15718,8 +16278,11 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.12), '', 1900);
+      var MELEE2 = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+      var mk2 = MELEE2[Math.floor(Math.random() * MELEE2.length)];
+      var big = add(l, ART[mk2](1.12), '', 1900);
       SFX.play('sweep', 1);
+      SFX.play('whoosh', 0.8);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
         { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
@@ -15734,7 +16297,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }, 240);
       targets.forEach(function (t, i) {
         setTimeout(function () {
-          SFX.play('slash', 0.55);
+          SFX.play('chop', 0.55);
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
@@ -15790,8 +16353,24 @@ document.addEventListener('DOMContentLoaded', function() {
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
         var ang = Math.atan2(t.cy - a.cy, t.cx - a.cx) * 180 / Math.PI;
-        var ar = add(l, ART.arrow(1.3), '', 900);
+        /* ① 弓先出现，弦被拉开（弓臂跟着弯）② 搭箭蓄一下 ③ 放 */
+        var bw = add(l, ART.bow(1.5, 0), '', 1200);
+        var angB = (t.cx >= a.cx) ? 0 : 180;       /* 目标在左就镜像，弓口朝左 */
+        bw.style.transformOrigin = '50% 50%';
+        run(bw, [
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(.6)'), opacity: 0 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 1, offset: .22 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1.06)'), opacity: 1, offset: .72 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 0 }
+        ], 620, 'cubic-bezier(.2,.8,.3,1)');
+        /* 拉弦：换一张 pull 更大的弓图，视觉上弦被拉到满 */
+        setTimeout(function () {
+          try { bw.innerHTML = ART.bow(1.5, 1); } catch (e) { }
+        }, 170);
         SFX.play('bow', 1);
+        drop(bw, 1000);
+        var ar = add(l, ART.arrow(1.3), '', 900);
+        setTimeout(function () { SFX.play('bow', 0.7); }, 210);
         run(ar, [
           { transform: at(a.cx, a.cy, 'rotate(' + ang + 'deg) scale(.7)'), opacity: 0 },
           { transform: at(a.cx + (t.cx - a.cx) * 0.3, a.cy + (t.cy - a.cy) * 0.3 - 42,
@@ -15803,8 +16382,19 @@ document.addEventListener('DOMContentLoaded', function() {
         drop(ar, 780);
         return;
       }
-      var up = add(l, ART.arrow(1.4), '', 820);
+      /* 多人：弓先朝上举起来拉弦，再速射 */
+      var bwu = add(l, ART.bow(1.35, 0), '', 1100);
+      run(bwu, [
+        { transform: at(a.cx, a.cy, 'rotate(-88deg) scale(.6)'), opacity: 0 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(1)'), opacity: 1, offset: .3 },
+        { transform: at(a.cx, a.cy - 46, 'rotate(-88deg) scale(1.05)'), opacity: 1, offset: .8 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(.9)'), opacity: 0 }
+      ], 620, 'cubic-bezier(.2,.8,.3,1)');
+      setTimeout(function () { try { bwu.innerHTML = ART.bow(1.35, 1); } catch (e) { } }, 160);
       SFX.play('bow', 1);
+      drop(bwu, 1000);
+      var up = add(l, ART.arrow(1.4), '', 820);
+      setTimeout(function () { SFX.play('bow', 0.7); }, 200);
       run(up, [
         { transform: at(a.cx, a.cy, 'rotate(-86deg) scale(.7)'), opacity: 0 },
         { transform: at(a.cx, a.cy - 150, 'rotate(-86deg) scale(1)'), opacity: 1, offset: .55 },
@@ -15828,13 +16418,136 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     }
 
+
+    /* ══ 枪击 ══ 单人：旋转掏枪 → 转身瞄准（自动分左右）→ 一枪；
+       多人：端出 AK → 枪口横扫 → 依次点到每个人身上 */
+    function playGun(l, from, targets) {
+      var a = rectOf(from);
+      if (targets.length === 1) {
+        var t = downPoint(targets[0]);
+        var toRight = t.cx >= a.cx;
+        var gun = add(l, ART.gun(1.25), '', 1500);
+        /* 旋转掏枪：原地转两圈甩出来，再摆到瞄准姿态（目标在左就翻转 180°） */
+        run(gun, [
+          { transform: at(a.cx, a.cy + 16, 'rotate(-520deg) scale(.4)'), opacity: 0 },
+          { transform: at(a.cx, a.cy - 12, 'rotate(-180deg) scale(.9)'), opacity: 1, offset: .34 },
+          { transform: at(a.cx, a.cy - 18, 'rotate(0deg) scale(1)'), opacity: 1, offset: .56 },
+          { transform: at(a.cx + (toRight ? 10 : -10), a.cy - 22, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1.06)'), opacity: 1, offset: .78 },
+          { transform: at(a.cx + (toRight ? 4 : -4), a.cy - 24, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1)'), opacity: 0 }
+        ], 760, 'cubic-bezier(.3,.05,.4,1)');
+        /* 开火：枪口焰 + 后座 + 弹道线 + 弹壳 */
+        setTimeout(function () {
+          var mx = a.cx + (toRight ? 56 : -56), my = a.cy - 24;
+          var fl = add(l, '', 'pkfx-flash', 320);
+          fl.style.left = mx + 'px'; fl.style.top = my + 'px';
+          fl.style.setProperty('--fw2', '120px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 58%,transparent 74%)';
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = mx + 'px'; tr.style.top = my + 'px';
+          tr.style.width = Math.abs(t.cx - mx) + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          tr.style.opacity = '.95';
+          l.appendChild(tr);
+          var angT = Math.atan2(t.cy - my, t.cx - mx) * 180 / Math.PI;
+          if (!toRight) angT += 180;
+          run(tr, [{ transform: 'rotate(' + angT + 'deg) scaleX(.1)', opacity: .95 },
+                   { transform: 'rotate(' + angT + 'deg) scaleX(1)', opacity: 0 }], 240, 'ease-out');
+          drop(tr, 320);
+          /* 弹壳：往反方向弹一下 */
+          var cs = document.createElement('div');
+          cs.className = 'pkfx-item';
+          cs.style.position = 'absolute';
+          cs.style.left = a.cx + 'px'; cs.style.top = (a.cy - 30) + 'px';
+          cs.style.width = '7px'; cs.style.height = '14px'; cs.style.borderRadius = '2px';
+          cs.style.background = 'linear-gradient(180deg,#FDE68A,#B45309)';
+          l.appendChild(cs);
+          run(cs, [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (toRight ? -34 : 34) + 'px,-46px) rotate(320deg)', opacity: .9, offset: .6 },
+            { transform: 'translate(' + (toRight ? -52 : 52) + 'px,26px) rotate(680deg)', opacity: 0 }
+          ], 620, 'ease-in');
+          drop(cs, 700);
+          SFX.play('gun', 1);
+          impact(l, targets[0].el, targets[0].shake, targets[0].text);
+        }, 420);
+        drop(gun, 1500);
+        return;
+      }
+      /* 多人：AK **端在自己手上** —— 枪身钉在攻击者卡片上，只做小幅摆动和后座，
+         枪口焰在枪口位置，弹道线从枪口射向每个敌人（不再飞到场中央去）。 */
+      var W = window.innerWidth, H = window.innerHeight;
+      var gunX = a.cx, gunY = a.cy - 6;
+      /* 枪口在枪身右前方（敌人多在右边就往右摆，否则镜像） */
+      var avgX = 0;
+      targets.forEach(function (t) { var pp = downPoint(t); avgX += pp.cx; });
+      avgX = avgX / targets.length;
+      var faceRight = avgX >= a.cx;
+      var baseRot = 0;
+      var muzzleX = gunX + (faceRight ? 62 : -62);
+      var muzzleY = gunY - 10;
+
+      var ak = add(l, ART.ak(1.05), '', 2100);
+      var f0 = 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY) + 'px) rotate(' + baseRot + 'deg)';
+      run(ak, [
+        { transform: 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY + 26) + 'px) rotate(-18deg) scale(.55)',
+          opacity: 0 },
+        { transform: f0 + ' scale(1)', opacity: 1, offset: .22 },
+        { transform: f0 + ' scale(1.02) translate(-4px,2px)', opacity: 1, offset: .34 },
+        { transform: f0 + ' scale(1) translate(2px,-1px)', opacity: 1, offset: .5 },
+        { transform: f0 + ' scale(1.01) translate(-3px,1px)', opacity: 1, offset: .68 },
+        { transform: f0 + ' scale(1) translate(0,0)', opacity: 1, offset: .86 },
+        { transform: f0 + ' scale(.98) translate(0,4px)', opacity: 0 }
+      ], 1000, 'cubic-bezier(.2,.8,.3,1)');
+      SFX.play('ak', 1);
+
+      targets.forEach(function (t, i) {
+        setTimeout(function () {
+          var b2 = downPoint(t);
+          /* 枪口焰（就在自己枪口），沿弹道方向稍微拉长 */
+          var fl = add(l, '', 'pkfx-flash', 240);
+          fl.style.left = muzzleX + 'px';
+          fl.style.top = muzzleY + 'px';
+          fl.style.setProperty('--fw2', '86px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 56%,transparent 74%)';
+          /* 弹道线：从自己枪口 → 这个敌人 */
+          var dx = b2.cx - muzzleX, dy = b2.cy - muzzleY;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = muzzleX + 'px';
+          tr.style.top = muzzleY + 'px';
+          tr.style.width = len + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          l.appendChild(tr);
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          run(tr, [{ transform: 'rotate(' + ang + 'deg) scaleX(.08)', opacity: .95 },
+                   { transform: 'rotate(' + ang + 'deg) scaleX(1)', opacity: 0 }], 200, 'ease-out');
+          drop(tr, 280);
+          SFX.play('gun', 0.55);
+          impact(l, t.el, t.shake, t.text);
+        }, 240 + i * 145);
+      });
+      drop(ak, 2100);
+    }
+
     /* 武器：外层/调用方指定了就用指定的，否则**每次随机**（老师 2026-12-07：
        "每次都随机，不固定"）。 */
     function weaponOf(w) {
       var forced = window.PKFX_WEAPON || '';
       if (forced === 'bolt') forced = 'staff';
       if (forced === 'arrow') forced = 'bow';
+      if (forced === 'gun' || forced === 'pistol' || forced === 'ak') return 'gun';
       if (forced === 'sword' || forced === 'bow' || forced === 'staff') return forced;
+      if (w === 'gun' || w === 'pistol' || w === 'ak') return 'gun';
       if (w === 'sword' || w === 'bow' || w === 'staff') return w;
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
@@ -15847,6 +16560,7 @@ document.addEventListener('DOMContentLoaded', function() {
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
+      else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
       else playSword(l, q.from, q.targets);
     }
 
@@ -15866,6 +16580,9 @@ document.addEventListener('DOMContentLoaded', function() {
       var weapon = weaponOf(w);
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
+      /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
+         会抽到不同武器、被下面的 flush 切成两套动作 —— 屏幕上就同时出现两种攻击手段。 */
+      if (queue && queue.from === fromEl) weapon = queue.weapon;
       if (queue && (queue.from !== fromEl || queue.weapon !== weapon)) flush();
       var now = Date.now();
       if (!queue) queue = { from: fromEl, weapon: weapon, targets: [], timer: 0, t0: now };
@@ -15932,6 +16649,15 @@ document.addEventListener('DOMContentLoaded', function() {
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -26238,7 +26964,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     var NOTE = null;          // 各工具接进来的发声函数（heal / death 仍用它）
     var lastVignette = 0;     // 一次多人同时挨打只闪一层屏幕红，别叠成常亮
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
-    var WEAPONS = ['sword', 'staff', 'bow'];
+    var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
     function reduced() {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -26547,6 +27273,79 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
           '<path d="M33 154 h12 v22 h-12 z" fill="#59381A" stroke="#876711" stroke-width="1.8"/>' +
           '<circle cx="39" cy="180" r="6" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
       },
+      gun: function (k) {
+        /* 沙鹰：方套筒 + 露出的枪管 + 握把 + 扳机护圈 */
+        return '<svg class="pkfx-wp" width="' + Math.round(128 * k) + '" height="' + Math.round(86 * k) +
+          '" viewBox="0 0 128 86">' +
+          '<path d="M12 26 h74 v20 h-74 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M12 26 h74 v7 h-74 z" fill="#9CA3AF"/>' +
+          '<path d="M86 30 h30 v12 h-30 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<circle cx="116" cy="36" r="4.4" fill="#111827"/>' +
+          '<path d="M30 46 l10 0 6 26 -18 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M42 50 q10 6 0 12" fill="none" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M20 38 h50" stroke="#F3F4F6" stroke-width="2" opacity=".55"/></svg>';
+      },
+      ak: function (k) {
+        /* AK：长机匣 + 弯弹匣 + 木托 + 准星 */
+        return '<svg class="pkfx-wp" width="' + Math.round(196 * k) + '" height="' + Math.round(74 * k) +
+          '" viewBox="0 0 196 74">' +
+          '<path d="M26 24 h108 v16 h-108 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M134 28 h52 v8 h-52 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<path d="M138 22 v6" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M62 40 l26 0 8 26 -24 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M6 26 l20 -8 v28 l-20 -8 z" fill="#8B5E34" stroke="#4A2E17" stroke-width="2.2"/>' +
+          '<path d="M96 40 l8 0 4 14 -8 0 z" fill="#374151" stroke="#111827" stroke-width="2"/>' +
+          '<path d="M36 30 h84" stroke="#F3F4F6" stroke-width="2" opacity=".5"/></svg>';
+      },
+      bow: function (k, pull) {
+        /* 弓：弓臂 + 弓弦。pull 0~1 控制弦被拉开多少（弓臂同步往里收一点） */
+        var p = Math.max(0, Math.min(1, pull == null ? 0 : pull));
+        var tipX = 8 + p * 4, midX = 30 - p * 16;
+        return '<svg class="pkfx-wp" width="' + Math.round(120 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 120 190">' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#8B5E34" stroke-width="9" stroke-linecap="round"/>' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#EBC24A" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M' + tipX + ' 8 L' + midX + ' 95 L' + tipX + ' 182" fill="none" ' +
+          'stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round"/>' +
+          (p > .02 ? '<path d="M' + midX + ' 95 l52 0" stroke="#DC2626" stroke-width="3" opacity=".9"/>' : '') +
+          '</svg>';
+      },
+      axe: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(186 * k) +
+          '" viewBox="0 0 104 186">' +
+          '<rect x="46" y="20" width="12" height="150" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62 C4 80 22 92 52 92 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".85"/>' +
+          '<path d="M52 92 h14 v-14 h-14 z" fill="#8B5E34" stroke="#472A11" stroke-width="2"/></svg>';
+      },
+      halberd: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(110 * k) + '" height="' + Math.round(196 * k) +
+          '" viewBox="0 0 110 196">' +
+          '<rect x="50" y="34" width="11" height="152" rx="5" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M55 4 L66 30 L58 34 L55 26 L52 34 L44 30 Z" fill="#E8EEF7" stroke="#38495F" stroke-width="2.2"/>' +
+          '<path d="M56 30 C84 36 96 52 92 66 C88 52 76 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M56 30 C28 36 16 52 20 66 C24 52 36 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M50 44 h11 v8 h-11 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      cleaver: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 104 190">' +
+          '<rect x="44" y="62" width="13" height="116" rx="6" fill="#3F2A18" stroke="#20140A" stroke-width="2.4"/>' +
+          '<path d="M50 60 L50 6 C82 10 96 30 94 56 C92 66 76 70 50 60 Z" ' +
+          'fill="#D7DEE9" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 12 C78 18 90 34 89 54" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>' +
+          '<path d="M44 62 h20 v10 h-20 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      hammer: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(112 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 112 190">' +
+          '<rect x="50" y="46" width="13" height="132" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M18 18 h76 v34 h-76 z" rx="6" fill="#8A93A3" stroke="#2F3A48" stroke-width="2.8"/>' +
+          '<path d="M18 18 h76 v10 h-76 z" fill="#C9D3E0" opacity=".85"/>' +
+          '<path d="M18 26 v18 M94 26 v18" stroke="#2F3A48" stroke-width="3"/></svg>';
+      },
       staff: function (k) {
         return '<svg class="pkfx-wp" width="' + Math.round(96 * k) + '" height="' + Math.round(190 * k) +
           '" viewBox="0 0 96 190">' +
@@ -26657,8 +27456,11 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       var a = rectOf(from);
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
-        var sw = add(l, ART.sword(1.15), '', 1600);
-        SFX.play('slash', 1);
+        /* 冷兵器**随机**：刀 / 斧 / 戟 / 锤 / 剑，不再是每次一柄剑 */
+        var MELEE = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+        var mk = MELEE[Math.floor(Math.random() * MELEE.length)];
+        var sw = add(l, ART[mk](1.15), '', 1600);
+        SFX.play('whoosh', 1);              /* 挥动：拉长的刀光风声 */
         run(sw, [
           { transform: at(a.cx, a.cy + 26, 'rotate(-34deg) scale(.5)'), opacity: 0 },
           { transform: at(a.cx, a.cy - 34, 'rotate(-24deg) scale(1)'), opacity: 1, offset: .24 },
@@ -26671,7 +27473,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
           var bl = add(l, '', 'pkfx-blade', 540);
           bl.style.left = t.cx + 'px';
           bl.style.top = t.cy + 'px';
-          SFX.play('slash', 0.7);
+          SFX.play('chop', 0.85);          /* 命中：一记闷而利的"剁" */
           impact(l, targets[0].el, targets[0].shake, targets[0].text);
         }, 660);
         drop(sw, 1500);
@@ -26679,8 +27481,11 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.12), '', 1900);
+      var MELEE2 = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+      var mk2 = MELEE2[Math.floor(Math.random() * MELEE2.length)];
+      var big = add(l, ART[mk2](1.12), '', 1900);
       SFX.play('sweep', 1);
+      SFX.play('whoosh', 0.8);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
         { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
@@ -26695,7 +27500,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       }, 240);
       targets.forEach(function (t, i) {
         setTimeout(function () {
-          SFX.play('slash', 0.55);
+          SFX.play('chop', 0.55);
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
@@ -26751,8 +27556,24 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
         var ang = Math.atan2(t.cy - a.cy, t.cx - a.cx) * 180 / Math.PI;
-        var ar = add(l, ART.arrow(1.3), '', 900);
+        /* ① 弓先出现，弦被拉开（弓臂跟着弯）② 搭箭蓄一下 ③ 放 */
+        var bw = add(l, ART.bow(1.5, 0), '', 1200);
+        var angB = (t.cx >= a.cx) ? 0 : 180;       /* 目标在左就镜像，弓口朝左 */
+        bw.style.transformOrigin = '50% 50%';
+        run(bw, [
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(.6)'), opacity: 0 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 1, offset: .22 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1.06)'), opacity: 1, offset: .72 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 0 }
+        ], 620, 'cubic-bezier(.2,.8,.3,1)');
+        /* 拉弦：换一张 pull 更大的弓图，视觉上弦被拉到满 */
+        setTimeout(function () {
+          try { bw.innerHTML = ART.bow(1.5, 1); } catch (e) { }
+        }, 170);
         SFX.play('bow', 1);
+        drop(bw, 1000);
+        var ar = add(l, ART.arrow(1.3), '', 900);
+        setTimeout(function () { SFX.play('bow', 0.7); }, 210);
         run(ar, [
           { transform: at(a.cx, a.cy, 'rotate(' + ang + 'deg) scale(.7)'), opacity: 0 },
           { transform: at(a.cx + (t.cx - a.cx) * 0.3, a.cy + (t.cy - a.cy) * 0.3 - 42,
@@ -26764,8 +27585,19 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
         drop(ar, 780);
         return;
       }
-      var up = add(l, ART.arrow(1.4), '', 820);
+      /* 多人：弓先朝上举起来拉弦，再速射 */
+      var bwu = add(l, ART.bow(1.35, 0), '', 1100);
+      run(bwu, [
+        { transform: at(a.cx, a.cy, 'rotate(-88deg) scale(.6)'), opacity: 0 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(1)'), opacity: 1, offset: .3 },
+        { transform: at(a.cx, a.cy - 46, 'rotate(-88deg) scale(1.05)'), opacity: 1, offset: .8 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(.9)'), opacity: 0 }
+      ], 620, 'cubic-bezier(.2,.8,.3,1)');
+      setTimeout(function () { try { bwu.innerHTML = ART.bow(1.35, 1); } catch (e) { } }, 160);
       SFX.play('bow', 1);
+      drop(bwu, 1000);
+      var up = add(l, ART.arrow(1.4), '', 820);
+      setTimeout(function () { SFX.play('bow', 0.7); }, 200);
       run(up, [
         { transform: at(a.cx, a.cy, 'rotate(-86deg) scale(.7)'), opacity: 0 },
         { transform: at(a.cx, a.cy - 150, 'rotate(-86deg) scale(1)'), opacity: 1, offset: .55 },
@@ -26789,13 +27621,136 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       });
     }
 
+
+    /* ══ 枪击 ══ 单人：旋转掏枪 → 转身瞄准（自动分左右）→ 一枪；
+       多人：端出 AK → 枪口横扫 → 依次点到每个人身上 */
+    function playGun(l, from, targets) {
+      var a = rectOf(from);
+      if (targets.length === 1) {
+        var t = downPoint(targets[0]);
+        var toRight = t.cx >= a.cx;
+        var gun = add(l, ART.gun(1.25), '', 1500);
+        /* 旋转掏枪：原地转两圈甩出来，再摆到瞄准姿态（目标在左就翻转 180°） */
+        run(gun, [
+          { transform: at(a.cx, a.cy + 16, 'rotate(-520deg) scale(.4)'), opacity: 0 },
+          { transform: at(a.cx, a.cy - 12, 'rotate(-180deg) scale(.9)'), opacity: 1, offset: .34 },
+          { transform: at(a.cx, a.cy - 18, 'rotate(0deg) scale(1)'), opacity: 1, offset: .56 },
+          { transform: at(a.cx + (toRight ? 10 : -10), a.cy - 22, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1.06)'), opacity: 1, offset: .78 },
+          { transform: at(a.cx + (toRight ? 4 : -4), a.cy - 24, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1)'), opacity: 0 }
+        ], 760, 'cubic-bezier(.3,.05,.4,1)');
+        /* 开火：枪口焰 + 后座 + 弹道线 + 弹壳 */
+        setTimeout(function () {
+          var mx = a.cx + (toRight ? 56 : -56), my = a.cy - 24;
+          var fl = add(l, '', 'pkfx-flash', 320);
+          fl.style.left = mx + 'px'; fl.style.top = my + 'px';
+          fl.style.setProperty('--fw2', '120px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 58%,transparent 74%)';
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = mx + 'px'; tr.style.top = my + 'px';
+          tr.style.width = Math.abs(t.cx - mx) + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          tr.style.opacity = '.95';
+          l.appendChild(tr);
+          var angT = Math.atan2(t.cy - my, t.cx - mx) * 180 / Math.PI;
+          if (!toRight) angT += 180;
+          run(tr, [{ transform: 'rotate(' + angT + 'deg) scaleX(.1)', opacity: .95 },
+                   { transform: 'rotate(' + angT + 'deg) scaleX(1)', opacity: 0 }], 240, 'ease-out');
+          drop(tr, 320);
+          /* 弹壳：往反方向弹一下 */
+          var cs = document.createElement('div');
+          cs.className = 'pkfx-item';
+          cs.style.position = 'absolute';
+          cs.style.left = a.cx + 'px'; cs.style.top = (a.cy - 30) + 'px';
+          cs.style.width = '7px'; cs.style.height = '14px'; cs.style.borderRadius = '2px';
+          cs.style.background = 'linear-gradient(180deg,#FDE68A,#B45309)';
+          l.appendChild(cs);
+          run(cs, [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (toRight ? -34 : 34) + 'px,-46px) rotate(320deg)', opacity: .9, offset: .6 },
+            { transform: 'translate(' + (toRight ? -52 : 52) + 'px,26px) rotate(680deg)', opacity: 0 }
+          ], 620, 'ease-in');
+          drop(cs, 700);
+          SFX.play('gun', 1);
+          impact(l, targets[0].el, targets[0].shake, targets[0].text);
+        }, 420);
+        drop(gun, 1500);
+        return;
+      }
+      /* 多人：AK **端在自己手上** —— 枪身钉在攻击者卡片上，只做小幅摆动和后座，
+         枪口焰在枪口位置，弹道线从枪口射向每个敌人（不再飞到场中央去）。 */
+      var W = window.innerWidth, H = window.innerHeight;
+      var gunX = a.cx, gunY = a.cy - 6;
+      /* 枪口在枪身右前方（敌人多在右边就往右摆，否则镜像） */
+      var avgX = 0;
+      targets.forEach(function (t) { var pp = downPoint(t); avgX += pp.cx; });
+      avgX = avgX / targets.length;
+      var faceRight = avgX >= a.cx;
+      var baseRot = 0;
+      var muzzleX = gunX + (faceRight ? 62 : -62);
+      var muzzleY = gunY - 10;
+
+      var ak = add(l, ART.ak(1.05), '', 2100);
+      var f0 = 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY) + 'px) rotate(' + baseRot + 'deg)';
+      run(ak, [
+        { transform: 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY + 26) + 'px) rotate(-18deg) scale(.55)',
+          opacity: 0 },
+        { transform: f0 + ' scale(1)', opacity: 1, offset: .22 },
+        { transform: f0 + ' scale(1.02) translate(-4px,2px)', opacity: 1, offset: .34 },
+        { transform: f0 + ' scale(1) translate(2px,-1px)', opacity: 1, offset: .5 },
+        { transform: f0 + ' scale(1.01) translate(-3px,1px)', opacity: 1, offset: .68 },
+        { transform: f0 + ' scale(1) translate(0,0)', opacity: 1, offset: .86 },
+        { transform: f0 + ' scale(.98) translate(0,4px)', opacity: 0 }
+      ], 1000, 'cubic-bezier(.2,.8,.3,1)');
+      SFX.play('ak', 1);
+
+      targets.forEach(function (t, i) {
+        setTimeout(function () {
+          var b2 = downPoint(t);
+          /* 枪口焰（就在自己枪口），沿弹道方向稍微拉长 */
+          var fl = add(l, '', 'pkfx-flash', 240);
+          fl.style.left = muzzleX + 'px';
+          fl.style.top = muzzleY + 'px';
+          fl.style.setProperty('--fw2', '86px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 56%,transparent 74%)';
+          /* 弹道线：从自己枪口 → 这个敌人 */
+          var dx = b2.cx - muzzleX, dy = b2.cy - muzzleY;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = muzzleX + 'px';
+          tr.style.top = muzzleY + 'px';
+          tr.style.width = len + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          l.appendChild(tr);
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          run(tr, [{ transform: 'rotate(' + ang + 'deg) scaleX(.08)', opacity: .95 },
+                   { transform: 'rotate(' + ang + 'deg) scaleX(1)', opacity: 0 }], 200, 'ease-out');
+          drop(tr, 280);
+          SFX.play('gun', 0.55);
+          impact(l, t.el, t.shake, t.text);
+        }, 240 + i * 145);
+      });
+      drop(ak, 2100);
+    }
+
     /* 武器：外层/调用方指定了就用指定的，否则**每次随机**（老师 2026-12-07：
        "每次都随机，不固定"）。 */
     function weaponOf(w) {
       var forced = window.PKFX_WEAPON || '';
       if (forced === 'bolt') forced = 'staff';
       if (forced === 'arrow') forced = 'bow';
+      if (forced === 'gun' || forced === 'pistol' || forced === 'ak') return 'gun';
       if (forced === 'sword' || forced === 'bow' || forced === 'staff') return forced;
+      if (w === 'gun' || w === 'pistol' || w === 'ak') return 'gun';
       if (w === 'sword' || w === 'bow' || w === 'staff') return w;
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
@@ -26808,6 +27763,7 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
+      else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
       else playSword(l, q.from, q.targets);
     }
 
@@ -26827,6 +27783,9 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
       var weapon = weaponOf(w);
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
+      /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
+         会抽到不同武器、被下面的 flush 切成两套动作 —— 屏幕上就同时出现两种攻击手段。 */
+      if (queue && queue.from === fromEl) weapon = queue.weapon;
       if (queue && (queue.from !== fromEl || queue.weapon !== weapon)) flush();
       var now = Date.now();
       if (!queue) queue = { from: fromEl, weapon: weapon, targets: [], timer: 0, t0: now };
@@ -26893,6 +27852,15 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
@@ -31404,7 +32372,7 @@ body.pk-mode .status-bar .info {
     var NOTE = null;          // 各工具接进来的发声函数（heal / death 仍用它）
     var lastVignette = 0;     // 一次多人同时挨打只闪一层屏幕红，别叠成常亮
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
-    var WEAPONS = ['sword', 'staff', 'bow'];
+    var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
     function reduced() {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -31713,6 +32681,79 @@ body.pk-mode .status-bar .info {
           '<path d="M33 154 h12 v22 h-12 z" fill="#59381A" stroke="#876711" stroke-width="1.8"/>' +
           '<circle cx="39" cy="180" r="6" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
       },
+      gun: function (k) {
+        /* 沙鹰：方套筒 + 露出的枪管 + 握把 + 扳机护圈 */
+        return '<svg class="pkfx-wp" width="' + Math.round(128 * k) + '" height="' + Math.round(86 * k) +
+          '" viewBox="0 0 128 86">' +
+          '<path d="M12 26 h74 v20 h-74 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M12 26 h74 v7 h-74 z" fill="#9CA3AF"/>' +
+          '<path d="M86 30 h30 v12 h-30 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<circle cx="116" cy="36" r="4.4" fill="#111827"/>' +
+          '<path d="M30 46 l10 0 6 26 -18 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M42 50 q10 6 0 12" fill="none" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M20 38 h50" stroke="#F3F4F6" stroke-width="2" opacity=".55"/></svg>';
+      },
+      ak: function (k) {
+        /* AK：长机匣 + 弯弹匣 + 木托 + 准星 */
+        return '<svg class="pkfx-wp" width="' + Math.round(196 * k) + '" height="' + Math.round(74 * k) +
+          '" viewBox="0 0 196 74">' +
+          '<path d="M26 24 h108 v16 h-108 z" fill="#4B5563" stroke="#1F2937" stroke-width="2.4"/>' +
+          '<path d="M134 28 h52 v8 h-52 z" fill="#6B7280" stroke="#1F2937" stroke-width="2.2"/>' +
+          '<path d="M138 22 v6" stroke="#111827" stroke-width="3"/>' +
+          '<path d="M62 40 l26 0 8 26 -24 0 z" fill="#374151" stroke="#111827" stroke-width="2.2"/>' +
+          '<path d="M6 26 l20 -8 v28 l-20 -8 z" fill="#8B5E34" stroke="#4A2E17" stroke-width="2.2"/>' +
+          '<path d="M96 40 l8 0 4 14 -8 0 z" fill="#374151" stroke="#111827" stroke-width="2"/>' +
+          '<path d="M36 30 h84" stroke="#F3F4F6" stroke-width="2" opacity=".5"/></svg>';
+      },
+      bow: function (k, pull) {
+        /* 弓：弓臂 + 弓弦。pull 0~1 控制弦被拉开多少（弓臂同步往里收一点） */
+        var p = Math.max(0, Math.min(1, pull == null ? 0 : pull));
+        var tipX = 8 + p * 4, midX = 30 - p * 16;
+        return '<svg class="pkfx-wp" width="' + Math.round(120 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 120 190">' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#8B5E34" stroke-width="9" stroke-linecap="round"/>' +
+          '<path d="M' + tipX + ' 8 C' + (midX + 26) + ' 52,' + (midX + 26) + ' 138,' + tipX + ' 182" ' +
+          'fill="none" stroke="#EBC24A" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M' + tipX + ' 8 L' + midX + ' 95 L' + tipX + ' 182" fill="none" ' +
+          'stroke="#F8FAFC" stroke-width="2.2" stroke-linejoin="round"/>' +
+          (p > .02 ? '<path d="M' + midX + ' 95 l52 0" stroke="#DC2626" stroke-width="3" opacity=".9"/>' : '') +
+          '</svg>';
+      },
+      axe: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(186 * k) +
+          '" viewBox="0 0 104 186">' +
+          '<rect x="46" y="20" width="12" height="150" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62 C4 80 22 92 52 92 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 24 C24 26 8 44 6 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".85"/>' +
+          '<path d="M52 92 h14 v-14 h-14 z" fill="#8B5E34" stroke="#472A11" stroke-width="2"/></svg>';
+      },
+      halberd: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(110 * k) + '" height="' + Math.round(196 * k) +
+          '" viewBox="0 0 110 196">' +
+          '<rect x="50" y="34" width="11" height="152" rx="5" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M55 4 L66 30 L58 34 L55 26 L52 34 L44 30 Z" fill="#E8EEF7" stroke="#38495F" stroke-width="2.2"/>' +
+          '<path d="M56 30 C84 36 96 52 92 66 C88 52 76 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M56 30 C28 36 16 52 20 66 C24 52 36 44 56 42 Z" fill="#C9D3E0" stroke="#38495F" stroke-width="2.4"/>' +
+          '<path d="M50 44 h11 v8 h-11 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      cleaver: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(104 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 104 190">' +
+          '<rect x="44" y="62" width="13" height="116" rx="6" fill="#3F2A18" stroke="#20140A" stroke-width="2.4"/>' +
+          '<path d="M50 60 L50 6 C82 10 96 30 94 56 C92 66 76 70 50 60 Z" ' +
+          'fill="#D7DEE9" stroke="#38495F" stroke-width="2.6"/>' +
+          '<path d="M52 12 C78 18 90 34 89 54" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>' +
+          '<path d="M44 62 h20 v10 h-20 z" fill="#EBC24A" stroke="#876711" stroke-width="2"/></svg>';
+      },
+      hammer: function (k) {
+        return '<svg class="pkfx-wp" width="' + Math.round(112 * k) + '" height="' + Math.round(190 * k) +
+          '" viewBox="0 0 112 190">' +
+          '<rect x="50" y="46" width="13" height="132" rx="6" fill="#7C4A19" stroke="#472A11" stroke-width="2.4"/>' +
+          '<path d="M18 18 h76 v34 h-76 z" rx="6" fill="#8A93A3" stroke="#2F3A48" stroke-width="2.8"/>' +
+          '<path d="M18 18 h76 v10 h-76 z" fill="#C9D3E0" opacity=".85"/>' +
+          '<path d="M18 26 v18 M94 26 v18" stroke="#2F3A48" stroke-width="3"/></svg>';
+      },
       staff: function (k) {
         return '<svg class="pkfx-wp" width="' + Math.round(96 * k) + '" height="' + Math.round(190 * k) +
           '" viewBox="0 0 96 190">' +
@@ -31823,8 +32864,11 @@ body.pk-mode .status-bar .info {
       var a = rectOf(from);
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
-        var sw = add(l, ART.sword(1.15), '', 1600);
-        SFX.play('slash', 1);
+        /* 冷兵器**随机**：刀 / 斧 / 戟 / 锤 / 剑，不再是每次一柄剑 */
+        var MELEE = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+        var mk = MELEE[Math.floor(Math.random() * MELEE.length)];
+        var sw = add(l, ART[mk](1.15), '', 1600);
+        SFX.play('whoosh', 1);              /* 挥动：拉长的刀光风声 */
         run(sw, [
           { transform: at(a.cx, a.cy + 26, 'rotate(-34deg) scale(.5)'), opacity: 0 },
           { transform: at(a.cx, a.cy - 34, 'rotate(-24deg) scale(1)'), opacity: 1, offset: .24 },
@@ -31837,7 +32881,7 @@ body.pk-mode .status-bar .info {
           var bl = add(l, '', 'pkfx-blade', 540);
           bl.style.left = t.cx + 'px';
           bl.style.top = t.cy + 'px';
-          SFX.play('slash', 0.7);
+          SFX.play('chop', 0.85);          /* 命中：一记闷而利的"剁" */
           impact(l, targets[0].el, targets[0].shake, targets[0].text);
         }, 660);
         drop(sw, 1500);
@@ -31845,8 +32889,11 @@ body.pk-mode .status-bar .info {
       }
       /* 多人：A 处出现一柄大剑 → 绕全场扫一圈 → 每个受击者依次碎裂 */
       var W = window.innerWidth, H = window.innerHeight;
-      var big = add(l, ART.sword(1.12), '', 1900);
+      var MELEE2 = ['sword', 'cleaver', 'axe', 'halberd', 'hammer'];
+      var mk2 = MELEE2[Math.floor(Math.random() * MELEE2.length)];
+      var big = add(l, ART[mk2](1.12), '', 1900);
       SFX.play('sweep', 1);
+      SFX.play('whoosh', 0.8);
       run(big, [
         { transform: at(a.cx, a.cy, 'rotate(-96deg) scale(.5)'), opacity: 0 },
         { transform: at(W / 2, H * .44, 'rotate(-18deg) scale(.95)'), opacity: 1, offset: .22 },
@@ -31861,7 +32908,7 @@ body.pk-mode .status-bar .info {
       }, 240);
       targets.forEach(function (t, i) {
         setTimeout(function () {
-          SFX.play('slash', 0.55);
+          SFX.play('chop', 0.55);
           impact(l, t.el, t.shake, t.text);
         }, 380 + i * 165);
       });
@@ -31917,8 +32964,24 @@ body.pk-mode .status-bar .info {
       if (targets.length === 1) {
         var t = downPoint(targets[0]);
         var ang = Math.atan2(t.cy - a.cy, t.cx - a.cx) * 180 / Math.PI;
-        var ar = add(l, ART.arrow(1.3), '', 900);
+        /* ① 弓先出现，弦被拉开（弓臂跟着弯）② 搭箭蓄一下 ③ 放 */
+        var bw = add(l, ART.bow(1.5, 0), '', 1200);
+        var angB = (t.cx >= a.cx) ? 0 : 180;       /* 目标在左就镜像，弓口朝左 */
+        bw.style.transformOrigin = '50% 50%';
+        run(bw, [
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(.6)'), opacity: 0 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 1, offset: .22 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1.06)'), opacity: 1, offset: .72 },
+          { transform: at(a.cx, a.cy, 'rotate(' + angB + 'deg) scale(1)'), opacity: 0 }
+        ], 620, 'cubic-bezier(.2,.8,.3,1)');
+        /* 拉弦：换一张 pull 更大的弓图，视觉上弦被拉到满 */
+        setTimeout(function () {
+          try { bw.innerHTML = ART.bow(1.5, 1); } catch (e) { }
+        }, 170);
         SFX.play('bow', 1);
+        drop(bw, 1000);
+        var ar = add(l, ART.arrow(1.3), '', 900);
+        setTimeout(function () { SFX.play('bow', 0.7); }, 210);
         run(ar, [
           { transform: at(a.cx, a.cy, 'rotate(' + ang + 'deg) scale(.7)'), opacity: 0 },
           { transform: at(a.cx + (t.cx - a.cx) * 0.3, a.cy + (t.cy - a.cy) * 0.3 - 42,
@@ -31930,8 +32993,19 @@ body.pk-mode .status-bar .info {
         drop(ar, 780);
         return;
       }
-      var up = add(l, ART.arrow(1.4), '', 820);
+      /* 多人：弓先朝上举起来拉弦，再速射 */
+      var bwu = add(l, ART.bow(1.35, 0), '', 1100);
+      run(bwu, [
+        { transform: at(a.cx, a.cy, 'rotate(-88deg) scale(.6)'), opacity: 0 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(1)'), opacity: 1, offset: .3 },
+        { transform: at(a.cx, a.cy - 46, 'rotate(-88deg) scale(1.05)'), opacity: 1, offset: .8 },
+        { transform: at(a.cx, a.cy - 40, 'rotate(-88deg) scale(.9)'), opacity: 0 }
+      ], 620, 'cubic-bezier(.2,.8,.3,1)');
+      setTimeout(function () { try { bwu.innerHTML = ART.bow(1.35, 1); } catch (e) { } }, 160);
       SFX.play('bow', 1);
+      drop(bwu, 1000);
+      var up = add(l, ART.arrow(1.4), '', 820);
+      setTimeout(function () { SFX.play('bow', 0.7); }, 200);
       run(up, [
         { transform: at(a.cx, a.cy, 'rotate(-86deg) scale(.7)'), opacity: 0 },
         { transform: at(a.cx, a.cy - 150, 'rotate(-86deg) scale(1)'), opacity: 1, offset: .55 },
@@ -31955,13 +33029,136 @@ body.pk-mode .status-bar .info {
       });
     }
 
+
+    /* ══ 枪击 ══ 单人：旋转掏枪 → 转身瞄准（自动分左右）→ 一枪；
+       多人：端出 AK → 枪口横扫 → 依次点到每个人身上 */
+    function playGun(l, from, targets) {
+      var a = rectOf(from);
+      if (targets.length === 1) {
+        var t = downPoint(targets[0]);
+        var toRight = t.cx >= a.cx;
+        var gun = add(l, ART.gun(1.25), '', 1500);
+        /* 旋转掏枪：原地转两圈甩出来，再摆到瞄准姿态（目标在左就翻转 180°） */
+        run(gun, [
+          { transform: at(a.cx, a.cy + 16, 'rotate(-520deg) scale(.4)'), opacity: 0 },
+          { transform: at(a.cx, a.cy - 12, 'rotate(-180deg) scale(.9)'), opacity: 1, offset: .34 },
+          { transform: at(a.cx, a.cy - 18, 'rotate(0deg) scale(1)'), opacity: 1, offset: .56 },
+          { transform: at(a.cx + (toRight ? 10 : -10), a.cy - 22, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1.06)'), opacity: 1, offset: .78 },
+          { transform: at(a.cx + (toRight ? 4 : -4), a.cy - 24, 'rotate(' + (toRight ? 0 : 180) +
+            'deg) scale(1)'), opacity: 0 }
+        ], 760, 'cubic-bezier(.3,.05,.4,1)');
+        /* 开火：枪口焰 + 后座 + 弹道线 + 弹壳 */
+        setTimeout(function () {
+          var mx = a.cx + (toRight ? 56 : -56), my = a.cy - 24;
+          var fl = add(l, '', 'pkfx-flash', 320);
+          fl.style.left = mx + 'px'; fl.style.top = my + 'px';
+          fl.style.setProperty('--fw2', '120px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 58%,transparent 74%)';
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = mx + 'px'; tr.style.top = my + 'px';
+          tr.style.width = Math.abs(t.cx - mx) + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          tr.style.opacity = '.95';
+          l.appendChild(tr);
+          var angT = Math.atan2(t.cy - my, t.cx - mx) * 180 / Math.PI;
+          if (!toRight) angT += 180;
+          run(tr, [{ transform: 'rotate(' + angT + 'deg) scaleX(.1)', opacity: .95 },
+                   { transform: 'rotate(' + angT + 'deg) scaleX(1)', opacity: 0 }], 240, 'ease-out');
+          drop(tr, 320);
+          /* 弹壳：往反方向弹一下 */
+          var cs = document.createElement('div');
+          cs.className = 'pkfx-item';
+          cs.style.position = 'absolute';
+          cs.style.left = a.cx + 'px'; cs.style.top = (a.cy - 30) + 'px';
+          cs.style.width = '7px'; cs.style.height = '14px'; cs.style.borderRadius = '2px';
+          cs.style.background = 'linear-gradient(180deg,#FDE68A,#B45309)';
+          l.appendChild(cs);
+          run(cs, [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (toRight ? -34 : 34) + 'px,-46px) rotate(320deg)', opacity: .9, offset: .6 },
+            { transform: 'translate(' + (toRight ? -52 : 52) + 'px,26px) rotate(680deg)', opacity: 0 }
+          ], 620, 'ease-in');
+          drop(cs, 700);
+          SFX.play('gun', 1);
+          impact(l, targets[0].el, targets[0].shake, targets[0].text);
+        }, 420);
+        drop(gun, 1500);
+        return;
+      }
+      /* 多人：AK **端在自己手上** —— 枪身钉在攻击者卡片上，只做小幅摆动和后座，
+         枪口焰在枪口位置，弹道线从枪口射向每个敌人（不再飞到场中央去）。 */
+      var W = window.innerWidth, H = window.innerHeight;
+      var gunX = a.cx, gunY = a.cy - 6;
+      /* 枪口在枪身右前方（敌人多在右边就往右摆，否则镜像） */
+      var avgX = 0;
+      targets.forEach(function (t) { var pp = downPoint(t); avgX += pp.cx; });
+      avgX = avgX / targets.length;
+      var faceRight = avgX >= a.cx;
+      var baseRot = 0;
+      var muzzleX = gunX + (faceRight ? 62 : -62);
+      var muzzleY = gunY - 10;
+
+      var ak = add(l, ART.ak(1.05), '', 2100);
+      var f0 = 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY) + 'px) rotate(' + baseRot + 'deg)';
+      run(ak, [
+        { transform: 'translate(' + Math.round(gunX) + 'px,' + Math.round(gunY + 26) + 'px) rotate(-18deg) scale(.55)',
+          opacity: 0 },
+        { transform: f0 + ' scale(1)', opacity: 1, offset: .22 },
+        { transform: f0 + ' scale(1.02) translate(-4px,2px)', opacity: 1, offset: .34 },
+        { transform: f0 + ' scale(1) translate(2px,-1px)', opacity: 1, offset: .5 },
+        { transform: f0 + ' scale(1.01) translate(-3px,1px)', opacity: 1, offset: .68 },
+        { transform: f0 + ' scale(1) translate(0,0)', opacity: 1, offset: .86 },
+        { transform: f0 + ' scale(.98) translate(0,4px)', opacity: 0 }
+      ], 1000, 'cubic-bezier(.2,.8,.3,1)');
+      SFX.play('ak', 1);
+
+      targets.forEach(function (t, i) {
+        setTimeout(function () {
+          var b2 = downPoint(t);
+          /* 枪口焰（就在自己枪口），沿弹道方向稍微拉长 */
+          var fl = add(l, '', 'pkfx-flash', 240);
+          fl.style.left = muzzleX + 'px';
+          fl.style.top = muzzleY + 'px';
+          fl.style.setProperty('--fw2', '86px');
+          fl.style.background = 'radial-gradient(circle,#FFFFFF 0%,#FDE68A 34%,#FB923C 56%,transparent 74%)';
+          /* 弹道线：从自己枪口 → 这个敌人 */
+          var dx = b2.cx - muzzleX, dy = b2.cy - muzzleY;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tr = document.createElement('div');
+          tr.className = 'pkfx-item';
+          tr.style.position = 'absolute';
+          tr.style.left = muzzleX + 'px';
+          tr.style.top = muzzleY + 'px';
+          tr.style.width = len + 'px';
+          tr.style.height = '3px';
+          tr.style.transformOrigin = '0 50%';
+          tr.style.background = 'linear-gradient(90deg,#FFFFFF,#FDE68A,rgba(251,146,60,0))';
+          l.appendChild(tr);
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          run(tr, [{ transform: 'rotate(' + ang + 'deg) scaleX(.08)', opacity: .95 },
+                   { transform: 'rotate(' + ang + 'deg) scaleX(1)', opacity: 0 }], 200, 'ease-out');
+          drop(tr, 280);
+          SFX.play('gun', 0.55);
+          impact(l, t.el, t.shake, t.text);
+        }, 240 + i * 145);
+      });
+      drop(ak, 2100);
+    }
+
     /* 武器：外层/调用方指定了就用指定的，否则**每次随机**（老师 2026-12-07：
        "每次都随机，不固定"）。 */
     function weaponOf(w) {
       var forced = window.PKFX_WEAPON || '';
       if (forced === 'bolt') forced = 'staff';
       if (forced === 'arrow') forced = 'bow';
+      if (forced === 'gun' || forced === 'pistol' || forced === 'ak') return 'gun';
       if (forced === 'sword' || forced === 'bow' || forced === 'staff') return forced;
+      if (w === 'gun' || w === 'pistol' || w === 'ak') return 'gun';
       if (w === 'sword' || w === 'bow' || w === 'staff') return w;
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
@@ -31974,6 +33171,7 @@ body.pk-mode .status-bar .info {
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
+      else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
       else playSword(l, q.from, q.targets);
     }
 
@@ -31993,6 +33191,9 @@ body.pk-mode .status-bar .info {
       var weapon = weaponOf(w);
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
+      /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
+         会抽到不同武器、被下面的 flush 切成两套动作 —— 屏幕上就同时出现两种攻击手段。 */
+      if (queue && queue.from === fromEl) weapon = queue.weapon;
       if (queue && (queue.from !== fromEl || queue.weapon !== weapon)) flush();
       var now = Date.now();
       if (!queue) queue = { from: fromEl, weapon: weapon, targets: [], timer: 0, t0: now };
@@ -32059,6 +33260,15 @@ body.pk-mode .status-bar .info {
     };
   })();
 /* ===== PKFX:END ===== */
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <script>
 ﻿
