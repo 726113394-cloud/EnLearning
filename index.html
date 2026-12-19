@@ -8066,7 +8066,7 @@ html.lg2-fallback body {
 }
 
 </style>
-<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "text": {"anchor": ".game-board-wrapper", "title": "中英消消乐", "titleY": 0.3, "titleScale": 0.088, "titleAlpha": 0.9, "sub": "M A T C H   ·   C L E A R   ·   R E M E M B E R", "subY": 0.44, "subAlpha": 0.9, "tag": "眼疾手快 · 配对消除", "tagY": 0.755, "tagScale": 0.047, "tagAlpha": 0.8, "words": [{"text": "MATCH & CLEAR", "x": 0.035, "y": 0.895, "size": 0.11, "color": "rgba(37,99,235,0.075)"}, {"text": "MATCH & CLEAR", "x": 0.045, "y": 0.955, "size": 0.11, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "xxl"};</script>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "xxl"};</script>
 <script id="lg2-script">
 (function () {
   'use strict';
@@ -12979,7 +12979,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (need && cmpKeyOf(word) !== cmpKeyOf(need)) div.classList.add('locked');
                 }
                 div.addEventListener('click', () => addToAnswer(idx, word, div));
-                if (state.highEnd) applyTilt(div);
             }
             cardPool.appendChild(div);
         });
@@ -13038,7 +13037,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 div.style.visibility = 'hidden';
             } else {
                 attachAnswerToken(div, item.id);
-                if (state.highEnd) applyTilt(div);
             }
             answerZone.appendChild(div);
         });
@@ -14874,7 +14872,6 @@ document.addEventListener('DOMContentLoaded', function() {
     //  18. 启动
     // ================================================================
     setupBigCardGlow();
-    setupPanelTilt();
 
     readSavedUnits().forEach(u => state.selectedUnits.add(u));
     updateUnitTriggerLabel();
@@ -40994,7 +40991,7 @@ html.lg2-fallback body {
 }
 
 </style>
-<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "text": {"anchor": ".game-board-wrapper", "title": "分类大师", "titleY": 0.3, "titleScale": 0.088, "titleAlpha": 0.9, "sub": "S O R T   ·   G R O U P   ·   T H I N K", "subY": 0.44, "subAlpha": 0.9, "words": [{"text": "SORT IT OUT", "x": 0.035, "y": 0.895, "size": 0.11, "color": "rgba(37,99,235,0.075)"}, {"text": "SORT IT OUT", "x": 0.045, "y": 0.955, "size": 0.11, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "cat"};</script>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "cat"};</script>
 <script id="lg2-script">
 (function () {
   'use strict';
@@ -46568,7 +46565,7 @@ body:not(.advanced) .mcard.pick::after{
     <ul class="helplist">
       <li><span class="hn">1</span><span><b>老师只选范围</b>：选一册 → 勾要考的单元（可多选）→ 点「开始考核」。其余配置都是固定的。</span></li>
       <li><span class="hn">2</span><span><b>固定配置</b>：单词四种题型全考（四上再加卷面四题：句子填空 / 方框选词 / 补全对话 / 阅读判断）、<b>每个词考 3 遍</b>（三遍换三种题型）、<b>倒计时按题型给（20～150 秒）</b>。都不用选，也不能改。</span></li>
-      <li><span class="hn">3</span><span><b>系统随机组卷</b>：每次考的题都不一样；每个单词考 3 遍，三遍换三种题型，同一遍里不会重复。</span></li>
+      <li><span class="hn">3</span><span><b>按大题顺序组卷</b>：每次考的题都不一样；题目按题型大题连排（听音 → 看中文 → 配对 → 排序 → 卷面题），每个单词考 3 遍，三遍换三种题型，同一遍里不会重复。</span></li>
       <li><span class="hn">4</span><span><b>做完就出成绩</b>：百分制分数 + <b>本次考核设置</b> + 逐题明细（含正确答案）；做错的题自动进<b>错题本</b>。</span></li>
       <li><span class="hn">5</span><span><b>错题可以重考</b>：右上角 📕，点「重考错题」只考错的那些题。</span></li>
       <li><span class="hn">6</span><span><b>听力题没声音？</b>说明这个网页没有和 <b>audio 文件夹</b>放在一起（在站台里用不会有这个问题）。</span></li>
@@ -46760,6 +46757,15 @@ function buildPaperQuestions() {
                  en: '', zh: it[0] });
     });
   }
+  /* ★ 按大题（题型）排序：同一大题的题连在一起，顺序跟 TYPES 一致，
+     不再把各题型随机穿插。 */
+  var orderIdx = {};
+  TYPES.forEach(function (t, i) { orderIdx[t.k] = i; });
+  out.sort(function (a, b) {
+    var ia = orderIdx[a.t]; if (ia == null) ia = 99;
+    var ib = orderIdx[b.t]; if (ib == null) ib = 99;
+    return ia - ib;
+  });
   return out;
 }
 
@@ -47780,7 +47786,8 @@ function buildPaper() {
   if (!typeOff('read')) head.push(lists.read);
   if (!typeOff('match')) head.push(lists.match);
   if (!typeOff('order')) head.push(lists.order);
-  return interleave(head).concat(buildPaperQuestions());
+  // 按大题顺序拼接（听音 → 看中文 → 配对 → 排序 → 卷面各大题），不再随机穿插
+  return [].concat.apply([], head).concat(buildPaperQuestions());
 }
 
 /* 某道听力题读不到录音时找替补：从词池里挑一个**这场还没考过**的词 */
