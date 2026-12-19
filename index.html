@@ -8005,6 +8005,752 @@ function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 
 })();
 /* PKUNITS:END */
 </script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "text": {"anchor": ".game-board-wrapper", "title": "中英消消乐", "titleY": 0.3, "titleScale": 0.088, "titleAlpha": 0.9, "sub": "M A T C H   ·   C L E A R   ·   R E M E M B E R", "subY": 0.44, "subAlpha": 0.9, "tag": "眼疾手快 · 配对消除", "tagY": 0.755, "tagScale": 0.047, "tagAlpha": 0.8, "words": [{"text": "MATCH & CLEAR", "x": 0.035, "y": 0.895, "size": 0.11, "color": "rgba(37,99,235,0.075)"}, {"text": "MATCH & CLEAR", "x": 0.045, "y": 0.955, "size": 0.11, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "xxl"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
+</script>
 </body>
 </html>
 </template>
@@ -14609,6 +15355,752 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 /* PKUNITS:END */
 </script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.high-end", "text": {"title": "句型建筑师", "titleY": 0.06, "titleScale": 0.048, "titleScaleMax": 72, "tag": "打乱 · 排序 · 成句", "tagY": 0.934, "tagScale": 0.034, "tagScaleMax": 52}, "shapes": [{"sel": "#app", "kind": "card"}], "key": "pattern"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
+</script>
 </body>
 </html>
 </template>
@@ -20693,6 +22185,752 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
 })();
 /* PKUNITS:END */
 </script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "html[data-glass=\"enabled\"]", "text": {"sub": "L I S T E N   ·   C H O O S E   ·   S C O R E", "subY": 0.032, "title": "听力练习场", "titleY": 0.105, "titleScale": 0.07, "tag": "听音辨词 · 抢答得分", "tagY": 0.852, "tagScale": 0.046, "words": [{"text": "LISTEN & CHOOSE", "x": 0.5, "y": 0.962, "size": 0.1, "color": "rgba(37,99,235,0.07)", "align": "center"}]}, "shapes": [{"sel": "#app", "kind": "card"}], "key": "listen"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
+</script>
 </body>
 </html></template>
 <template id="tpl-read"><!DOCTYPE html>
@@ -24591,6 +26829,752 @@ window.__showToast=function(msg,ms){var el=document.getElementById('__toast');
   } else {
     setTimeout(boot, 0);
   }
+})();
+
+</script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "body.advanced", "text": {"words": [{"text": "READ ALOUD", "x": 0.035, "y": 0.9, "size": 0.1, "color": "rgba(37,99,235,0.075)"}, {"text": "Aa", "anchor": ".controls-card", "x": 0.5, "y": 0.79, "size": 0.62, "color": "rgba(37,99,235,0.065)", "align": "center"}]}, "shapes": [{"sel": "header.glass-card", "kind": "pill"}, {"sel": "#backgroundDrawCard", "kind": "card"}, {"sel": ".controls-card", "kind": "card"}], "key": "read"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
 })();
 
 </script>
@@ -31081,6 +34065,752 @@ function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 
 })();
 /* PKUNITS:END */
 </script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "html[data-glass=\"enabled\"]", "text": {"words": [{"text": "MATCH THE WORD", "x": 0.035, "y": 0.9, "size": 0.095, "color": "rgba(37,99,235,0.07)"}, {"text": "MATCH THE WORD", "x": 0.045, "y": 0.962, "size": 0.095, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".selector-panel", "kind": "card"}, {"sel": ".stats-bar", "kind": "pill"}, {"sel": ".question-card", "kind": "card"}], "key": "match"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
+</script>
 </body>
 </html></template>
 <template id="tpl-cat"><!DOCTYPE html>
@@ -37202,6 +40932,752 @@ window.__catAPI = {
   });
 })();
 /* PKUNITS:END */
+</script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "#app.glass-mode", "text": {"anchor": ".game-board-wrapper", "title": "分类大师", "titleY": 0.3, "titleScale": 0.088, "titleAlpha": 0.9, "sub": "S O R T   ·   G R O U P   ·   T H I N K", "subY": 0.44, "subAlpha": 0.9, "words": [{"text": "SORT IT OUT", "x": 0.035, "y": 0.895, "size": 0.11, "color": "rgba(37,99,235,0.075)"}, {"text": "SORT IT OUT", "x": 0.045, "y": 0.955, "size": 0.11, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".settings", "kind": "pill"}, {"sel": ".game-board-wrapper", "kind": "card"}, {"sel": ".status-bar", "kind": "pill"}], "clear": ["#app"], "key": "cat"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
 </script>
 </body>
 </html></template>
@@ -44647,6 +49123,752 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else init();
 
 })();
+</script>
+
+<!-- ===== Liquid Glass v2 高级渲染（共享注入层，勿手改） ===== -->
+<style id="lg2-style">
+/* ============================================================
+   Liquid Glass v2 · 高级渲染（共享注入层）
+   只在各工具自己的「高级渲染」开关打开时生效（html.lg2-on）。
+   画布固定在最底层，场景 = 冷白底 + 5 个缓慢漂移的色斑 + 大号排版；
+   关键容器/控件的位置由 WebGL2 着色器画成真正的凸透镜玻璃。
+   前景文字仍是原 DOM，不重写工具业务逻辑。
+   ============================================================ */
+html.lg2-on,
+html.lg2-on body {
+  background: transparent !important;
+}
+/* 旧版靠 body 伪元素做的背景色斑统一收起，交给 WebGL 场景 */
+html.lg2-on body::before,
+html.lg2-on body::after {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+canvas.lg2-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+}
+html.lg2-on canvas.lg2-scene { display: block; }
+
+/* 被 WebGL 玻璃接管的面板/控件：去掉旧底色、旧毛玻璃与旧投影，玻璃由画布画在下面 */
+html.lg2-on [data-lg2-shape] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+/* 只清底色、保留原有细描边的外层容器 */
+html.lg2-on [data-lg2-clear] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 被接管元素的伪元素装饰（上沿光斑等）也收掉，避免叠两层高光 */
+html.lg2-on [data-lg2-shape]::before,
+html.lg2-on [data-lg2-shape]::after {
+  display: none !important;
+}
+
+/* WebGL2 不可用时的简化玻璃兜底：保留原工具的毛玻璃，再补一层冷白底 */
+html.lg2-fallback,
+html.lg2-fallback body {
+  background: linear-gradient(160deg, #f6f9fe 0%, #e9f1ff 45%, #f7ecff 78%, #fff5fa 100%) !important;
+}
+
+</style>
+<script id="lg2-config">window.__LG2_CFG__ = {"onSel": "body.advanced", "text": {"words": [{"text": "EXAM CENTER", "x": 0.03, "y": 0.885, "size": 0.105, "color": "rgba(37,99,235,0.07)"}, {"text": "EXAM CENTER", "x": 0.042, "y": 0.955, "size": 0.105, "color": "rgba(11,23,54,0.04)"}]}, "shapes": [{"sel": ".blk", "kind": "card"}, {"sel": ".qbody", "kind": "card"}, {"sel": ".scorecard", "kind": "card"}, {"sel": ".setbox", "kind": "card"}, {"sel": ".detail", "kind": "card"}, {"sel": ".sheet", "kind": "card", "tint": 0.4, "bevel": 28}], "key": "exam"};</script>
+<script id="lg2-script">
+(function () {
+  'use strict';
+  if (window.__LG2_LOADED__) return;
+  window.__LG2_LOADED__ = true;
+
+  var CFG = window.__LG2_CFG__ || {};
+  var docEl = document.documentElement;
+
+  /* ---------- 1. 画布 ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.className = 'lg2-scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  var gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  } catch (e) { gl = null; }
+  if (!gl) { docEl.classList.add('lg2-fallback'); return; }
+
+  /* ---------- 2. 着色器（取自 liquid-glass-ui 参考实现） ---------- */
+  var VS_FULL = `#version 300 es
+layout(location = 0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+  var FS_SCENE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uAspect;
+uniform float uTime;
+uniform sampler2D uText;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 345.45));
+  p += dot(p, p + 34.345);
+  return fract(p.x * p.y);
+}
+float blob(vec2 q, vec2 c, float r) {
+  vec2 d = q - c;
+  return exp(-dot(d, d) / (r * r));
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);          /* 以左上为原点的归一化坐标 */
+  vec2 q = vec2(p.x * uAspect, p.y);           /* 各向同性坐标（y 为 1） */
+  float t = uTime;
+  vec3 col = vec3(0.966, 0.975, 0.997);
+
+  /* 中间提亮，保持通透的冷白底 */
+  col = mix(col, vec3(1.0), 0.40 * blob(q, vec2(0.52 * uAspect, 0.40), 0.56));
+
+  /* ① 天空蓝：左上，慢慢呼吸 —— 让左侧药丸和卡片边缘有颜色可弯 */
+  {
+    vec2 c = vec2((0.17 + 0.050 * sin(t * 0.24) + 0.022 * sin(t * 0.37 + 1.3)) * uAspect,
+                  0.29 + 0.060 * cos(t * 0.19));
+    col = mix(col, vec3(0.42, 0.69, 1.00), 0.86 * blob(q, c, 0.52));
+  }
+  /* ② 长春花紫：右上，反向漂移 */
+  {
+    vec2 c = vec2((0.88 + 0.040 * cos(t * 0.21 + 1.0)) * uAspect,
+                  0.21 + 0.055 * sin(t * 0.17));
+    col = mix(col, vec3(0.67, 0.55, 1.00), 0.80 * blob(q, c, 0.53));
+  }
+  /* ③ 冰青：左下 */
+  {
+    vec2 c = vec2((0.09 + 0.045 * cos(t * 0.18 + 0.6)) * uAspect,
+                  0.90 + 0.035 * sin(t * 0.22));
+    col = mix(col, vec3(0.50, 0.87, 1.00), 0.64 * blob(q, c, 0.44));
+  }
+  /* ④ 樱粉：右下 */
+  {
+    vec2 c = vec2((0.78 + 0.055 * sin(t * 0.16 + 2.0)) * uAspect,
+                  0.86 + 0.035 * cos(t * 0.20 + 0.4));
+    col = mix(col, vec3(1.00, 0.66, 0.87), 0.56 * blob(q, c, 0.46));
+  }
+  /* ⑤ 淡紫蓝：卡片右侧，穿过玻璃时颜色更有层次 */
+  {
+    vec2 c = vec2((0.61 + 0.040 * sin(t * 0.14 + 1.7)) * uAspect,
+                  0.50 + 0.045 * cos(t * 0.18 + 0.8));
+    col = mix(col, vec3(0.60, 0.71, 1.00), 0.34 * blob(q, c, 0.34));
+  }
+
+  /* 大号排版：来自 2D Canvas 的离屏文字纹理 */
+  vec4 tx = texture(uText, vUv);
+  col = col * (1.0 - tx.a) + tx.rgb * tx.a;
+
+  /* 轻微防色带抖动 */
+  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.6 / 255.0);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform vec2 uDir;
+uniform float uSigma;
+void main() {
+  if (uSigma < 0.05) { outColor = vec4(texture(uTex, vUv).rgb, 1.0); return; }
+  float stepPx = max(0.75, uSigma / 2.2);
+  vec3 sum = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float fi = float(i);
+    float x = fi * stepPx;
+    float w = exp(-0.5 * x * x / (uSigma * uSigma));
+    sum += texture(uTex, vUv + uDir * uTexel * (fi * stepPx)).rgb * w;
+    wsum += w;
+  }
+  outColor = vec4(sum / wsum, 1.0);
+}`;
+  var FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uTex;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); }`;
+  var FS_GLASS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform vec2 uRes;
+uniform float uScale;
+uniform vec4 uRect;          /* x, y, w, h（左上原点，背板像素） */
+uniform float uRadius;
+uniform float uBevel;        /* 边缘光学厚度（像素） */
+uniform float uBend;         /* 折射拉扯强度 */
+uniform float uDisp;         /* 色散强度 */
+uniform float uTint;         /* 0..0.6 */
+uniform float uTinted;       /* 0 clear / 1 tinted */
+uniform float uHighlight;
+uniform float uShadowOff;
+uniform float uShadowBlur;
+uniform float uShadowStr;
+uniform sampler2D uBack;     /* 磨砂后的场景（blur=0 时为锐利场景） */
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+vec2 gradSDF(vec2 p, vec2 b, float r) {
+  float e = 0.35;
+  float dx = sdRoundBox(p + vec2(e, 0.0), b, r) - sdRoundBox(p - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(p + vec2(0.0, e), b, r) - sdRoundBox(p - vec2(0.0, e), b, r);
+  vec2 g = vec2(dx, dy);
+  float l = length(g);
+  return l > 1e-5 ? g / l : vec2(0.0);
+}
+vec3 sampleBack(vec2 pix) {
+  vec2 uv = vec2(pix.x / uRes.x, 1.0 - pix.y / uRes.y);
+  return texture(uBack, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+void main() {
+  vec2 pix = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 center = uRect.xy + uRect.zw * 0.5;
+  vec2 halfSize = uRect.zw * 0.5;
+  vec2 p = pix - center;
+  float d = sdRoundBox(p, halfSize, uRadius);
+  float aa = max(0.75, 0.85 * uScale);
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+
+  /* 外投影：形状往下偏移一点的柔和蓝灰阴影 */
+  vec2 pS = p - vec2(0.0, uShadowOff);
+  float dS = sdRoundBox(pS, halfSize, uRadius);
+  float sh = 0.0;
+  if (dS > -uShadowBlur * 0.25) {
+    float k = max(dS + uShadowBlur * 0.25, 0.0) / uShadowBlur;
+    sh = uShadowStr * exp(-k * k * 3.2);
+  }
+  vec3 shadowCol = vec3(0.075, 0.12, 0.28);
+
+  if (cov <= 0.001) {
+    outColor = vec4(shadowCol, clamp(sh, 0.0, 1.0));
+    return;
+  }
+
+  /* 边缘凸透镜：离边界越近，表面法线越倾斜，采样向中心拉扯得越远 */
+  vec2 n = gradSDF(p, halfSize, uRadius);
+  float bz = clamp(-d / uBevel, 0.0, 1.0);
+  float lens = pow(1.0 - bz, 2.15);
+  vec2 off = -n * lens * uBevel * uBend;
+
+  /* RGB 三通道按略微不同的折射率取样 → 边缘出现克制的色散 */
+  vec3 back;
+  back.r = sampleBack(pix + off * (1.0 - uDisp * 0.10)).r;
+  back.g = sampleBack(pix + off * (1.0 + uDisp * 0.02)).g;
+  back.b = sampleBack(pix + off * (1.0 + uDisp * 0.14)).b;
+
+  /* 材质着染：clear 很淡的冷白薄雾；tinted 冰蓝奶白，白底也清晰 */
+  vec3 tintCol = mix(vec3(0.965, 0.985, 1.0), vec3(0.905, 0.95, 1.0), uTinted);
+  float t01 = clamp(uTint / 0.6, 0.0, 1.0);
+  float amtClear = mix(0.020, 0.34, t01);
+  float amtTint = mix(0.50, 0.94, t01);
+  float amt = mix(amtClear, amtTint, uTinted);
+  vec3 col = mix(back, tintCol, amt);
+
+  /* 光照方向：左上打光 */
+  vec2 L = normalize(vec2(-0.52, -0.85));
+  float ndl = dot(n, L);
+  float top = clamp(ndl, 0.0, 1.0);
+  float bot = clamp(-ndl, 0.0, 1.0);
+
+  /* 边缘内侧的奶白内发光（只在大边缘明显，克制不糊） */
+  float glow = exp(-(-d) / max(uBevel * 0.55, 1.0));
+  col += vec3(0.85, 0.93, 1.0) * glow * (0.10 + 0.18 * top) * uHighlight * (1.0 - 0.35 * uTinted);
+
+  /* 左上内表面的柔和高光斑 */
+  vec2 q = p / max(halfSize, vec2(1.0));
+  float sheen = smoothstep(1.15, 0.0, length(q - vec2(-0.55, -0.8)));
+  col = mix(col, vec3(1.0), sheen * (0.085 + 0.05 * (1.0 - uTinted)) * uHighlight);
+
+  /* 细而亮的菲涅尔边缘高光：紧贴边界，左上更亮，右下留一点冷色反光 */
+  float rimW = max(1.15 * uScale, 0.9);
+  float rim = exp(-max(-d, 0.0) / rimW);
+  float rimI = rim * (0.34 + 0.66 * top) * uHighlight;
+  col = mix(col, vec3(1.0), clamp(rimI, 0.0, 0.98));
+  float rim2 = exp(-max(-d, 0.0) / (rimW * 1.9));
+  col += vec3(0.16, 0.34, 0.55) * rim2 * bot * 0.30 * uHighlight;
+  if (uTinted > 0.5) {
+    col = mix(col, vec3(1.0), rim * 0.28 * (0.3 + 0.7 * top));
+  }
+
+  /* 形状内完全替换底图（用折射结果）；边缘抗锯齿与外侧投影混合 */
+  float aOut = cov + sh * (1.0 - cov);
+  vec3 rgbOut = cov > 0.999 ? col : (col * cov + shadowCol * (sh * (1.0 - cov))) / max(aOut, 1e-4);
+  outColor = vec4(clamp(rgbOut, 0.0, 1.0), clamp(aOut, 0.0, 1.0));
+}`;
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(sh) || '';
+      gl.deleteShader(sh);
+      throw new Error('lg2 shader: ' + log);
+    }
+    return sh;
+  }
+  function makeProg(vs, fs, name) {
+    var p = gl.createProgram();
+    var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lg2 link ' + name + ': ' + (gl.getProgramInfoLog(p) || ''));
+    p._name = name; p._loc = {};
+    return p;
+  }
+  function U(p, name) {
+    var l = p._loc[name];
+    if (l === undefined) { l = gl.getUniformLocation(p, name); p._loc[name] = l; }
+    return l;
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+  }
+
+  var progScene, progBlur, progGlass, progCopy, vao;
+  try {
+    progScene = makeProg(VS_FULL, FS_SCENE, 'scene');
+    progBlur = makeProg(VS_FULL, FS_BLUR, 'blur');
+    progCopy = makeProg(VS_FULL, FS_COPY, 'copy');
+    progGlass = makeProg(VS_FULL, FS_GLASS, 'glass');
+  } catch (err) {
+    docEl.classList.add('lg2-fallback');
+    return;
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  /* ---------- 3. 离屏目标 ---------- */
+  var W = 1, H = 1, scale = 1, cssW = 1, cssH = 1;
+  var targets = null;
+  var textTex = null;
+  var textCanvas = document.createElement('canvas');
+
+  function makeTarget(w, h) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('lg2 FBO incomplete: 0x' + st.toString(16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex: tex, fbo: fbo };
+  }
+  function destroyTargets() {
+    if (!targets) return;
+    ['scene', 'a', 'b'].forEach(function (k) {
+      try { gl.deleteFramebuffer(targets[k].fbo); gl.deleteTexture(targets[k].tex); } catch (e) {}
+    });
+    targets = null;
+  }
+  function allocTargets() {
+    destroyTargets();
+    targets = { scene: makeTarget(W, H), a: makeTarget(W, H), b: makeTarget(W, H) };
+    if (!textTex) {
+      textTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  /* ---------- 4. 场景里的「被折射的大号排版」 ---------- */
+  function paintTextLayer() {
+    if (textCanvas.width !== W) textCanvas.width = W;
+    if (textCanvas.height !== H) textCanvas.height = H;
+    var ctx = textCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var FONT = '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';
+    var w = cssW, h = cssH;
+    var t = CFG.text || {};
+    var cx = w * (t.x !== undefined ? t.x : 0.5);
+    // 窄屏（手机竖屏）把字号与位置整体收紧，避免压到工具自己的面板
+    var narrow = w < 640;
+    function rectOf(sel) {
+      if (!sel) return null;
+      try {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        return (r.width > 2 && r.height > 2) ? r : null;
+      } catch (e) { return null; }
+    }
+    // 标题可以锚定到某张大卡片上（位置/字号按那张卡片算），这样不同屏幕都稳稳落在玻璃里
+    var A = rectOf(t.anchor);
+
+    /* 装饰大字 / 水印：按配置自由摆放，颜色自带透明度 */
+    var words = t.words || [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var wd = words[wi];
+      var ar = wd.anchor ? rectOf(wd.anchor) : null;
+      var baseW = ar ? ar.width : w;
+      var wsz = Math.max(10, baseW * (wd.size || 0.1) * (narrow && wd.narrowSize ? wd.narrowSize : 1));
+      var wx = ar ? ar.left + ar.width * wd.x : w * wd.x;
+      var wy = ar ? ar.top + ar.height * wd.y : h * (narrow && wd.narrowY !== undefined ? wd.narrowY : wd.y);
+      ctx.save();
+      ctx.translate(wx, wy);
+      if (wd.rotate) ctx.rotate(wd.rotate * Math.PI / 180);
+      ctx.font = (wd.weight || 900) + ' ' + wsz.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = wd.color || 'rgba(37,99,235,0.075)';
+      ctx.textAlign = wd.align || 'left';
+      ctx.textBaseline = wd.baseline || 'middle';
+      ctx.fillText(wd.text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(text, scaleKey, sizeDefault, minPx, maxPx, yKey, yDefault, color, alphaKey) {
+      if (!text) return;
+      var mx = t[scaleKey + 'Max'] !== undefined ? t[scaleKey + 'Max'] : maxPx;
+      var base = A ? A.width : w;
+      var fs = Math.max(minPx, Math.min(mx, base * (t[scaleKey] !== undefined ? t[scaleKey] : sizeDefault) * (narrow && t.narrowScale ? t.narrowScale : 1)));
+      var lx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+      var ly = A ? A.top + A.height * (t[yKey] !== undefined ? t[yKey] : yDefault) : h * (t[yKey] !== undefined ? t[yKey] : yDefault);
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = t[alphaKey] !== undefined ? t[alphaKey] : 1;
+      ctx.fillText(text, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 手机竖屏上面板几乎铺满全屏，大号标题会被卡片切碎，只保留底纹式装饰字
+    if (!narrow) {
+      drawLine(t.title, 'titleScale', 0.092, 22, 132, 'titleY', 0.325, t.titleColor || '#0B1736', 'titleAlpha');
+      if (t.sub) {
+        var subBase = A ? A.width : w;
+        var fsSub = Math.max(11, Math.min(22, subBase * (t.subScale || 0.0155)));
+        ctx.font = '800 ' + fsSub.toFixed(1) + 'px ' + FONT;
+        ctx.fillStyle = t.subColor || 'rgba(30,58,138,0.6)';
+        ctx.globalAlpha = t.subAlpha !== undefined ? t.subAlpha : 1;
+        var sx = A ? A.left + A.width * (t.x !== undefined ? t.x : 0.5) : cx;
+        var sy = A ? A.top + A.height * (t.subY !== undefined ? t.subY : 0.445) : h * (t.subY !== undefined ? t.subY : 0.445);
+        ctx.fillText(t.sub, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+      drawLine(t.tag, 'tagScale', 0.050, 20, 72, 'tagY', 0.715, t.tagColor || '#2563EB', 'tagAlpha');
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+
+  /* ---------- 5. 读取 DOM 控件位置 → 玻璃形状 ---------- */
+  var marked = [];      // [{el, kind, cfg, rect}]
+  function refreshMarked() {
+    var next = [];
+    var seen = new Set();
+    var shapesCfg = CFG.shapes || [];
+    for (var s = 0; s < shapesCfg.length; s++) {
+      var cfg = shapesCfg[s];
+      var list;
+      try { list = document.querySelectorAll(cfg.sel); } catch (e) { continue; }
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (seen.has(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+        var kind = cfg.kind || 'pill';
+        seen.add(el);
+        if (el.getAttribute('data-lg2-shape') !== kind) el.setAttribute('data-lg2-shape', kind);
+        next.push({ el: el, kind: kind, cfg: cfg, rect: r });
+      }
+    }
+    for (var k = 0; k < marked.length; k++) {
+      var me = marked[k].el;
+      if (!seen.has(me)) me.removeAttribute('data-lg2-shape');
+    }
+    marked = next;
+
+    // 只清底色、保留描边的外层容器
+    var clears = CFG.clear || [];
+    for (var c = 0; c < clears.length; c++) {
+      try {
+        var cl = document.querySelectorAll(clears[c]);
+        for (var j = 0; j < cl.length; j++) {
+          if (cl[j].getAttribute('data-lg2-clear') !== '1') cl[j].setAttribute('data-lg2-clear', '1');
+        }
+      } catch (e) {}
+    }
+    return next;
+  }
+
+  function collectShapes() {
+    var items = refreshMarked();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i].el, kind = items[i].kind, cfg = items[i].cfg;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cs = getComputedStyle(el);
+      var cssR = parseFloat(cs.borderTopLeftRadius) || 0;
+      var radiusCss = Math.min(cssR, r.width / 2, r.height / 2);
+      var isCard = kind === 'card';
+      var bevelCss, shOff, shBlur, shStr;
+      if (isCard) {
+        bevelCss = Math.min(cfg.bevel || 34, r.height * 0.22);
+        shOff = 11; shBlur = 24; shStr = 0.16;
+      } else {
+        bevelCss = Math.min(cfg.bevel || 18, r.height * 0.42);
+        shOff = 5; shBlur = 13; shStr = 0.17;
+      }
+      var material = cfg.material || (isCard ? 'tinted' : 'clear');
+      var tint = cfg.tint !== undefined ? cfg.tint : (isCard ? 0.12 : 0.22);
+      out.push({
+        x: r.left * scale, y: r.top * scale, w: r.width * scale, h: r.height * scale,
+        radius: radiusCss * scale,
+        bevel: bevelCss * scale,
+        bend: cfg.bend !== undefined ? cfg.bend : 0.72,
+        shadowOff: shOff * scale,
+        shadowBlur: shBlur * scale,
+        shadowStr: shStr,
+        tinted: material === 'tinted' ? 1 : 0,
+        tint: tint,
+        disp: cfg.disp !== undefined ? cfg.disp : 0.9
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 6. 渲染 ---------- */
+  var params = { blur: CFG.blur !== undefined ? CFG.blur : 2.4 };
+
+  function draw() {
+    if (!gl || !targets) return;
+    var aspect = W / H;
+    gl.bindVertexArray(vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, W, H);
+
+    // ① 场景 → scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+    gl.useProgram(progScene);
+    bindTex(0, textTex);
+    gl.uniform1i(U(progScene, 'uText'), 0);
+    gl.uniform2f(U(progScene, 'uRes'), W, H);
+    gl.uniform1f(U(progScene, 'uAspect'), aspect);
+    gl.uniform1f(U(progScene, 'uTime'), time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ② 磨砂（水平→垂直）
+    var backTex = targets.scene.tex;
+    var sigmaCss = Math.max(0, Number(params.blur) || 0);
+    if (sigmaCss > 0.03) {
+      var sigma = sigmaCss * scale;
+      gl.useProgram(progBlur);
+      gl.uniform1i(U(progBlur, 'uTex'), 0);
+      gl.uniform2f(U(progBlur, 'uTexel'), 1 / W, 1 / H);
+      gl.uniform1f(U(progBlur, 'uSigma'), sigma);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.a.fbo);
+      bindTex(0, targets.scene.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.b.fbo);
+      bindTex(0, targets.a.tex);
+      gl.uniform2f(U(progBlur, 'uDir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      backTex = targets.b.tex;
+    }
+
+    // ③ 锐利场景铺满屏幕
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progCopy);
+    bindTex(0, targets.scene.tex);
+    gl.uniform1i(U(progCopy, 'uTex'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // ④ 逐片液态玻璃
+    var shapes = collectShapes();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progGlass);
+    gl.uniform2f(U(progGlass, 'uRes'), W, H);
+    gl.uniform1f(U(progGlass, 'uScale'), scale);
+    gl.uniform1f(U(progGlass, 'uHighlight'), 1.0);
+    gl.uniform1i(U(progGlass, 'uBack'), 0);
+    bindTex(0, backTex);
+
+    for (var s = 0; s < shapes.length; s++) {
+      var q = shapes[s];
+      var pad = q.shadowBlur * 2.4 + q.shadowOff + 8 * scale;
+      var sx0 = Math.max(0, Math.floor(q.x - pad));
+      var sy0 = Math.max(0, Math.floor(H - q.y - q.h - pad));
+      var sx1 = Math.min(W, Math.ceil(q.x + q.w + pad));
+      var sy1 = Math.min(H, Math.ceil(H - q.y + pad));
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      gl.uniform4f(U(progGlass, 'uRect'), q.x, q.y, q.w, q.h);
+      gl.uniform1f(U(progGlass, 'uRadius'), q.radius);
+      gl.uniform1f(U(progGlass, 'uBevel'), q.bevel);
+      gl.uniform1f(U(progGlass, 'uBend'), q.bend);
+      gl.uniform1f(U(progGlass, 'uTint'), q.tint);
+      gl.uniform1f(U(progGlass, 'uTinted'), q.tinted);
+      gl.uniform1f(U(progGlass, 'uDisp'), q.disp);
+      gl.uniform1f(U(progGlass, 'uShadowOff'), q.shadowOff);
+      gl.uniform1f(U(progGlass, 'uShadowBlur'), q.shadowBlur);
+      gl.uniform1f(U(progGlass, 'uShadowStr'), q.shadowStr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    gl.flush();
+  }
+
+  /* ---------- 7. 开关同步 / 动画循环 ---------- */
+  var on = false, time = CFG.time0 !== undefined ? CFG.time0 : 2.0;
+  var raf = 0, lastTs = 0, lastDraw = 0;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var FPS = CFG.fps || 90;                    // 约 11fps：色斑很慢，足够顺滑又几乎不吃 CPU/GPU
+  var motion = !reduce && CFG.live !== false;
+
+  function resize() {
+    if (!gl) return;
+    cssW = Math.max(320, Math.round(window.innerWidth || cssW || 1280));
+    cssH = Math.max(320, Math.round(window.innerHeight || cssH || 800));
+    scale = Math.min(window.devicePixelRatio || 1, CFG.dpr || 1.35);
+    var maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    var nw = Math.round(cssW * scale), nh = Math.round(cssH * scale);
+    if (nw > maxT || nh > maxT) {
+      scale = Math.min(maxT / cssW, maxT / cssH);
+      nw = Math.round(cssW * scale); nh = Math.round(cssH * scale);
+    }
+    if (nw === W && nh === H && targets) return;
+    W = nw; H = nh;
+    canvas.width = W; canvas.height = H;
+    allocTargets();
+    paintTextLayer();
+  }
+
+  function loop(ts) {
+    raf = 0;
+    if (!on || !motion) return;
+    if (!lastTs) lastTs = ts;
+    if (ts - lastDraw >= FPS) {
+      time += Math.min(0.35, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts; lastDraw = ts;
+      try { draw(); } catch (e) {}
+    }
+    raf = window.requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (!on) return;
+    try { draw(); } catch (e) {}
+    if (motion && !raf && !document.hidden) {
+      lastTs = 0; lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    }
+  }
+  function stopLoop() {
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function syncOn() {
+    var active = false;
+    try { active = !!(CFG.onSel && document.querySelector(CFG.onSel)); } catch (e) {}
+    if (active === on) return;
+    on = active;
+    docEl.classList.toggle('lg2-on', on);
+    if (on) {
+      resize();
+      kick();
+    } else {
+      stopLoop();
+      for (var i = 0; i < marked.length; i++) marked[i].el.removeAttribute('data-lg2-shape');
+      marked = [];
+    }
+  }
+
+  /* 旧版装饰层的定点隐藏（按工具配置） */
+  if (CFG.hide && CFG.hide.length) {
+    var st = document.createElement('style');
+    st.id = 'lg2-hide';
+    st.textContent = CFG.hide.map(function (sel) { return 'html.lg2-on ' + sel + '{display:none!important;animation:none!important}'; }).join('\n');
+    document.head.appendChild(st);
+  }
+
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!on) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () { resize(); kick(); }, 80);
+  });
+  window.addEventListener('scroll', function () { if (on) kick(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopLoop(); }
+    else if (on) { lastTs = 0; lastDraw = 0; kick(); }
+  });
+
+  // 工具的「高级渲染」开关由它自己的逻辑切换类名/aria，这里用低频轮询对齐（250ms，开销可忽略）
+  setInterval(syncOn, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncOn);
+  else syncOn();
+  // 字体加载完重画一次文字纹理
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (on) { paintTextLayer(); kick(); } }).catch(function () {});
+  }
+
+  window.__lg2 = {
+    isOn: function () { return on; },
+    gl: gl,
+    params: params,
+    time: function () { return time; },
+    shapes: function () { return collectShapes(); },
+    kick: kick
+  };
+})();
+
 </script>
 </body>
 </html>
