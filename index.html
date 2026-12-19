@@ -1510,7 +1510,7 @@ body{
       <button class="card" data-tool="dictation">
         <span class="ico">✍️</span>
         <span class="txt"><span class="nm">听写</span>
-        <span class="ds">只听录音写答案：小学听英文写中文（单词写意思、句子写翻译）</span></span>
+        <span class="ds">只听录音写答案：小学听英文写中文（单词 / 短语 / 句子）；三上可选听字母 / 连续字母</span></span>
         <span class="go">开始听写 →</span>
       </button>
       <div class="home-sec" aria-hidden="true"><span class="hs-l"></span><span class="hs-t">对 战</span><span class="hs-l"></span></div>
@@ -37558,8 +37558,9 @@ fillSel();
 /* ============================================================
    ✍️ 听写 —— 老师投屏/一体机用的课堂听写播放器
    · 只放录音：作答前界面上不出现当前单词/句子，也不出现中文翻译
-   · 小学：听英文写中文（单词写意思、句子写翻译）；初中：听英文默写英文
-   · 单词 / 句子都支持；每题朗读总遍数 2~3 遍（按年级默认，可改）
+   · 目前只开放小学：听英文写中文（单词写意思、句子写翻译）；初中暂无词库，入口禁用
+   · 三上不安排单词听写：开始时二级确认「听字母 / 连续字母 / 就要听单词」
+   · 单词 / 句子 / 字母 / 连续字母都支持；每题朗读总遍数 1~5 遍（按年级默认，可改）
    · 单词之间默认等 10 秒；等待中老师可以暂停 / 上一个 / 再放一遍
    · 单文件、零外链；录音走同级 audio/；全站只用一个 <audio>，绝不置空 src
    ============================================================ */
@@ -37696,6 +37697,59 @@ button{font-family:inherit;color:inherit}
 }
 .big-soft:hover{border-color:#93b5dd;background:#f8fbff}
 .big-soft:active{transform:scale(.985)}
+.three-tip{
+  display:flex;align-items:flex-start;gap:8px;margin:9px 0 0;padding:9px 12px;border-radius:12px;
+  background:#fff6e4;border:1px solid var(--amber-line);color:#7a4f08;
+  font-size:.86rem;font-weight:600;line-height:1.55;
+}
+.three-tip b{font-weight:800}
+
+/* ============ 三上二级确认弹窗 ============ */
+.confirm-mask{
+  position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(15,32,54,.5);animation:cfFade .18s ease both;
+}
+@keyframes cfFade{from{opacity:0}to{opacity:1}}
+.confirm-card{
+  width:min(640px,100%);max-height:93vh;overflow-y:auto;padding:21px 22px 17px;border-radius:24px;
+  background:linear-gradient(170deg,#ffffff,#fbfdff);box-shadow:0 24px 60px rgba(15,35,70,.3);
+  text-align:center;animation:popIn .22s ease both;
+}
+.cf-ico{font-size:2.05rem;line-height:1.1}
+.confirm-card h3{margin:4px 0 6px;font-size:1.4rem;color:#1b3658}
+.cf-p{margin:0 auto 13px;color:#4f6787;font-weight:600;font-size:.93rem;line-height:1.6;max-width:500px}
+.cf-options{display:flex;flex-direction:column;gap:8px}
+.cf-opt{
+  display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:62px;
+  padding:9px 15px;border-radius:16px;border:2px solid var(--line);background:#fff;cursor:pointer;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+.cf-opt:hover{border-color:#93b5dd;background:#f8fbff}
+.cf-opt:active{transform:scale(.988)}
+.cf-opt .cfo-ico{font-size:1.5rem;flex:0 0 auto;line-height:1}
+.cf-opt b{display:block;font-size:1.05rem;color:#1f3c61;font-weight:800;line-height:1.3}
+.cf-opt span.cfo-d{display:block;font-size:.85rem;color:var(--muted);font-weight:600;margin-top:1px;line-height:1.45}
+.cf-opt.primary-opt{border-color:#b9d4f3;background:linear-gradient(160deg,#f6faff,#eaf3ff)}
+.cf-opt.warn-opt{border-color:#eed9b6;background:#fffaf0}
+.cf-seqsize{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  margin:2px 0 3px;font-size:.86rem;color:#4f6787;font-weight:700;
+}
+.cf-seqsize .seg button{min-height:44px;padding:0 13px}
+.cf-note{margin:11px 0 0;font-size:.8rem;color:#69809d;font-weight:600;line-height:1.5}
+.cf-cancel{
+  margin-top:9px;min-height:48px;padding:0 22px;border-radius:14px;border:1.5px solid #d5deea;
+  background:#fff;font-weight:700;color:#516a8a;cursor:pointer;font-size:.92rem;
+  transition:border-color .15s,background .15s;
+}
+.cf-cancel:hover{border-color:#a9bdd6;background:#f8fbff}
+@media (max-width:520px){
+  .confirm-card{padding:17px 14px 13px;border-radius:20px}
+  .cf-opt{min-height:58px;padding:8px 11px;gap:9px}
+  .cf-opt b{font-size:1rem}
+  .cf-opt span.cfo-d{font-size:.8rem}
+  .confirm-card h3{font-size:1.25rem}
+}
 
 /* ============ 听写进行中 ============ */
 .run{
@@ -37949,6 +38003,7 @@ button{font-family:inherit;color:inherit}
           <button type="button" class="mini" id="selAll">全选本册</button>
           <button type="button" class="mini" id="selNone">清空</button>
         </div>
+        <p class="three-tip" id="threeTip" hidden><span aria-hidden="true">🔤</span><span><b>三上不安排单词听写。</b>点「开始听写」后会先确认：听字母 / 连续字母 / 就要听单词。</span></p>
       </div>
 
       <div class="set-card wide">
@@ -38046,6 +38101,39 @@ button{font-family:inherit;color:inherit}
   </section>
 </main>
 
+<div class="confirm-mask" id="confirmMask" hidden>
+  <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <div class="cf-ico" aria-hidden="true">✍️</div>
+    <h3 id="cfTitle">三上不安排单词听写</h3>
+    <p class="cf-p">三年级上册还在学字母，不直接听写单词。请确认这次要听哪一种：</p>
+    <div class="cf-options">
+      <button type="button" class="cf-opt primary-opt" id="cfLetter">
+        <span class="cfo-ico" aria-hidden="true">🔤</span>
+        <span><b>听字母</b><span class="cfo-d">单个字母听写：A~Z 逐个听，写大写或小写都行</span></span>
+      </button>
+      <button type="button" class="cf-opt primary-opt" id="cfSeq">
+        <span class="cfo-ico" aria-hidden="true">🔡</span>
+        <span><b>听连续字母</b><span class="cfo-d" id="cfSeqSub">一组一组连续听，如 A B C</span></span>
+      </button>
+      <div class="cf-seqsize">
+        <span>连续字母每组</span>
+        <div class="seg" id="cfSeqSeg" role="group" aria-label="每组连续字母个数">
+          <button type="button" data-n="2">2 个</button>
+          <button type="button" data-n="3">3 个</button>
+          <button type="button" data-n="4">4 个</button>
+          <button type="button" data-n="5">5 个</button>
+        </div>
+      </div>
+      <button type="button" class="cf-opt warn-opt" id="cfWord">
+        <span class="cfo-ico" aria-hidden="true">📝</span>
+        <span><b>就要听单词</b><span class="cfo-d">我是老师，确定按三上词表听写单词 / 短语</span></span>
+      </button>
+    </div>
+    <p class="cf-note" id="cfNote"></p>
+    <button type="button" class="cf-cancel" id="cfCancel">先不开始，返回设置</button>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="au" preload="auto"></audio>
 
@@ -38059,7 +38147,7 @@ button{font-family:inherit;color:inherit}
   var WORDS = {"三上":{"Unit 1":[["name","名字"],["nice","美好的"],["ear","耳朵"],["hand","手"],["eye","眼睛"],["mouth","嘴巴"],["arm","手臂"],["can","能；可以"],["share","分享"],["smile","微笑"],["listen","听"],["help","帮助"],["say","说"],["friend","朋友"],["good","好的"]],"Unit 2":[["mum","妈妈"],["dad","爸爸"],["grandma","奶奶"],["grandpa","爷爷"],["grandfather","祖父"],["grandmother","祖母"],["mother","母亲"],["father","父亲"],["me","我"],["sister","姐妹"],["family","家庭"],["big","大的"],["cousin","表兄妹"],["brother","兄弟"],["baby","婴儿"],["uncle","叔叔"],["aunt","阿姨"],["small","小的"]],"Unit 3":[["like","喜欢"],["dog","狗"],["pet","宠物"],["cat","猫"],["fish","鱼"],["bird","鸟"],["rabbit","兔子"],["go","去"],["zoo","动物园"],["fox","狐狸"],["Miss","小姐"],["panda","熊猫"],["red panda","小熊猫"],["cute","可爱的"],["monkey","猴子"],["tiger","老虎"],["elephant","大象"],["lion","狮子"],["animal","动物"],["giraffe","长颈鹿"],["tall","高的"],["fast","快速的"]],"Unit 4":[["apple","苹果"],["banana","香蕉"],["farm","农场"],["air","空气"],["orange","橙子；橙色"],["grape","葡萄"],["school","学校"],["garden","花园"],["need","需要"],["water","水"],["flower","花"],["grass","草"],["plant","植物"],["new","新的"],["tree","树"],["sun","太阳"],["give","给予"],["them","他们"]],"Unit 5":[["colour","颜色"],["orange","橙色"],["green","绿色"],["red","红色"],["blue","蓝色"],["make","制作"],["purple","紫色"],["brown","棕色"],["bear","熊"],["yellow","黄色"],["duck","鸭子"],["sea","海洋"],["some","一些"],["pink","粉色"],["draw","画画"],["white","白色"],["black","黑色"]],"Unit 6":[["one","一"],["two","二"],["three","三"],["four","四"],["five","五"],["six","六"],["seven","七"],["eight","八"],["nine","九"],["ten","十"],["old","年老的"],["year","年"],["o'clock","点钟"],["cut","切"],["eat","吃"],["cake","蛋糕"]]},"三下":{"Unit 1":[["where","哪里"],["from","从..."],["about","关于"],["today","今天"],["teacher","老师"],["student","学生"],["after","在...之后"],["who","谁"],["girl","女孩"],["neighbour","邻居"],["boy","男孩"],["woman","女人"],["man","男人"],["Mr","先生"],["classmate","同学"],["he","他"],["also","也"],["English","英语"],["she","她"],["very","非常"],["UK","英国"],["China","中国"],["Canada","加拿大"],["USA","美国"]],"Unit 2":[["has","有"],["long","长的"],["body","身体"],["short","短的"],["leg","腿"],["right","正确的；右边"],["fat","胖的"],["thin","瘦的"],["slow","慢的"],["love","爱"],["tail","尾巴"],["her","她的"],["gift","礼物"],["picture","图画"],["card","卡片"],["sing","唱歌"],["dance","跳舞"],["talk","说话"],["face","脸"],["all","全部"],["or","或者"],["song","歌曲"],["much","许多"]],"Unit 3":[["eraser","橡皮"],["find","找到"],["ruler","尺子"],["pen","钢笔"],["pencil","铅笔"],["book","书"],["bag","书包"],["paper","纸"],["these","这些"],["see","看见"],["smell","闻"],["taste","品尝"],["hear","听见"],["touch","触摸"],["nose","鼻子"],["tongue","舌头"],["class","班级"],["in","在...里"],["computer","电脑"],["learn","学习"]],"Unit 4":[["breakfast","早餐"],["time","时间"],["bread","面包"],["egg","鸡蛋"],["milk","牛奶"],["noodle","面条"],["juice","果汁"],["rice","米饭"],["meat","肉"],["vegetable","蔬菜"],["healthy","健康的"],["plate","盘子"],["soup","汤"],["fruit","水果"],["colourful","色彩缤纷"],["candy","糖果"],["yummy","美味的"]],"Unit 5":[["boat","小船"],["cool","酷的"],["keep","保持"],["at","在"],["home","家"],["ball","球"],["doll","玩偶"],["car","汽车"],["on","在...上"],["shelf","架子"],["in","在...里"],["box","盒子"],["cap","帽子"],["map","地图"],["under","在下面"],["still","仍然"],["put","放置"]],"Unit 6":[["fifteen","十五"],["twelve","十二"],["fourteen","十四"],["thirteen","十三"],["eleven","十一"],["twenty","二十"],["seventeen","十七"],["sixteen","十六"],["eighteen","十八"],["nineteen","十九"],["piggy bank","储蓄罐"],["pay","支付"],["back","背部；返回"]]},"四上":{"Unit 1":[["PE","体育"],["job","工作"],["doctor","医生"],["farmer","农民"],["nurse","护士"],["office worker","办公室职员"],["factory worker","工厂工人"],["busy","忙碌的"],["tired","疲倦的"],["chore","家务"],["cook","厨师；烹饪"],["clean","清洁"],["room","房间"],["look after","照顾"],["sweep","打扫"],["floor","地板"],["together","一起"],["people","人们"],["child","孩子"]],"Unit 2":[["his","他的"],["strong","强壮的"],["hair","头发"],["also","也"],["kind","和蔼的"],["quiet","安静的"],["best","最好的"],["read","阅读"],["Chinese","语文；中国人"],["play","玩"],["game","游戏"],["football","足球"],["basketball","篮球"],["always","总是"]],"Unit 3":[["afternoon","下午"],["there","那里"],["playground","操场"],["park","公园"],["over","结束"],["hospital","医院"],["shop","商店"],["toilet","厕所"],["bus stop","公交站"],["library","图书馆"],["sport","运动"],["walk","步行"],["favourite","最喜欢的"],["place","地方"],["photo","照片"],["story","故事"],["buy","买"],["community","社区"]],"Unit 4":[["firefighter","消防员"],["why","为什么"],["driver","司机"],["cleaner","清洁工"],["cook","厨师"],["delivery worker","快递员"],["police officer","警察"],["a lot of","许多"],["now","现在"],["make the bed","整理床铺"],["old","老的"],["tell","告诉"],["everyone","每个人"],["Ms","女士"]],"Unit 5":[["speak","说"],["weather","天气"],["sunny","晴朗的"],["hot","热的"],["bad","坏的"],["cold","冷的"],["windy","有风的"],["cloudy","多云的"],["rainy","下雨的"],["snowy","下雪的"],["cool","凉爽的"],["warm","温暖的"],["tomorrow","明天"],["closed","关闭的"],["film","电影"],["idea","想法"],["fly","飞"],["kite","风筝"],["snowman","雪人"],["fun","乐趣"],["their","他们的"],["swim","游泳"],["Sydney","悉尼"]],"Unit 6":[["whose","谁的"],["sweater","毛衣"],["sock","袜子"],["mine","我的"],["wear","穿"],["shirt","衬衫"],["coat","外套"],["dress","连衣裙"],["which","哪一个"],["season","季节"],["winter","冬天"],["snow","雪"],["get together","团聚"],["spring","春天"],["summer","夏天"],["autumn","秋天"],["T-shirt","T恤"],["fall","秋天"],["leaf","叶子"],["leaves","叶子（复数）"],["glove","手套"],["then","然后"]]},"四下":{"Unit 1":[["sorry","抱歉"],["hurry","赶快"],["late","迟到"],["class","班级"],["ready","准备好"],["rule","规则"],["classroom","教室"],["turn off","关闭"],["light","灯"],["blackboard","黑板"],["desk","书桌"],["chair","椅子"],["tidy","整洁的"],["music","音乐"],["door","门"],["window","窗户"],["fan","风扇"],["when","什么时候"],["understand","理解"],["wall","墙"],["newspaper","报纸"],["hand out","分发"],["workbook","练习册"]],"Unit 2":[["watch","手表"],["TV","电视"],["homework","作业"],["first","第一"],["wet","湿的"],["run","跑"],["living room","客厅"],["safe","安全的"],["word","单词"],["wash","洗"],["helpful","有帮助的"],["loud","大声的"],["sleep","睡觉"],["bedroom","卧室"],["kitchen","厨房"],["study","书房"],["bathroom","浴室"],["think","思考"],["work","工作"],["hard","努力地"],["follow","跟随"],["feel","感觉"]],"Unit 3":[["over","结束"],["kid","小孩"],["dinner","晚餐"],["art","美术"],["lunch","午餐"],["maths","数学"],["get up","起床"],["go to school","上学"],["go home","回家"],["go to bed","上床睡觉"],["want","想要"],["clock","时钟"],["just","只是"],["minute","分钟"]],"Unit 4":[["trousers","裤子"],["pair","一对"],["clothes","衣服"],["those","那些"],["shorts","短裤"],["jacket","夹克"],["skirt","裙子"],["dear","亲爱的"],["expensive","昂贵的"],["take","拿"],["cheap","便宜的"],["shoe","鞋子"],["beautiful","美丽的"],["hat","帽子"],["sunglasses","太阳镜"],["free","免费的"],["large","大的"],["size","尺寸"],["list","清单"],["try on","试穿"],["any","任何"]],"Unit 5":[["cow","奶牛"],["horse","马"],["sheep","绵羊"],["pig","猪"],["chicken","鸡"],["tomato","西红柿"],["bee","蜜蜂"],["mouse","老鼠"],["carrot","胡萝卜"],["potato","土豆"],["green bean","豆角"],["can","罐子"],["a box of","一盒"]],"Unit 6":[["feed","喂"],["pass","传递"],["pick","摘"],["milk","挤奶"],["knife","刀"],["fork","叉"],["chopstick","筷子"],["waste","浪费"],["food","食物"],["delicious","美味的"],["clear the table","收拾餐桌"],["set the table","摆餐具"],["bowl","碗"],["spoon","勺子"],["supermarket","超市"],["herself","她自己"],["week","星期"],["salad","沙拉"]]},"五上":{"Unit 1":[["team","团队"],["player","运动员"],["him","他（宾格）"],["lovely","可爱的"],["clever","聪明的"],["young","年轻的"],["hard-working","勤奋的"],["science","科学"],["robot","机器人"],["jump","跳"],["rope","绳子"],["piano","钢琴"],["chess","国际象棋"],["front","前面"],["easy","容易的"],["star","星星"],["wonderful","精彩的"],["Australia","澳大利亚"]],"Unit 2":[["sad","悲伤的"],["matter","事情"],["project","项目"],["centre","中心"],["agree","同意"],["finish","完成"],["worried","担心的"],["both","两者都"],["excited","兴奋的"],["wrong","错误的"],["angry","生气的"],["afraid","害怕的"],["parent","父/母"],["ask","问"],["laugh","笑"],["move","移动"],["yours","你的（名词性物主代词）"]],"Unit 3":[["Wednesday","星期三"],["subject","科目"],["Tuesday","星期二"],["Friday","星期五"],["because","因为"],["Monday","星期一"],["Thursday","星期四"],["start","开始"],["usually","通常"],["weekend","周末"],["sometimes","有时"],["Saturday","星期六"],["Sunday","星期日"],["lesson","课"],["evening","晚上"],["answer","回答"],["ping-pong","乒乓球"],["night","夜晚"],["visit","参观"],["grandparent","祖父母"]],"Unit 4":[["stay","停留"],["should","应该"],["flu","流感"],["else","其他"],["exercise","锻炼"],["enough","足够的"],["if","如果"],["habit","习惯"],["house","房屋"],["show","展示"],["phone","电话"],["then","然后"],["rest","休息"],["take care of","照顾"],["check","检查"],["less","更少的"],["brush","刷"],["tooth","牙齿（单数）"],["teeth","牙齿（复数）"],["twice","两次"],["hour","小时"],["free","免费的/自由的"]],"Unit 5":[["hungry","饥饿的"],["beef","牛肉"],["ice cream","冰淇淋"],["little","小的"],["dumpling","饺子"],["tea","茶"],["hamburger","汉堡包"],["Mrs","太太"],["coconut","椰子"],["interesting","有趣的"],["seed","种子"],["pull","拉"],["stem","茎"],["root","根"],["lotus","莲花"],["lake","湖"],["world","世界"],["round","圆的"],["different","不同的"],["way","方式"]],"Unit 6":[["river","河流"],["nature","自然"],["waterfall","瀑布"],["forest","森林"],["famous","著名的"],["mountain","山"],["wind","风"],["trip","旅行"],["dangerous","危险的"],["heavy","重的"],["hotel","旅馆"],["close","关闭"],["umbrella","雨伞"],["raincoat","雨衣"],["worry","担心"],["fine","好的"],["fog","雾"],["flood","洪水"],["fire","火"],["know","知道"],["before","在...之前"],["go hiking","去远足"],["bring","带来"]]},"五下":{"Unit 1":[["eat breakfast","吃早餐"],["play sports","做运动"],["have class","上课"],["exercise","锻炼"],["do morning exercises","做早操"],["eat dinner","吃晚餐"],["clean my room","打扫房间"],["go for a walk","散步"],["go shopping","购物"],["take","学习；上课"],["dancing","跳舞"],["take a dancing class","上舞蹈课"],["when","什么时候"],["usually","通常"],["a.m.","上午"],["p.m.","下午"],["why","为什么"],["work","工作"],["always","总是"],["go swimming","去游泳"]],"Unit 2":[["spring","春天"],["summer","夏天"],["autumn","秋天"],["winter","冬天"],["season","季节"],["picnic","野餐"],["go on a picnic","去野餐"],["pick","摘"],["pick apples","摘苹果"],["snowman","雪人"],["make a snowman","堆雪人"],["go swimming","去游泳"],["which","哪一个"],["best","最"],["snow","雪"],["good job","做得好"],["because","因为"],["vacation","假期"]],"Unit 3":[["January","一月"],["February","二月"],["March","三月"],["April","四月"],["May","五月"],["June","六月"],["July","七月"],["August","八月"],["September","九月"],["October","十月"],["November","十一月"],["December","十二月"],["few","很少"],["a few","一些"],["sports","运动"],["sports meet","运动会"],["trip","旅行"],["plant","种植"],["contest","比赛"],["Labour Day","劳动节"],["the Great Wall","长城"],["national","国家的"],["National Day","国庆节"],["Thanksgiving Day","感恩节"],["Christmas","圣诞节"]],"Unit 4":[["first","第一"],["second","第二"],["third","第三"],["fourth","第四"],["fifth","第五"],["twelfth","第十二"],["twentieth","第二十"],["twenty-first","第二十一"],["twenty-third","第二十三"],["thirtieth","第三十"]],"Unit 5":[["mine","我的"],["yours","你的"],["his","他的"],["hers","她的"],["theirs","他们的"],["ours","我们的"],["climbing","攀爬"],["eating","吃"],["playing","玩"],["jumping","跳"],["drinking","喝"],["sleeping","睡觉"]],"Unit 6":[["doing morning exercises","做早操"],["having lunch","吃午餐"],["reading a book","读书"],["listening to music","听音乐"],["keep","保持"],["keep to the right","靠右"],["keep your desk clean","保持课桌整洁"],["talk quietly","小声说话"],["turn","轮流"],["take turns","轮流"],["bamboo","竹子"],["say","说"],["teach","教"]]},"六上":{"Unit 1":[["was","是（过去式）"],["climb","攀登（原词）"],["kilometre","公里"],["gingerbread house","姜饼屋"],["send","发送"],["went","去（过去式）"],["thousand","千"],["clay","粘土"],["saw","看见（过去式）"],["village","村庄"],["ate","吃（过去式）"],["dry","干的"],["took","拿（过去式）"],["view","景色"],["inspiring","鼓舞人心的"],["bamboo","竹子"],["pumpkin","南瓜"],["restaurant","餐厅"],["airport","机场"],["New Zealand","新西兰"],["Hong Kong-Zhuhai-Macao Bridge","港珠澳大桥"],["Paris","巴黎"],["Eiffel Tower","埃菲尔铁塔"],["Terracotta Warriors","兵马俑"],["Jinggangshan Revolution Museum","井冈山革命博物馆"],["the Red Army","红军"]],"Unit 2":[["paste","粘贴"],["dress","连衣裙"],["gala","盛会"],["count down","倒计时"],["marathon","马拉松"],["as","作为"],["race","比赛"],["ran","跑（过去式）"],["cheer","欢呼"],["book fair","书展"],["writer","作家"],["read","读（过去式）"],["made","制作（过去式）"],["sang","唱歌（过去式）"],["wore","穿（过去式）"],["yesterday","昨天"],["notice","通知"],["woke","醒来（过去式）"],["later","后来"],["judge","评判"],["begin","开始"],["won","赢（过去式）"],["winner","获胜者"],["ever","曾经"],["exciting","令人兴奋的"]],"Unit 3":[["cold","感冒"],["ill","生病的"],["head","头"],["runny nose","流鼻涕"],["soon","不久"],["fever","发烧"],["cough","咳嗽"],["discuss","讨论"],["diet","饮食"],["stay up","熬夜"],["cry","哭"],["another","另一个"],["call","打电话"],["email","电子邮件"],["unhappy","不高兴的"],["glass","玻璃"],["may","可以"],["add","添加"],["video","视频"],["better","更好的"]],"Unit 4":[["money","钱"],["money pocket","钱袋"],["schoolbag","书包"],["goods","商品"],["drink","饮料"],["service","服务"],["haircut","理发"],["microscope","显微镜"],["lucky","幸运的"],["half","一半"],["save up","储蓄"],["sale","促销"],["ticket","票"],["manage","管理"],["sell","卖"],["jar","罐子"],["for example","例如"]],"Unit 5":[["planet","行星"],["earth","地球"],["sky","天空"],["daytime","白天"],["cloud","云"],["moon","月亮"],["star","星星"],["space","太空"],["outer space","外层空间"],["space station","空间站"],["scene","场景"],["marble","大理石"],["satellite","卫星"],["soil","土壤"],["alien","外星人"],["sunrise","日出"],["rover","漫游者"],["into","进入"],["telescope","望远镜"],["astronaut","宇航员"],["spaceship","宇宙飞船"],["month","月"],["taikonaut","中国宇航员"],["cloth","布料"],["toothpaste","牙膏"],["question","问题"],["sunset","日落"],["time","时间"],["Mars","火星"]],"Unit 6":[["power","电力"],["electricity","电"],["solar","太阳的"],["type","类型"],["energy","能量"],["light","光"],["head","头"],["cool","凉爽的"],["run","使...运转"],["resource","资源"],["run out","耗尽"],["change","变化"],["quick","快速的"],["shower","淋浴"],["unplug","拔掉插头"],["difference","差异"],["reduce","减少"],["air conditioner","空调"],["drive","驾驶"],["reuse","再利用"],["own","自己的"],["market","市场"],["bottle","瓶子"],["top","顶部"],["useful","有用的"],["dirty","肮脏的"],["side","侧面"]]},"六下":{"Unit 1":[["younger","更年轻的"],["older","更年长的"],["taller","更高的"],["shorter","更矮的"],["longer","更长的"],["thinner","更瘦的"],["heavier","更重的"],["bigger","更大的"],["smaller","更小的"],["stronger","更强壮的"],["dinosaur","恐龙"],["hall","大厅"],["metre","米"],["than","比"],["both","两者都"],["kilogram","千克"],["countryside","乡村"],["lower","更低的"],["shadow","影子"],["become","变成"]],"Unit 2":[["cleaned","打扫了"],["stayed","待了"],["washed","洗了"],["watched","看了"],["had","有；吃"],["had a cold","感冒了"],["slept","睡了"],["read","读了"],["saw","看见了"],["last","上一个"],["yesterday","昨天"],["before","在...之前"],["drank","喝了"],["show","演出"],["magazine","杂志"],["better","更好的"],["faster","更快的"],["hotel","旅馆"],["fixed","修理了"],["broken","破碎的"],["lamp","台灯"],["loud","大声的"],["enjoy","享受"],["stay","停留"]],"Unit 3":[["went","去了"],["camp","露营"],["went camping","去露营"],["fish","鱼；钓鱼"],["went fishing","去钓鱼"],["rode","骑了"],["hurt","受伤"],["ate","吃了"],["took","拿了"],["took pictures","拍照"],["bought","买了"],["gift","礼物"],["fell","摔倒"],["off","离开"],["mule","骡子"],["Turpan","吐鲁番"],["could","可以"],["till","直到"],["beach","海滩"],["laughed","笑了"]],"Unit 4":[["dining hall","餐厅"],["grass","草"],["gym","体育馆"],["ago","以前"],["cycling","骑自行车"],["go cycling","去骑自行车"],["ice-skate","滑冰"],["badminton","羽毛球"],["star","星星"],["easy","容易的"],["look up","查阅"],["Internet","互联网"],["different","不同的"],["active","活跃的"],["race","赛跑"],["nothing","什么都没有"],["thought","想"],["felt","感觉"],["cheetah","猎豹"],["trip","绊倒"],["woke","醒来"],["dream","梦"]]}};
   var SENTS = {"三上":{"Unit 1":[["Hello, I'm Mike Black.","你好，我是迈克·布莱克。"],["Hi! My name is Wu Binbin.","嗨！我的名字是吴彬彬。"],["Nice to meet you.","很高兴认识你。"],["Nice to meet you too.","也很高兴认识你。"],["It's OK, Chen Jie.","没关系，陈杰。"],["Hey, Sarah! We can share.","嘿，莎拉！我们可以分享。"],["Thank you, Chen Jie.","谢谢你，陈杰。"],["I am nice to my friends.","我对朋友很好。"]],"Unit 2":[["This is my grandma.","这是我的奶奶。"],["Look! This is my family.","看！这是我的家人。"],["Is that your brother?","那是你的哥哥吗？"],["Yes, it is. It's my brother.","是的。他是我的哥哥。"],["No, it isn't. It's my uncle.","不，不是。他是我的叔叔。"],["They love each other.","他们彼此相爱。"],["I have a big family.","我有一个大家庭。"]],"Unit 3":[["Good morning, Mike!","早上好，迈克！"],["Good morning! Come in.","早上好！请进。"],["Do you have a pet?","你有宠物吗？"],["No, I don't. I have a dog.","不，我没有。我有一只狗。"],["Yes, I do. I have a cat.","是的，我有。我有一只猫。"],["Let's go to the zoo!","我们去动物园吧！"],["It's a fox.","这是一只狐狸。"],["Miss White, what's that?","怀特小姐，那是什么？"],["It's a red panda.","这是一只小熊猫。"],["I like rabbits.","我喜欢兔子。"]],"Unit 4":[["Mike, do you like apples?","迈克，你喜欢苹果吗？"],["Yes, I do. And you?","是的，我喜欢。你呢？"],["No, I don't. I don't like apples.","不，我不喜欢。我不喜欢苹果。"],["Do you like the farm?","你喜欢农场吗？"],["I like the fresh air.","我喜欢新鲜的空气。"],["We can plant new trees.","我们可以种新树。"],["Plants can give us many things.","植物能给我们很多东西。"],["water the flowers","浇花"],["plant new tree","种新树"],["water the grass","给草浇水"]],"Unit 5":[["What colour is it?","它是什么颜色？"],["Red and blue make purple.","红色和蓝色混合成紫色。"],["What colours do you like?","你喜欢什么颜色？"],["I like red and pink.","我喜欢红色和粉色。"],["Let's draw some purple and brown birds.","让我们画一些紫色和棕色的鸟。"]],"Unit 6":[["How old are you?","你几岁了？"],["I'm five years old.","我五岁了。"],["How many apples?","多少个苹果？"],["Great! Let's go to the shop!","太棒了！我们去商店吧！"],["That's ten yuan, please.","请付十元。"],["Here you are.","给你。"],["It's seven o'clock. Hurry!","七点钟了。快点！"],["Oh, one more cut for the dog.","哦，再给狗切一块。"]]},"三下":{"Unit 1":[["What's your name?","你叫什么名字？"],["My name's Amy Green.","我的名字是艾米·格林。"],["Where are you from?","你来自哪里？"],["I'm from China.","我来自中国。"],["I'm from UK.","我来自英国。"],["I'm from USA.","我来自美国。"],["Who's that girl?","那个女孩是谁？"],["Let me help.","让我来帮忙。"],["That's our new neighbour Amy.","那是我们的新邻居艾米。"]],"Unit 2":[["This dog has a long tail.","这只狗有一条长尾巴。"],["make her gifts","为她做礼物"],["I love you.","我爱你。"],["draw a picture","画一幅画"],["make a card","做一张卡片"],["sing and dance","唱歌跳舞"],["sing a song","唱一首歌"]],"Unit 3":[["Can I use your eraser?","我可以用你的橡皮吗？"],["I can't find my ruler.","我找不到我的尺子。"],["write on paper","在纸上写"],["see and hear","看和听"],["smell with my nose","用我的鼻子闻"],["taste with my tongue","用我的舌头尝"],["see with my eyes","用我的眼睛看"],["hear with my ears","用我的耳朵听"],["touch with my hands","用我的手触摸"],["learn on computer","在电脑上学习"],["learn on book","在书本上学习"]],"Unit 4":[["I'd like some bread.","我想要一些面包。"],["I'd like some eggs.","我想要一些鸡蛋。"],["I'd like some milk.","我想要一些牛奶。"],["I'd like some juice.","我想要一些果汁。"],["I'd like some noodles.","我想要一些面条。"],["I'd like some rice.","我想要一些米饭。"],["I'd like some meat.","我想要一些肉。"],["I'd like some vegetables.","我想要一些蔬菜。"],["I'd like some soup.","我想要一些汤。"],["I'd like some fruit.","我想要一些水果。"],["Would you like some bread?","你想要一些面包吗？"],["Would you like some milk?","你想要一些牛奶吗？"],["Would you like some noodles?","你想要一些面条吗？"],["Would you like some eggs?","你想要一些鸡蛋吗？"]],"Unit 5":[["Do you have old things?","你有旧东西吗？"],["Yes, I do. I have some old books.","是的，我有。我有些旧书。"],["This boat is cool.","这艘船很酷。"],["You can keep it.","你可以保留它。"],["Mum, where is my animal book?","妈妈，我的动物书在哪里？"],["Is it on the shelf?","它在架子上吗？"],["No, it isn't. It's in the box.","不，不在。它在盒子里。"]],"Unit 6":[["How many books do we have?","我们有多少本书？"],["We have fifteen books.","我们有十五本书。"],["How many boxes do we need?","我们需要多少个盒子？"],["How much is this bag?","这个包多少钱？"],["It's twenty yuan.","二十元。"],["Six yuan, or three for seventeen yuan.","六元，或者三个十七元。"],["How about three for sixteen yuan?","三个十六元怎么样？"]]},"四上":{"Unit 1":[["What's your mother's job?","你妈妈的工作是什么？"],["She's a doctor.","她是一名医生。"],["We can do some chores.","我们可以做一些家务。"]],"Unit 2":[["What's your friend's name?","你朋友叫什么名字？"],["His name is Zhang Peng.","他叫张鹏。"],["He's tall and strong.","他又高又壮。"],["He's also kind. He often helps me.","他也很和蔼。他经常帮助我。"],["Who's your best friend?","你最好的朋友是谁？"],["Chen Jie. She's funny. She often makes me smile.","陈杰。她很有趣，经常让我笑。"]],"Unit 3":[["There is a playground. We often play there.","有一个操场。我们经常在那里玩。"],["There is a taijiquan club.","有一个太极拳俱乐部。"],["There are many people.","有很多人。"],["There is a gym too.","也有一个体育馆。"],["Great! Let's do some sports.","太棒了！让我们做运动吧。"],["My favourite place is the museum.","我最喜欢的地方是博物馆。"]],"Unit 4":[["Our neighbour is a firefighter. He often helps people.","我们的邻居是一名消防员。他经常帮助人们。"],["That's an important job too!","那也是一份重要的工作！"],["Chen Jie is making the bed.","陈杰正在整理床铺。"]],"Unit 5":[["Hello! Mark speaking.","你好！我是马克。"],["Well, it's sunny today.","嗯，今天天气晴朗。"],["It's only two degrees in Beijing.","北京只有两度。"],["It's raining now.","现在在下雨。"],["We can't play basketball in the park.","我们不能在公园里打篮球了。"],["It's OK. We can go to the library.","没关系。我们可以去图书馆。"],["It's hot and sunny here.","这里又热又晴朗。"],["Their children swim in the pool.","他们的孩子在游泳池里游泳。"]],"Unit 6":[["Whose sweater is this, Mum?","妈妈，这是谁的毛衣？"],["It's your dad's.","是你爸爸的。"],["Can I wear this new shirt today?","我今天可以穿这件新衬衫吗？"],["Which season do you like?","你喜欢哪个季节？"],["Winter. It snows a lot.","冬天。经常下雪。"],["I like winter too. There are many festivals.","我也喜欢冬天。有很多节日。"],["It's full of life.","它充满生机。"],["And enjoy mooncakes.","还有享受月饼。"],["Then spring comes again.","然后春天又来了。"]]},"四下":{"Unit 1":[["Hurry up! Don't be late for class!","快点！上课不要迟到！"],["I'm ready. Let's go!","我准备好了。我们走吧！"],["Who's on duty today?","今天谁值日？"],["I can put back the desks and chairs.","我能把桌椅放回原处。"]],"Unit 2":[["Mum, can I watch TV?","妈妈，我可以看电视吗？"],["No. You have to do your homework first.","不行。你得先做完作业。"],["Shh. Don't be so loud!","嘘。别这么大声！"],["Be careful, Jack. Don't touch hot things.","小心，杰克。别碰烫的东西。"]],"Unit 3":[["What time is it?","现在几点了？"],["It's 5 o'clock.","五点了。"],["Time to go home, kids.","孩子们，该回家了。"],["It's time for dinner.","该吃晚饭了。"],["It's time to get up.","该起床了。"],["Have a nice day!","祝你今天愉快！"]],"Unit 4":[["Can I buy a new pair?","我可以买一双新的吗？"],["Sure. Let's go to the clothes shop.","当然。我们去服装店吧。"],["You already have too many shorts. Let's buy trousers.","你的短裤已经太多了。我们买长裤吧。"],["Can I help you?","需要我帮忙吗？"],["Yes. I like this pink dress.","好的。我喜欢这条粉色连衣裙。"],["Let's take it.","我们就买它吧。"]],"Unit 5":[["What animals do you have on the farm?","你农场里有哪些动物？"],["I have a lot of animals.","我有很多动物。"],["What are these?","这些是什么？"]],"Unit 6":[["Let's feed the chickens.","我们去喂鸡吧。"],["Can you please pass me the vegetables?","请你把蔬菜递给我好吗？"],["Mike, Amy, would you like a knife and fork?","迈克、埃米，你们想要刀叉吗？"],["No, thank you, Mr Wang. I can use chopsticks.","不用了，谢谢您，王先生。我会用筷子。"],["Don't waste food, please.","请不要浪费食物。"]]},"五上":{"Unit 1":[["What's he like?","他是什么样的？"],["He's tall and strong.","他又高又强壮。"],["Is he good at football?","他足球踢得好吗？"],["Yes, I think he is.","是的，我觉得是。"],["What can you do for the festival?","你能为节日做点什么？"],["I can make a robot.","我会做机器人。"],["Can you make robots, Sarah?","莎拉，你会做机器人吗？"],["No, I can't.","不，我不会。"]],"Unit 2":[["Hi, Mike. You look sad. What's the matter?","嗨，迈克。你看起来很伤心。怎么了？"],["It's about our school project.","是关于我们的学校作业。"],["And we have to finish our project by Monday.","而且我们必须在周一前完成这个项目。"],["So you don't agree with each other?","所以你们意见不一致吗？"],["Why not do both?","为什么不两个都做呢？"],["It's important to listen to each other.","互相倾听很重要。"],["Yes, Miss White. I need to talk to Mike.","好的，怀特老师。我需要和迈克谈谈。"]],"Unit 3":[["What's your favourite day at school, John?","约翰，你在学校最喜欢哪一天？"],["What do you have on Wednesdays?","你星期三有什么课？"],["I have Chinese, maths, music and PE.","我有语文、数学、音乐和体育课。"],["What do you usually do at the weekend, children?","孩子们，你们周末通常做什么？"],["Does your mother work on both Saturdays and Sundays?","你妈妈周六和周日都上班吗？"],["Yes, she does.","是的，她上。"]],"Unit 4":[["How can we all stay healthy?","我们怎样才能都保持健康？"],["We should eat healthy food.","我们应该吃健康的食物。"],["Can I play on Mum's phone?","我可以玩妈妈的手机吗？"],["No. You shouldn't play on a phone so often.","不行。你不应该这么频繁地玩手机。"]],"Unit 5":[["What would you like to eat?","你想吃什么？"],["I'd like beef and rice.","我想吃牛肉和米饭。"],["Would you like some chicken soup too?","你还要一些鸡汤吗？"],["Where does your coconut come from?","你的椰子来自哪里？"]],"Unit 6":[["There are also many rivers in the nature park.","自然公园里也有很多河流。"],["Is there a waterfall in the forest?","森林里有瀑布吗？"],["Yes, there is.","是的，有。"],["Are there any famous mountains in the nature park?","自然公园里有著名的山吗？"],["Yes, there are.","是的，有。"],["There will be heavy rain in the afternoon too.","下午也会有大雨。"]]},"五下":{"Unit 1":[["When do you finish class in the morning?","你们上午的课什么时候结束？"],["We finish class at 1 o'clock.","我们一点钟下课。"],["What do you do on the weekend?","你周末做什么？"],["I often watch TV and play ping-pong with my father.","我经常看电视，和爸爸打乒乓球。"]],"Unit 2":[["Which season do you like best, Miss White?","怀特小姐，你最喜欢哪个季节？"],["Because I like summer vacation!","因为我喜欢暑假！"]],"Unit 3":[["When is the party?","聚会是什么时候？"],["It's in April.","在四月。"],["When is the trip this year?","今年的旅行是什么时候？"],["It's in October. We'll go to the Great Wall.","在十月。我们将去长城。"]],"Unit 4":[["When is the art show?","艺术展是什么时候？"],["It's on May 5th.","在五月五日。"],["When is your birthday?","你的生日是什么时候？"],["My birthday is on April 4th.","我的生日在四月四日。"]],"Unit 5":[["The yellow picture is mine.","那幅黄色的画是我的。"],["Are these all ours?","这些都是我们的吗？"],["Whose is it?","它是谁的？"],["It's Zhang Peng's.","它是张鹏的。"],["Is he drinking water?","他在喝水吗？"],["No, he isn't. He's eating.","不，他没有。他在吃东西。"]],"Unit 6":[["What are they doing?","他们在做什么？"],["They're eating lunch!","他们在吃午餐！"],["What's the little monkey doing?","那只小猴子在做什么？"],["It's playing with its mother!","它在和妈妈玩耍！"],["Shh. Talk quietly.","嘘。小声说话。"],["Keep your desk clean.","保持你的课桌整洁。"]]},"六上":{"Unit 1":[["What did you do last weekend?","你上周末做了什么？"],["Where did you go last weekend?","你上周末去了哪里？"],["How was your weekend?","你的周末怎么样？"],["It was great.","很棒。"],["It was not too bad.","还不错。"],["I went to the park last weekend.","我上周末去了公园。"],["I watched TV last weekend.","我上周末看了电视。"],["I cleaned my room last weekend.","我上周末打扫了房间。"],["I visited my grandparents last weekend.","我上周末看望了祖父母。"]],"Unit 2":[["There was a race yesterday.","昨天有一场比赛。"],["There was a marathon yesterday.","昨天有一场马拉松。"],["There was a book fair yesterday.","昨天有一场书展。"],["We ran in the race yesterday.","我们昨天参加了跑步比赛。"],["We cheered for the runners yesterday.","我们昨天为选手加油。"]],"Unit 3":[["What's the matter?","怎么了？"],["I have a cold.","我感冒了。"],["I have a fever.","我发烧了。"],["I have a cough.","我咳嗽了。"],["I have a headache.","我头痛。"],["You should stay in bed.","你应该待在床上。"],["You should drink more water.","你应该多喝水。"],["You should see a doctor.","你应该去看医生。"]],"Unit 4":[["How much is it?","它多少钱？"],["It's ten yuan.","十元。"],["It's twenty yuan.","二十元。"],["It's thirty yuan.","三十元。"],["It's fifty yuan.","五十元。"],["I want to buy a schoolbag.","我想买一个书包。"],["I want to buy a notebook.","我想买一本笔记本。"],["I want to buy a pencil.","我想买一支铅笔。"],["I want to buy a ruler.","我想买一把尺子。"]],"Unit 5":[["What can you see in the sky?","你在天空中能看到什么？"],["I can see the moon.","我能看到月亮。"],["I can see the sun.","我能看到太阳。"],["I can see the stars.","我能看到星星。"],["I can see the earth.","我能看到地球。"],["The moon is round.","月亮是圆的。"],["The moon is bright.","月亮很亮。"],["The sun is bright.","太阳很亮。"],["The sky is blue.","天空是蓝色的。"],["The earth is round.","地球是圆的。"],["The stars are bright.","星星很亮。"]],"Unit 6":[["We should save water.","我们应该节约用水。"],["We should save electricity.","我们应该节约用电。"],["We should save energy.","我们应该节约能源。"],["We should save paper.","我们应该节约用纸。"],["Please turn off the light.","请关掉灯。"],["Please turn off the TV.","请关掉电视。"],["Please turn off the air conditioner.","请关掉空调。"],["We can reuse bottles.","我们可以重复使用瓶子。"],["We can plant trees.","我们可以种树。"]]},"六下":{"Unit 1":[["That's the tallest dinosaur in this hall.","那是这个大厅里最高的恐龙。"],["It's taller than both of us together.","它比我们两个加起来还高。"],["How tall are you?","你有多高？"],["I'm 1.65 metres.","我身高1.65米。"],["What size are your shoes, Mike?","迈克，你穿多大号的鞋？"],["How heavy are you?","你有多重？"],["I'm 48 kilograms.","我重48公斤。"]],"Unit 2":[["How was your weekend?","你周末过得怎么样？"],["It was good, thank you.","很好，谢谢。"],["What did you do?","你做了什么？"],["Did you do anything else?","你还做了其他事吗？"],["Yes, I cleaned my room and washed my clothes.","是的，我打扫了房间并洗了衣服。"],["I want to buy the new film magazine.","我想买那本新的电影杂志。"]],"Unit 3":[["Are you all right?","你还好吗？"],["I'm OK now.","我现在好了。"],["Where did you go?","你去哪里了？"],["It looks like a mule!","它看起来像一头骡子！"],["Did you go to Turpan?","你们去吐鲁番了吗？"],["Yes, we did.","是的，我们去了。"],["How did you go there?","你们怎么去那里的？"],["We went there by plane.","我们坐飞机去的。"]],"Unit 4":[["There was no library in my old school.","我以前的学校没有图书馆。"],["Tell us about your school, please.","请给我们讲讲你的学校。"],["How do you know that?","你怎么知道的？"],["There were no computers or Internet in my time.","在我那时候没有电脑和互联网。"],["Before, I was quiet. Now, I'm very active in class.","以前我很安静。现在我在课堂上很活跃。"]]}};
   var SINGLE_LIST = ["Don_t_waste_food__please___8f9c974b.mp3","How_much_is_it___3d06cfac.mp3","I_can_see_the_earth___0f0eaf44.mp3","I_can_see_the_moon___e3b95bf7.mp3","I_can_see_the_stars___4647ccf3.mp3","I_can_see_the_sun___069d921a.mp3","I_cleaned_my_room_last_weekend___4eb1d570.mp3","I_have_a_cold___d65d1a25.mp3","I_have_a_cough___dc55535f.mp3","I_have_a_fever___1eabbee7.mp3","I_have_a_headache___d0d1a6f0.mp3","I_m_ready__Let_s_go___8139c959.mp3","I_visited_my_grandparents_last_weekend___d2ba613e.mp3","I_want_to_buy_a_notebook___109e32a9.mp3","I_want_to_buy_a_pencil___0f329c65.mp3","I_want_to_buy_a_ruler___d0e6571a.mp3","I_want_to_buy_a_schoolbag___38edc3e8.mp3","I_watched_TV_last_weekend___d69ba4d9.mp3","I_went_to_the_park_last_weekend___059b68f1.mp3","It_s_fifty_yuan___1badd0e9.mp3","It_s_ten_yuan___e2683768.mp3","It_s_thirty_yuan___0ff50d73.mp3","It_was_great___9478364e.mp3","It_was_not_too_bad___6adfd90d.mp3","No__You_have_to_do_your_homework_first___df08a746.mp3","Please_turn_off_the_TV___55260a3c.mp3","Please_turn_off_the_air_conditioner___17ba0870.mp3","Please_turn_off_the_light___b88522ba.mp3","Shh__Don_t_be_so_loud___a0b40968.mp3","The_earth_is_round___932249ba.mp3","The_moon_is_bright___1cbc02f5.mp3","The_moon_is_round___3ad546bb.mp3","The_sky_is_blue___0fe06c21.mp3","The_sun_is_bright___dc9d1bc8.mp3","There_was_a_book_fair_yesterday___2cbeae10.mp3","There_was_a_marathon_yesterday___1d85ec13.mp3","There_was_a_race_yesterday___d65fbbaa.mp3","We_can_plant_trees___5a3f3ac7.mp3","We_can_reuse_bottles___5ace6a4c.mp3","We_cheered_for_the_runners_yesterday___064aad80.mp3","We_ran_in_the_race_yesterday___b2c1f15d.mp3","We_should_save_electricity___7091e892.mp3","We_should_save_energy___d8dc2acf.mp3","We_should_save_paper___891990bf.mp3","We_should_save_water___06c00170.mp3","What_animals_do_you_have_on_the_farm___af857131.mp3","What_can_you_see_in_the_sky___bebaac8b.mp3","What_did_you_do_last_weekend___3256cf20.mp3","What_s_the_matter___fad50cec.mp3","Where_did_you_go_last_weekend___453d251e.mp3","You_should_drink_more_water___a78bf001.mp3","You_should_see_a_doctor___d60278b0.mp3","You_should_stay_in_bed___73a33076.mp3"];
-  var BUILD_STAMP = '2026-12-19 23:55';
+  var BUILD_STAMP = '2026-12-20 02:41';
   var AUDIO_ALIAS = { may: 'May' };     // 六上的 may(可以) 与 五下的 May(五月) 共用 May.mp3（Windows 大小写不敏感）
   var SINGLE_SET = {};
   SINGLE_LIST.forEach(function (f) { SINGLE_SET[f] = 1; });
@@ -38081,7 +38169,10 @@ button{font-family:inherit;color:inherit}
      ============================================================ */
   var S = {
     mode: 'primary',       // primary 小学写中文 | junior 初中默写英文
-    kind: 'word',          // word 单词/短语 | sent 句子
+    kind: 'word',          // 设置页选的：word 单词/短语 | sent 句子
+    runKind: 'word',       // 当前这一轮实际在听：word | sent | letter | seq
+    seqSize: 3,            // 连续字母每组几个（确认弹窗里可改 2~5）
+    runSeqSize: 0,         // 本轮连续字母每组几个（「再来一轮」沿用）
     book: '四上',
     units: {},             // { 'Unit 1': 1, ... }
     rep: 2, repAuto: true,
@@ -38320,10 +38411,17 @@ button{font-family:inherit;color:inherit}
     var n = pool.length;
     var selUnits = unitsOf(S.kind, S.book).filter(function (u) { return S.units[u]; });
     var unitWord = S.kind === 'word' ? '个单词/短语' : '个句子';
+    var threeWord = (S.book === '三上' && S.kind === 'word');
+    $('threeTip').hidden = !threeWord;
     if (!n) {
       $('rangeInfo').textContent = '还没有选单元 —— 点上面的单元名选一个，或点「全选本册」。';
-      $('startInfo').textContent = '至少选一个单元才能开始听写。';
-      $('startBtn').disabled = true;
+      if (threeWord) {
+        $('startInfo').textContent = '三上还没选单元：直接点「开始听写」可以先听字母 / 连续字母；要听单词请先选单元。';
+        $('startBtn').disabled = false;
+      } else {
+        $('startInfo').textContent = '至少选一个单元才能开始听写。';
+        $('startBtn').disabled = true;
+      }
       return;
     }
     $('rangeInfo').textContent = '已选 ' + selUnits.length + ' 个单元，共 ' + n + ' ' + unitWord + '。';
@@ -38370,7 +38468,7 @@ button{font-family:inherit;color:inherit}
     S.units = {};
     save(); renderSetup();
   });
-  $('startBtn').addEventListener('click', function () { startSession(); });
+  $('startBtn').addEventListener('click', function () { requestStart(); });
 
   /* ============================================================
      屏幕切换
@@ -38422,11 +38520,14 @@ button{font-family:inherit;color:inherit}
     if (item.kind === 'word') {
       var al = AUDIO_ALIAS[item.en.toLowerCase()];
       file = (al || item.en) + '.mp3';
+    } else if (item.kind === 'letter') {
+      file = item.en + '.mp3';          // 字母复用认读系统那批 A.mp3 ~ Z.mp3（也是读两遍 + 约 2s 停顿）
     } else {
       file = sentFileName(item.en);
     }
     return { file: file, single: !!SINGLE_SET[file], url: 'audio/' + encodeURIComponent(file) };
   }
+  function letterUrl(L) { return 'audio/' + encodeURIComponent(L + '.mp3'); }
 
   function stopFlow() {
     S.gen++;
@@ -38480,8 +38581,8 @@ button{font-family:inherit;color:inherit}
   }
 
   /* mode: 'full' 整条播完 | 'single' 只读第一遍（停在中间停顿里）
-     fresh: 是否换新 src（换题/再放一遍时为 true；同一题后续 pass 复用已加载的音频） */
-  function playPass(tok, mode, fresh) {
+     url: 这一步要播的录音；fresh: 是否换新 src（同一 url 的后续 pass 复用已加载的音频，只把进度拨回 0） */
+  function playPass(tok, mode, url, fresh) {
     return new Promise(function (resolve) {
       if (tok !== S.gen) { resolve('cancelled'); return; }
       var done = false, iv = null, startTimer = null;
@@ -38506,7 +38607,7 @@ button{font-family:inherit;color:inherit}
       audio.addEventListener('error', onErr);
       audio.addEventListener('playing', onPlaying);
       if (fresh) {
-        audio.src = S._curUrl;
+        audio.src = url;
         try { audio.currentTime = 0; } catch (e) {}
       } else {
         try { audio.currentTime = 0; } catch (e) {}
@@ -38571,19 +38672,54 @@ button{font-family:inherit;color:inherit}
     return acts;
   }
 
-  async function runAuto() {
-    var tok = S.gen;
-    var item = S.queue[S.idx];
+  /* 把当前题拆成播放步骤：{wait} 或 {play:'full'|'single', url} */
+  function buildPlan(item, n) {
+    var steps = [], i, k;
+    if (item.kind === 'seq') {
+      /* 连续字母：一组字母算 1 遍。每遍里把每个字母单独读 1 遍（停在各自停顿处），
+         字母之间隔 0.32s（连续但不粘连）；两遍之间停 1.8s。 */
+      for (k = 0; k < n; k++) {
+        if (k) steps.push({ wait: 1800 });
+        for (i = 0; i < item.letters.length; i++) {
+          if (i) steps.push({ wait: 320 });
+          steps.push({ play: 'single', url: letterUrl(item.letters[i]) });
+        }
+      }
+      return steps;
+    }
     var info = audioInfoOf(item);
-    S._curUrl = info.url;
-    var acts = buildActs(info, S.reading);
-    var first = true;
-    for (var i = 0; i < acts.length; i++) {
+    var acts = buildActs(info, n);
+    acts.forEach(function (a) {
+      if (a.wait) steps.push({ wait: a.wait });
+      else steps.push({ play: a.type, url: info.url });
+    });
+    return steps;
+  }
+
+  /* 「再放一遍」= 再读 1 遍：单词/字母/句子按之前的规则；连续字母 = 整组再连读 1 遍 */
+  function buildReplayPlan(item) {
+    var steps = [], i;
+    if (item.kind === 'seq') {
+      for (i = 0; i < item.letters.length; i++) {
+        if (i) steps.push({ wait: 320 });
+        steps.push({ play: 'single', url: letterUrl(item.letters[i]) });
+      }
+      return steps;
+    }
+    var info = audioInfoOf(item);
+    steps.push({ play: info.single ? 'full' : 'single', url: info.url });
+    return steps;
+  }
+
+  async function runSteps(tok, steps) {
+    var lastUrl = null;
+    for (var i = 0; i < steps.length; i++) {
       if (tok !== S.gen) return;
-      var a = acts[i];
-      if (a.wait) { await pSleep(a.wait, tok); if (tok !== S.gen) return; continue; }
-      var res = await playPass(tok, a.type, first);
-      first = false;
+      var st = steps[i];
+      if (st.wait) { await pSleep(st.wait, tok); if (tok !== S.gen) return; continue; }
+      var fresh = st.url !== lastUrl;
+      lastUrl = st.url;
+      var res = await playPass(tok, st.play, st.url, fresh);
       if (tok !== S.gen) return;
       if (res === 'cancelled') return;
       if (res === 'missing') { handleMissing(tok); return; }
@@ -38595,19 +38731,15 @@ button{font-family:inherit;color:inherit}
     enterWait(tok);
   }
 
+  async function runAuto() {
+    var tok = S.gen;
+    var item = S.queue[S.idx];
+    await runSteps(tok, buildPlan(item, S.reading));
+  }
+
   async function runReplay(tok) {
     var item = S.queue[S.idx];
-    var info = audioInfoOf(item);
-    S._curUrl = info.url;
-    var mode = info.single ? 'full' : 'single';
-    var res = await playPass(tok, mode, true);
-    if (tok !== S.gen) return;
-    if (res === 'cancelled') return;
-    if (res === 'missing') { handleMissing(tok); return; }
-    if (res === 'blocked') { handleBlocked(); return; }
-    S.replaying = false;
-    S.missStreak = 0;
-    enterWait(tok);
+    await runSteps(tok, buildReplayPlan(item));
   }
 
   function handleMissing(tok) {
@@ -38704,11 +38836,98 @@ button{font-family:inherit;color:inherit}
     if (S.order === 'random') shuffle(pool);
     if (S.count > 0 && pool.length > S.count) pool = pool.slice(0, S.count);
     S.queue = pool; S.idx = 0;
+    S.runKind = S.kind; S.runSeqSize = 0;
     S.reading = S.rep; S.interval = Math.round(S.gap * 1000);
     S.missStreak = 0; S.startedAt = Date.now();
     showScreen('run');
     beginQuestion(0);
   }
+
+  /* 三上二级确认里选「听字母」或「连续字母」时走的入口：
+     不算改设置页的册别/内容，只是这一轮换成字母题库；遍数 / 间隔 / 题量 / 顺序沿用设置页当前选择。 */
+  function startLetterSession(kind, seqSize) {
+    var items = [], i, k;
+    if (kind === 'letter') {
+      for (i = 0; i < 26; i++) {
+        var L = String.fromCharCode(65 + i);
+        items.push({ kind: 'letter', en: L, zh: '大写 ' + L + ' · 小写 ' + L.toLowerCase(), letter: L });
+      }
+    } else {
+      seqSize = Math.max(2, Math.min(5, parseInt(seqSize, 10) || 3));
+      for (i = 0; i < 26; i += seqSize) {
+        var letters = [];
+        for (k = i; k < Math.min(i + seqSize, 26); k++) letters.push(String.fromCharCode(65 + k));
+        items.push({
+          kind: 'seq', en: letters.join(' '), letters: letters,
+          zh: '可写 ' + letters.join('') + '（大写）或 ' + letters.join('').toLowerCase() + '（小写）'
+        });
+      }
+      S.runSeqSize = seqSize;
+    }
+    if (kind === 'letter') S.runSeqSize = 0;
+    if (S.order === 'random') shuffle(items);
+    if (S.count > 0 && items.length > S.count) items = items.slice(0, S.count);
+    if (!items.length) { toast('没有可听的内容'); return; }
+    S.queue = items; S.idx = 0;
+    S.runKind = kind;
+    S.reading = S.rep; S.interval = Math.round(S.gap * 1000);
+    S.missStreak = 0; S.startedAt = Date.now();
+    showScreen('run');
+    beginQuestion(0);
+  }
+
+  /* 开始听写：普通情况直接开始；三上 + 单词/短语 先弹出二级确认 */
+  function requestStart() {
+    if (S.kind === 'word' && S.book === '三上') { openThreeConfirm(); return; }
+    var pool = buildPool(S.kind, S.book, S.units);
+    if (!pool.length) { toast('请先选择要听写的单元'); return; }
+    startSession();
+  }
+
+  function seqExample(n) {
+    var a = [];
+    for (var i = 0; i < n; i++) a.push(String.fromCharCode(65 + i));
+    return a.join(' ');
+  }
+  function paintSeqSize() {
+    Array.prototype.forEach.call(document.querySelectorAll('#cfSeqSeg button'), function (b) {
+      var on = parseInt(b.dataset.n, 10) === S.seqSize;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('cfSeqSub').textContent = '一组一组连续听，如 ' + seqExample(S.seqSize)
+      + '（每组 ' + S.seqSize + ' 个，最后一组可能不足 ' + S.seqSize + ' 个）';
+  }
+  function openThreeConfirm() {
+    paintSeqSize();
+    var cnt = S.count > 0 ? ('抽 ' + S.count + ' 题') : '全部';
+    $('cfNote').textContent = '听字母 / 连续字母沿用当前节奏：每题读 ' + S.rep + ' 遍 · 每题等待 ' + S.gap
+      + ' 秒 · ' + (S.order === 'random' ? '随机顺序' : '按顺序') + ' · 题量 ' + cnt + '。';
+    $('confirmMask').hidden = false;
+    setTimeout(function () { try { $('cfLetter').focus(); } catch (e) {} }, 40);
+  }
+  function closeThreeConfirm() { $('confirmMask').hidden = true; }
+  $('cfLetter').addEventListener('click', function () { closeThreeConfirm(); startLetterSession('letter'); });
+  $('cfSeq').addEventListener('click', function () { closeThreeConfirm(); startLetterSession('seq', S.seqSize); });
+  $('cfWord').addEventListener('click', function () {
+    closeThreeConfirm();
+    if (!buildPool(S.kind, S.book, S.units).length) { toast('要听单词，请先选择至少一个单元'); return; }
+    startSession();
+  });
+  $('cfCancel').addEventListener('click', function () {
+    closeThreeConfirm();
+    setTimeout(function () { try { $('startBtn').focus(); } catch (e) {} }, 30);
+  });
+  $('cfSeqSeg').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-n]') : null;
+    if (!b) return;
+    S.seqSize = parseInt(b.dataset.n, 10) || 3;
+    paintSeqSize();
+  });
+  $('confirmMask').addEventListener('click', function (e) { if (e.target === this) closeThreeConfirm(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('confirmMask').hidden) closeThreeConfirm();
+  });
 
   function nextQuestion(auto) {
     if (S.screen !== 'run') return;
@@ -38740,8 +38959,12 @@ button{font-family:inherit;color:inherit}
     $('qNow').textContent = String(S.idx + 1);
     $('qTotal').textContent = String(total);
     $('runBarFill').style.width = (total ? ((S.idx + 1) / total * 100) : 0) + '%';
-    $('runModePill').textContent = '小学 · 听英文写中文';
-    $('runKindPill').textContent = S.kind === 'word' ? '单词 / 短语' : '句子';
+    var rk = S.runKind || S.kind;
+    $('runModePill').textContent = (rk === 'letter' || rk === 'seq') ? '小学 · 听字母写字母' : '小学 · 听英文写中文';
+    $('runKindPill').textContent = rk === 'word' ? '单词 / 短语'
+      : rk === 'sent' ? '句子'
+      : rk === 'letter' ? '听字母 · A~Z'
+      : ('连续字母 · 每组 ' + S.runSeqSize + ' 个');
     $('btnPrev').disabled = S.idx === 0;
     $('btnNext').querySelector('.c-t').textContent = (S.idx === total - 1) ? '完成' : '下一题';
     resetEndBtn();
@@ -38762,7 +38985,11 @@ button{font-family:inherit;color:inherit}
     if (S.phase === 'audio') {
       if (S.paused) { status = '⏸ 已暂停'; sub = '点「继续」接着听'; }
       else if (S.replaying) { status = '🔁 再听一遍…'; sub = '听清楚后再写下来'; }
-      else { status = '🔊 正在朗读…'; sub = '仔细听，这道题一共读 ' + S.reading + ' 遍'; }
+      else {
+        status = '🔊 正在朗读…';
+        var rk0 = S.runKind || S.kind;
+        sub = '仔细听，' + (rk0 === 'seq' ? '这组连续字母' : rk0 === 'letter' ? '这个字母' : '这道题') + '一共读 ' + S.reading + ' 遍';
+      }
     } else if (S.phase === 'wait') {
       if (S.missingSkip) { status = '⚠️ 缺少录音，跳过这道题…'; sub = '请确认 audio 文件夹和网页在一起'; }
       else if (S.paused) { status = '⏸ 已暂停'; sub = '点「继续」接着计时'; }
@@ -38776,9 +39003,11 @@ button{font-family:inherit;color:inherit}
     var card = $('answerCard');
     if (S.revealed && S.phase !== 'done' && S.queue[S.idx]) {
       var it = S.queue[S.idx];
-      $('ansLabel').textContent = S.kind === 'word' ? '本题听写内容 · 单词 / 短语' : '本题听写内容 · 句子';
+      var rk1 = S.runKind || S.kind;
+      $('ansLabel').textContent = '本题听写内容 · '
+        + (rk1 === 'word' ? '单词 / 短语' : rk1 === 'sent' ? '句子' : rk1 === 'letter' ? '字母' : '连续字母');
       $('ansEn').textContent = it.en;
-      $('ansZh').textContent = '要写的中文：' + it.zh;
+      $('ansZh').textContent = (rk1 === 'letter' || rk1 === 'seq') ? it.zh : ('要写的中文：' + it.zh);
       card.hidden = false;
     } else {
       card.hidden = true;
@@ -38878,8 +39107,10 @@ button{font-family:inherit;color:inherit}
     var secs = Math.max(1, Math.round((S.endedAt - S.startedAt) / 1000));
     var mm = Math.floor(secs / 60), ss = secs % 60;
     var timeTxt = (mm ? mm + ' 分 ' : '') + ss + ' 秒';
-    var kindTxt = S.kind === 'word' ? '单词 / 短语' : '句子';
-    var modeTxt = '小学 · 听英文写中文';
+    var rk2 = S.runKind || S.kind;
+    var kindTxt = rk2 === 'word' ? '单词 / 短语' : rk2 === 'sent' ? '句子'
+      : rk2 === 'letter' ? '字母（A~Z）' : ('连续字母（每组 ' + S.runSeqSize + ' 个）');
+    var modeTxt = (rk2 === 'letter' || rk2 === 'seq') ? '小学 · 听字母写字母' : '小学 · 听英文写中文';
     $('doneStats').textContent = (S.early ? '提前结束 · 听到第 ' + n + ' 题' : '全部听完')
       + ' · 共 ' + n + ' 题 · 用时 ' + timeTxt + ' · ' + S.book + ' ' + kindTxt + ' · ' + modeTxt;
     var list = $('doneList');
@@ -38910,7 +39141,12 @@ button{font-family:inherit;color:inherit}
       $('toggleAnsBtn').textContent = '📋 查看本轮答案';
     }
   });
-  $('againBtn').addEventListener('click', function () { startSession(); });
+  $('againBtn').addEventListener('click', function () {
+    var rk = S.runKind || S.kind;
+    if (rk === 'letter') startLetterSession('letter');
+    else if (rk === 'seq') startLetterSession('seq', S.runSeqSize || 3);
+    else startSession();
+  });
   $('backSetupBtn').addEventListener('click', function () {
     stopFlow();
     S.phase = 'idle';
@@ -38932,7 +39168,9 @@ button{font-family:inherit;color:inherit}
     state: S,
     audioInfoOf: audioInfoOf,
     sentFileName: sentFileName,
-    buildPool: buildPool
+    buildPool: buildPool,
+    buildPlan: buildPlan,
+    buildReplayPlan: buildReplayPlan
   };
 })();
 </script>
@@ -45406,7 +45644,7 @@ var liquidBtn = document.getElementById('liquidBtn');
     { ico: '🗂️', h: '分类大师、听写 和 考核中心',
       p: '<b>🗂️ 分类大师</b>：把单词<b>拖进对应的类别框</b>（水果/动物/颜色…），放对 +10、放错 −5；' +
          '它还有 <b>⚔️ 多人 PK</b> 抢答。<br><b>✍️ 听写</b>：老师投屏用的课堂听写 —— <b>只放录音、不显示答案</b>；' +
-         '小学听英文写中文（单词 / 短语写意思、句子写翻译）；等待时可暂停 / 上一个 / 再放一遍，' +
+         '小学听英文写中文（单词 / 短语写意思、句子写翻译）；三上不直接听写单词，会先确认听字母 / 连续字母 / 就要听单词；等待时可暂停 / 上一个 / 再放一遍，' +
          '需要时再点「显示答案」。<br><b>📝 考核中心</b>：选册和单元 → <b>随机组卷</b> → ' +
          '做完出<b>百分制成绩</b>，做错的自动进<b>错题本</b>。',
       menu: true, spotSel: '#panel .pitem[data-tool="cat"], #panel .pitem[data-tool="dictation"], #panel .pitem[data-tool="exam"]' },
