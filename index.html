@@ -29758,6 +29758,7 @@ void main() {
         .reset-btn:active { transform: scale(0.94); }
 
         /* PK 模式 */
+        #pkMode { display: none; }
         .pk-mode .pk-container {
             display: flex;
             flex-wrap: wrap;
@@ -32131,6 +32132,36 @@ void main() {
     }
     const sfx = new SoundFX();
 
+    /* 答对时把单词读一遍：优先用站台里的 audio 录音，缺文件时退回浏览器朗读 */
+    let wordAudio = null;
+    function speakWord(word) {
+        const text = String(word || '').trim();
+        if (!text) return;
+        try { if (wordAudio) { wordAudio.pause(); wordAudio.currentTime = 0; } } catch (e) { }
+        let fellBack = false;
+        const fallback = function () {
+            if (fellBack) return;
+            fellBack = true;
+            if (!('speechSynthesis' in window)) return;
+            try {
+                speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                u.rate = 0.9;
+                speechSynthesis.speak(u);
+            } catch (e) { }
+        };
+        try {
+            const audio = new Audio('audio/' + encodeURIComponent(text) + '.mp3');
+            wordAudio = audio;
+            audio.addEventListener('error', fallback, { once: true });
+            const played = audio.play();
+            if (played && played.catch) played.catch(fallback);
+        } catch (e) {
+            fallback();
+        }
+    }
+
     // ================================================================
     //  礼花特效
     // ================================================================
@@ -32982,6 +33013,7 @@ function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 
             feedbackDiv.classList.add('is-correct');
             replayAnim(btn, 'is-correct');
             sfx.playCorrect(); sfx.addStreak();
+            speakWord(currentQuestionObj && currentQuestionObj.correctItem ? currentQuestionObj.correctItem.word : '');
         } else {
             answeredCount++; updateSingleStats();
             feedbackDiv.innerHTML = `❌ 不对哦！正确答案是 “${escapeHtml(currentCorrectValue)}”。继续加油~ ❌`;
@@ -33185,6 +33217,7 @@ function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 
                         }
                         if (gain > 0) PKFX.heal(myCard, document.getElementById('hpbar_' + p.idx), gain);
                         sfx.playCorrect();
+                        speakWord(p.questionData && p.questionData.correctItem ? p.questionData.correctItem.word : '');
                         flashPlayerCard(p.idx, true);
                     } else {
                         p.hp = Math.max(0, p.hp - 3);
@@ -33430,12 +33463,22 @@ function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 
             for (var si = 0; si < wantSeats; si++) addPlayer();
             updatePKContainer();
             resetPKGame();
+            requestAnimationFrame(function () {
+                var top = pkDiv.getBoundingClientRect().top;
+                if (top < 0 || top > window.innerHeight * 0.42) {
+                    try { window.scrollTo({ top: top + window.scrollY - 8, behavior: 'smooth' }); }
+                    catch (e) { window.scrollTo(0, top + window.scrollY - 8); }
+                }
+            });
         } else {
             singleDiv.style.display = 'block';
             pkDiv.style.display = 'none';
             modeBadge.innerHTML = '✨ 单词模式 · 单人 ✨';
             pkModeBtn.textContent = '🎮 多人PK模式';
             resetSingle();
+            if (window.scrollY > 4) {
+                try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+            }
         }
         sfx.playModeSwitch();
     }
