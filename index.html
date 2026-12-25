@@ -1504,7 +1504,7 @@ body{
       <button class="card" data-tool="dialog">
         <span class="ico">💬</span>
         <span class="txt"><span class="nm">对话练习</span>
-        <span class="ds">别人说一句，选该问什么 / 该怎么回应；按单元的情境对话</span></span>
+        <span class="ds">用课本真实对话练：补全对话、对话排序、分角色读（先收录六上、四上全册）</span></span>
         <span class="go">开始练习 →</span>
       </button>
       <button class="card" data-tool="dictation">
@@ -38793,344 +38793,612 @@ body.aipk-on .pk-player[data-idx="2"],body.aipk-on .pcard[data-pid="2"],body.aip
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>💬 对话练习 · 小学英语</title>
+<title>💬 对话练习 · 课本对话版</title>
 <style>
 :root{
-  --ink:#1d3354; --sub:#5b7396; --line:rgba(120,150,190,.28);
-  --brand:#b0457e; --brand2:#2f5d9e; --ok:#15803d; --bad:#b91c1c;
+  --ink:#17233d; --sub:#66758f; --line:rgba(120,145,190,.26);
+  --brand:#5856d6; --brand2:#d94f86; --ok:#15803d; --ok-bg:#eefbf3; --bad:#b91c1c; --bad-bg:#fef2f2;
+  --a:#2f6bd8; --a-bg:#eef4ff; --b:#b0457e; --b-bg:#fff0f6; --c:#0f8a72; --c-bg:#ebfaf5;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{margin:0;padding:0}
 body{
-  margin:0; color:var(--ink); overflow-x:hidden;
-  font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  color:var(--ink); font-family:-apple-system,'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
   background:
-    radial-gradient(900px 600px at 18% 8%, #f3ecff 0%, rgba(243,236,255,0) 60%),
-    radial-gradient(900px 620px at 88% 12%, #e9f3ff 0%, rgba(233,243,255,0) 58%),
-    radial-gradient(1000px 700px at 50% 108%, #ffeaf4 0%, rgba(255,234,244,0) 62%),
-    linear-gradient(160deg,#f7f8fd,#eef4fb 55%,#fdf1f7);
-  background-attachment:fixed;
-  -webkit-tap-highlight-color:transparent;
+    radial-gradient(900px 520px at 10% 0%, #ecebff 0%, rgba(236,235,255,0) 62%),
+    radial-gradient(800px 520px at 96% 4%, #ffe8f2 0%, rgba(255,232,242,0) 60%),
+    linear-gradient(160deg,#f7f9ff 0%,#f3f6fd 52%,#fff6fa 100%);
+  min-height:100vh; -webkit-tap-highlight-color:transparent;
 }
-.wrap{max-width:780px;margin:0 auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px))}
-h1{
-  font-size:1.42rem;margin:4px 0 4px;display:flex;align-items:center;gap:10px;
-  letter-spacing:.2px;
+button,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.app{max-width:900px;margin:0 auto;padding:18px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+.hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:14px}
+.hero-main{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:1.45rem;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 10px 24px -10px rgba(88,86,214,.65);flex:0 0 auto}
+h1{margin:0;font-size:1.34rem;line-height:1.25;display:flex;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:.2px}
+h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;border:1px solid #d9d7ff;border-radius:999px;padding:3px 9px;letter-spacing:.3px}
+.sub{margin:4px 0 0;font-size:.82rem;color:var(--sub);line-height:1.5}
+.scope{font-size:.75rem;color:#5a6782;background:rgba(255,255,255,.75);border:1px solid #e4e9f5;border-radius:999px;padding:6px 12px;line-height:1.45}
+.scope b{color:#3c3a9c}
+.panel{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px -22px rgba(35,60,120,.5);margin-bottom:12px;display:grid;gap:9px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.lab{flex:0 0 36px;font-size:.78rem;font-weight:800;color:#7a86a0;letter-spacing:.5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.chip{border:1.5px solid #dbe3f2;background:#fff;color:#35456a;border-radius:999px;padding:7px 13px;font-size:.86rem;font-weight:700;line-height:1.2;transition:all .14s}
+.chip:hover{border-color:#a9b5f5;color:#3735a8}
+.chip.on{border-color:transparent;background:linear-gradient(135deg,var(--brand),#4654d8);color:#fff;box-shadow:0 6px 14px -7px rgba(88,86,214,.7)}
+.chip.unit.on{background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 6px 14px -7px rgba(37,99,235,.65)}
+.chips.mode .chip{font-size:.9rem;padding:8px 14px}
+.chip.mode.on{background:linear-gradient(135deg,var(--brand2),#c2417a);box-shadow:0 6px 14px -7px rgba(217,79,134,.65)}
+.metaBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.78rem;color:#6b7892;margin:0 4px 10px}
+.metaBar b{color:#2c3a5c}
+.stage{min-height:260px}
+.quizHead{display:flex;align-items:center;gap:10px;margin:0 2px 10px;flex-wrap:wrap}
+.prog{flex:1 1 160px;height:8px;border-radius:999px;background:#e5ebf7;overflow:hidden;min-width:100px}
+.prog i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .25s ease}
+.headTxt{font-size:.82rem;font-weight:800;color:#3b4a6b}
+.pill{font-size:.78rem;font-weight:800;color:#2c4a8a;background:#eaf1ff;border:1px solid #d3e0fa;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.pill.ok{color:#166534;background:#eafaf1;border-color:#c8ecd7}
+.card{background:#fff;border:1px solid #e5eaf5;border-radius:22px;padding:16px 16px 15px;box-shadow:0 16px 40px -28px rgba(30,55,110,.55)}
+.card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.scene{font-size:.78rem;font-weight:700;color:#5a6d93;background:#f1f5fd;border-radius:999px;padding:5px 11px;line-height:1.35}
+.badge{font-size:.85rem;font-weight:900;color:#222c48}
+.spacer{flex:1 1 10px}
+.ghost{border:1.5px solid #dce4f3;background:#fff;color:#40527a;border-radius:999px;padding:6px 11px;font-size:.78rem;font-weight:800}
+.ghost:hover{border-color:#a9b5f5;color:#3735a8}
+.ghost.on{background:#fff7e3;border-color:#f0d494;color:#9a6300}
+.chat{display:flex;flex-direction:column;gap:9px;margin:4px 0 12px}
+.turn{display:flex;gap:8px;align-items:flex-start;max-width:100%}
+.turn.a{flex-direction:row}
+.turn.b{flex-direction:row-reverse}
+.turn .av{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff;margin-top:1px}
+.turn.a .av{background:linear-gradient(135deg,#2563eb,#4b8df8)}
+.turn.b .av{background:linear-gradient(135deg,#d94f86,#e879a5)}
+.turn.c .av{background:linear-gradient(135deg,#0f8a72,#2bb79b)}
+.bub{max-width:calc(100% - 44px);border-radius:16px;padding:9px 12px;border:1px solid transparent;min-width:0}
+.turn.a .bub{background:var(--a-bg);border-color:#d9e6ff;border-top-left-radius:6px}
+.turn.b .bub{background:var(--b-bg);border-color:#f8d9e6;border-top-right-radius:6px}
+.turn.c .bub{background:var(--c-bg);border-color:#c9eee3;border-top-left-radius:6px}
+.who{font-size:.7rem;font-weight:800;color:#7a86a0;margin-bottom:2px}
+.turn.a .who{color:#3f6ab8}.turn.b .who{color:#b0457e}.turn.c .who{color:#0f8a72}
+.en{font-size:1.06rem;line-height:1.62;font-weight:700;word-break:break-word}
+.zh{font-size:.8rem;color:#6f7c95;line-height:1.5;margin-top:3px;word-break:break-word}
+.turn.is-blank .bub{border:2px dashed #b9a8ff;background:#f6f3ff}
+.turn.is-blank.answered .bub{border:1.5px solid #8fd3aa;background:#eefbf3}
+.blank{display:inline-block;min-width:120px;color:#6d5bd0;letter-spacing:1px;font-weight:800}
+.fill-ok{color:#0f6b38}
+.chat.all-plain .turn{border-radius:12px}
+.options{display:grid;grid-template-columns:1fr;gap:7px;margin-top:4px}
+.opt{display:flex;align-items:flex-start;gap:9px;text-align:left;width:100%;border:1.5px solid #dce4f2;background:#fff;border-radius:14px;padding:10px 12px;font-size:.96rem;line-height:1.5;color:#21304f;font-weight:600;transition:all .12s;box-shadow:0 2px 8px -6px rgba(40,70,130,.3)}
+.opt:hover{border-color:#a9b5f5;background:#fafaff}
+.opt .k{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:900;background:#eef2fc;color:#37528a;margin-top:1px}
+.opt.good{border-color:#22a565;background:var(--ok-bg);color:#0f5c32;font-weight:800}
+.opt.good .k{background:#22a565;color:#fff}
+.opt.bad{border-color:#ef6b6b;background:var(--bad-bg);color:#9f1c1c}
+.opt.bad .k{background:#e04444;color:#fff}
+.opt.dim{opacity:.52}
+.opt:disabled{cursor:default}
+.fb{font-size:.88rem;font-weight:700;line-height:1.6;margin-top:10px;min-height:1.2em}
+.fb.good{color:#0f6b38}
+.fb.bad{color:#a5302c}
+.fb .note{display:block;font-weight:600;color:#5b6b88;font-size:.8rem;margin-top:3px}
+.fb .tip{display:block;font-weight:600;color:#8a5a00;background:#fff8e6;border:1px solid #f3e2b5;border-radius:10px;padding:6px 9px;margin-top:7px;font-size:.8rem}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.actions.center{justify-content:center}
+.primary{border:0;border-radius:14px;padding:11px 20px;font-size:.95rem;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 10px 22px -12px rgba(88,86,214,.7)}
+.primary:disabled{background:#c8d0e2;box-shadow:none;color:#f7f8fc;cursor:not-allowed}
+.ghost.big{padding:10px 16px;font-size:.88rem}
+.projectTitle{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.projectTitle h2{margin:0;font-size:1.05rem;font-weight:900;color:#1b2744}
+.projectTitle small{font-size:.76rem;color:#7a86a0;font-weight:700}
+.order-placed{background:#f8faff;border:1px solid #e3eaf7;border-radius:16px;padding:10px;min-height:62px;display:flex;flex-direction:column;gap:8px}
+.order-empty{font-size:.84rem;color:#8794ad;text-align:center;padding:12px 6px;line-height:1.5}
+.bank-title{display:flex;align-items:baseline;gap:8px;margin:12px 2px 7px;font-size:.84rem;font-weight:800;color:#3a4c70}
+.bank-title small{font-weight:600;color:#8794ad;font-size:.76rem}
+.bank{display:flex;flex-direction:column;gap:7px}
+.bank-item{text-align:left;border:1.5px solid #dbe3f2;background:#fff;border-radius:14px;padding:10px 12px;font-size:.95rem;line-height:1.5;font-weight:650;color:#223252;transition:all .12s;display:flex;gap:9px;align-items:flex-start}
+.bank-item:hover{border-color:#a9b5f5;background:#fafaff}
+.bank-item .dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#c3cdea;margin-top:7px}
+.bank-item.bad{border-color:#ef6b6b;background:var(--bad-bg);color:#9f1c1c;animation:shake .28s}
+.bank-item .bzh{display:block;font-weight:500;color:#6f7c95;font-size:.8rem;margin-top:2px}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.done-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eefbf3;border:1px solid #bfe7cf;border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.done-banner .big-emoji{font-size:1.4rem}
+.done-banner b{color:#0f6b38;font-size:.96rem}
+.done-banner .stat{display:block;font-size:.78rem;color:#4d6b5c;font-weight:600;margin-top:2px}
+.role-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px}
+.role-bar .lab2{font-size:.76rem;font-weight:800;color:#7a86a0;margin-right:2px}
+.hidden-role{cursor:pointer}
+.hidden-role .bub{border:2px dashed #c6bdf7;background:#f7f5ff}
+.hidden-role .say{font-size:.95rem;font-weight:900;color:#5b45c9;line-height:1.5}
+.hidden-role .cue{font-size:.82rem;color:#6f6a99;line-height:1.5;margin-top:3px}
+.hidden-role .tap{font-size:.72rem;color:#8d86bd;font-weight:700;margin-top:4px}
+.result{text-align:center;padding:26px 18px 22px}
+.res-emoji{font-size:2.5rem;line-height:1.1}
+.result h2{margin:8px 0 4px;font-size:1.25rem;color:#16223f}
+.res-score{font-size:1.05rem;font-weight:800;color:#3a4a6b;margin:6px 0}
+.res-score b{font-size:1.7rem;color:#3735a8;vertical-align:-2px}
+.stars{font-size:1.3rem;letter-spacing:2px;margin:3px 0 6px}
+.res-note{font-size:.85rem;color:#6b7892;line-height:1.6;margin:4px auto 4px;max-width:560px}
+.empty{background:#fff;border:1px dashed #cbd6ee;border-radius:20px;padding:24px 16px;text-align:center;color:#66758f;font-size:.9rem;line-height:1.7}
+.foot{margin-top:14px;font-size:.72rem;color:#8a96ad;line-height:1.6;text-align:center;padding:0 6px}
+@media (min-width:720px){
+  .options{grid-template-columns:1fr 1fr}
+  .options .opt:only-child{grid-column:auto}
+  .chat{gap:10px}
+  .en{font-size:1.1rem}
 }
-h1 .dot{
-  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;font-size:1rem;
-  box-shadow:0 6px 16px -6px rgba(47,93,158,.6);
-}
-.sub{color:var(--sub);font-size:.88rem;margin:0 0 16px;line-height:1.6}
-.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-select{
-  flex:1 1 150px;min-height:50px;padding:0 14px;font-size:1rem;color:var(--ink);
-  border:1.5px solid var(--line);border-radius:14px;background:rgba(255,255,255,.9);
-  font-family:inherit;box-shadow:0 2px 8px rgba(44,84,140,.06);
-}
-.card{
-  position:relative;background:rgba(255,255,255,.82);
-  -webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%);
-  border:1.5px solid rgba(255,255,255,.85);border-radius:24px;
-  padding:20px 18px;box-shadow:0 14px 40px -20px rgba(35,70,120,.45);
-}
-.sit{
-  display:inline-block;font-size:.8rem;color:#5a6f92;margin:0 0 12px;
-  background:rgba(47,93,158,.09);border-radius:999px;padding:5px 12px;
-}
-.sit:empty{display:none}
-.hint{font-size:.84rem;color:var(--sub);margin:0 0 10px}
-.q{
-  font-size:1.34rem;font-weight:800;line-height:1.72;margin:0 0 18px;
-  padding-left:14px;border-left:4px solid rgba(176,69,126,.55);
-}
-.opts{display:grid;grid-template-columns:1fr;gap:11px}
-.opt{
-  display:flex;align-items:center;gap:12px;
-  min-height:60px;padding:13px 16px;font-size:1.04rem;font-family:inherit;text-align:left;
-  border:1.5px solid var(--line);border-radius:16px;background:rgba(255,255,255,.94);
-  color:var(--ink);cursor:pointer;touch-action:manipulation;
-  box-shadow:0 3px 10px rgba(44,84,140,.06);
-  transition:transform .14s,border-color .14s,box-shadow .14s;
-}
-.opt::before{
-  content:attr(data-k);flex:0 0 26px;height:26px;border-radius:50%;
-  display:grid;place-items:center;font-size:.82rem;font-weight:800;
-  background:rgba(47,93,158,.12);color:#2b4a78;
-}
-.opt:hover{border-color:rgba(176,69,126,.5);box-shadow:0 8px 22px -10px rgba(35,70,120,.5)}
-.opt:active{transform:scale(.985)}
-.opt.good{border-color:var(--ok);background:#eefdf3;color:var(--ok);font-weight:700}
-.opt.good::before{background:var(--ok);color:#fff}
-.opt.bad{border-color:var(--bad);background:#fef3f2;color:var(--bad)}
-.opt.bad::before{background:var(--bad);color:#fff}
-.opt.dim{opacity:.5}
-.fb{margin-top:14px;font-size:1rem;font-weight:700;min-height:1.5em}
-.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
-.fb small{display:block;font-weight:400;color:var(--sub);margin-top:5px;font-size:.88rem}
-.foot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
-.big{
-  flex:1 1 auto;min-height:56px;border:0;border-radius:16px;color:#fff;font-size:1.06rem;
-  font-weight:800;font-family:inherit;cursor:pointer;
-  background:linear-gradient(135deg,var(--brand2),var(--brand));
-  box-shadow:0 10px 24px -12px rgba(47,93,158,.9);
-}
-.big[disabled]{opacity:.42;box-shadow:none}
-.mini{
-  min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);
-  background:rgba(255,255,255,.95);color:var(--ink);font-family:inherit;font-size:.94rem;
-  cursor:pointer;
-}
-.pill{
-  display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);
-  border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;
-  font-size:.88rem;color:var(--sub);
-}
-.prog{height:7px;border-radius:99px;background:rgba(47,93,158,.12);overflow:hidden;margin:14px 0 0}
-.prog i{display:block;height:100%;width:0;border-radius:99px;
-  background:linear-gradient(90deg,var(--brand2),var(--brand));transition:width .28s}
-.end{text-align:center;padding:18px 0 6px}
-.end b{display:block;font-size:2.6rem;margin:8px 0 4px;
-  background:linear-gradient(135deg,var(--brand2),var(--brand));
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.hide{display:none}
-.hintbox{
-  margin-top:12px; padding:12px 14px; border-radius:14px; font-size:.94rem; line-height:1.7;
-  background:#f6f9ff; border:1.5px dashed #b9cdea; color:#274168;
-}
-.hintbox b{color:#b0457e}
-/* ===== 密码锁 ===== */
-#lockWrap{
-  position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(900px 600px at 30% 20%,#f4f0ff,#eef4ff 60%,#fdf1f7);
-  padding:20px;
-}
-#lockWrap.hide{display:none}
-.hintbox{
-  margin-top:12px; padding:12px 14px; border-radius:14px; font-size:.94rem; line-height:1.7;
-  background:#f6f9ff; border:1.5px dashed #b9cdea; color:#274168;
-}
-.hintbox b{color:#b0457e}
-.lockcard{
-  background:rgba(255,255,255,.94); border:1.5px solid rgba(120,150,190,.3);
-  border-radius:22px; padding:22px 20px; max-width:340px; width:100%; text-align:center;
-  box-shadow:0 18px 44px -20px rgba(35,70,120,.45);
-}
-.lockcard b{font-size:1.06rem}
-.lockcard p{font-size:.86rem;color:#5b7396;line-height:1.6;margin:8px 0 14px}
-.lockcard input{
-  width:70%; min-height:52px; text-align:center; letter-spacing:.35em; font-size:1.2rem;
-  border-radius:14px; border:1.5px solid rgba(20,40,70,.28); background:#fff; color:#1d3354;
-}
-.lockcard button{
-  display:block; width:100%; margin-top:12px; min-height:52px; border:0; border-radius:14px;
-  color:#fff; font-size:1rem; font-weight:800; font-family:inherit; cursor:pointer;
-  background:linear-gradient(135deg,#2f5d9e,#b0457e);
-}
-#lockErr{display:block;margin-top:8px;font-size:.82rem;color:#b91c1c;min-height:1.2em}
-.hintbox{
-  margin-top:14px;padding:14px 16px;border-radius:16px;font-size:.94rem;line-height:1.75;
-  background:linear-gradient(180deg,#f7faff,#eef5ff);
-  border:1.5px dashed rgba(47,93,158,.35);color:#274168;
-}
-.hintbox b{color:var(--brand)}
 @media (max-width:420px){
-  h1{font-size:1.24rem}
-  .q{font-size:1.2rem}
-  .opt{min-height:56px;font-size:1rem}
+  .app{padding:12px 10px 22px}
+  .logo{width:42px;height:42px;border-radius:14px;font-size:1.25rem}
+  h1{font-size:1.15rem}
+  .sub{font-size:.76rem}
+  .scope{font-size:.7rem;padding:5px 9px}
+  .panel{padding:10px 11px;border-radius:17px}
+  .lab{flex-basis:30px;font-size:.72rem}
+  .chip{font-size:.8rem;padding:6px 10px}
+  .chips.mode .chip{font-size:.82rem;padding:7px 10px;flex:1 1 auto;text-align:center}
+  .card{padding:12px 11px 12px;border-radius:18px}
+  .en{font-size:1rem}
+  .bub{max-width:calc(100% - 40px);padding:8px 10px}
+  .opt{font-size:.9rem;padding:9px 10px}
+  .primary{padding:10px 16px;font-size:.9rem}
+  .actions{gap:6px}
 }
-@media (prefers-reduced-motion: reduce){ .opt{transition:none} }
 </style>
 </head>
 <body>
-<div id="lockWrap">
-  <div class="lockcard">
-    <b>🔒 这个板块暂未开放</b>
-    <p>对话内容还在校对，老师输入口令才能进入。<br>学生端请暂不使用。</p>
-    <input id="lockInput" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="口令">
-    <button id="lockGo" type="button">进入</button>
-    <span id="lockErr"></span>
-  </div>
-</div>
-<div class="wrap">
-  <h1>💬 对话练习</h1>
-  <p class="sub">别人说一句，你想该问什么、还是该怎么回应。</p>
-
-  <div class="bar" id="pickBar">
-    <select id="bookSel" aria-label="选册"></select>
-    <select id="unitSel" aria-label="选单元"></select>
-    <button class="mini" id="startBtn" type="button">开始</button>
-  </div>
-
-  <div class="card" id="quizCard">
-    <div class="sit" id="sitLine"></div>
-    <div class="hint" id="dirLine"></div>
-    <p class="q" id="qLine">选好册和单元，点「开始」。</p>
-    <div class="opts" id="opts"></div>
-    <div class="hintbox hide" id="hintBox"></div>
-    <div class="fb" id="fb"></div>
-    <div class="foot">
-      <button class="big" id="nextBtn" type="button" disabled>下一题 →</button>
-      <button class="mini" id="hintBtn" type="button">💡 提示</button>
-      <span class="pill" id="scorePill">0 / 0</span>
+<div class="app">
+  <header class="hero">
+    <div class="hero-main">
+      <div class="logo" aria-hidden="true">💬</div>
+      <div>
+        <h1>对话练习 <span class="tag">课本对话版</span></h1>
+        <p class="sub">用课本里的真实对话练一练：补全 · 排顺序 · 分角色读</p>
+      </div>
     </div>
-    <div class="prog"><i id="progBar"></i></div>
-  </div>
+    <div class="scope">当前收录：<b>六年级上册 Unit 1–6</b> · <b>四年级上册 Unit 1–6</b></div>
+  </header>
+
+  <section class="panel" aria-label="选择册别、单元和玩法">
+    <div class="row"><span class="lab">册别</span><div class="chips" id="bookTabs"></div></div>
+    <div class="row"><span class="lab">单元</span><div class="chips" id="unitChips"></div></div>
+    <div class="row"><span class="lab">玩法</span><div class="chips mode" id="modeTabs"></div></div>
+  </section>
+
+  <div class="metaBar" id="metaBar"></div>
+  <main class="stage" id="stage"></main>
+  <footer class="foot">对话句子取自最新《PEP教学内容》与教材图识别稿里的课文句子、课文句型；英文保持课本原文，中文译文供理解参考。目前先做六年级上册和四年级上册，其他年级整理好后陆续加入。</footer>
 </div>
 
 <script>
-var DATA = {"四上":{"Unit 1":[{"sit":"(At home, after school)","dir":"reply","prompt":"Mum and Dad are busy and tired. What can we do for them?","opts":["We can do some chores.","What can you do?","I can sweep the floor.","Can you sweep the floor?"],"a":0,"zh":"爸爸妈妈又忙又累。我们能为他们做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At home, after school)","dir":"reply","prompt":"What can you do?","opts":["We can do some chores.","I can sweep the floor.","What can you do?","Can you sweep the floor?"],"a":1,"zh":"你会做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At home, after school)","dir":"reply","prompt":"Can you sweep the floor?","opts":["What can you do?","We can do some chores.","Yes, I can. I can clean my room, too.","I can sweep the floor."],"a":2,"zh":"你会扫地吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At home, after school)","dir":"reply","prompt":"What about Tom?","opts":["I can sweep the floor.","We can do some chores.","What can you do?","He can look after the baby."],"a":3,"zh":"汤姆呢？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At home, after school)","dir":"reply","prompt":"He can look after the baby.","opts":["Great! Let's do the chores together.","We can do some chores.","What can you do?","I can sweep the floor."],"a":0,"zh":"他会照看宝宝。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home, after school)","dir":"reply","prompt":"Great! Let's do the chores together.","opts":["We can do some chores.","Let's go!","What can you do?","I can sweep the floor."],"a":1,"zh":"太好了！我们一起做家务吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 2":[{"sit":"(At the school gate)","dir":"reply","prompt":"Hi, John! Who is that boy?","opts":["He is my new friend.","What's his name?","His name is Mike.","What's he like?"],"a":0,"zh":"嗨，约翰！那个男孩是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"He is my new friend.","opts":["What's he like?","What's his name?","Is he quiet?","What do you often do together?"],"a":1,"zh":"他是我的新朋友。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"What's his name?","opts":["What's his name?","He is my new friend.","His name is Mike.","What's he like?"],"a":2,"zh":"他叫什么名字？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"His name is Mike.","opts":["What do you often do together?","What's his name?","Is he quiet?","What's he like?"],"a":3,"zh":"他叫迈克。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"What's he like?","opts":["He is tall and strong.","He is my new friend.","What's his name?","His name is Mike."],"a":0,"zh":"他是什么样的？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What's … like</b>，回答里一定是形容词（tall / kind / quiet / hard-working）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"He is tall and strong.","opts":["What's his name?","Is he quiet?","What's he like?","What do you often do together?"],"a":1,"zh":"他又高又壮。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"Is he quiet?","opts":["What's his name?","He is my new friend.","Yes, he is. He is very kind.","His name is Mike."],"a":2,"zh":"他安静吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the school gate)","dir":"ask","prompt":"Yes, he is. He is very kind.","opts":["Is he quiet?","What's his name?","What's he like?","What do you often do together?"],"a":3,"zh":"是的。他非常友善。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"What do you often do together?","opts":["We often play football together.","He is my new friend.","What's his name?","His name is Mike."],"a":0,"zh":"你们经常一起做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"}],"Unit 3":[{"sit":"(On the street)","dir":"reply","prompt":"Excuse me. Where is the hospital?","opts":["Go along this street and turn right.","Is it far?","No, it isn't.","How can I get there?"],"a":0,"zh":"打扰一下。医院在哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(On the street)","dir":"reply","prompt":"Is it far?","opts":["Go along this street and turn right.","No, it isn't.","Is it far?","How can I get there?"],"a":1,"zh":"它远吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(On the street)","dir":"reply","prompt":"How can I get there?","opts":["Is it far?","Go along this street and turn right.","You can walk there. It's not far.","No, it isn't."],"a":2,"zh":"我怎么去那里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(On the street)","dir":"reply","prompt":"You can walk there. It's not far.","opts":["No, it isn't.","Go along this street and turn right.","Is it far?","Thank you."],"a":3,"zh":"你可以走着去。不远。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the street)","dir":"reply","prompt":"Thank you.","opts":["You're welcome.","Go along this street and turn right.","Is it far?","No, it isn't."],"a":0,"zh":"谢谢你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the street)","dir":"reply","prompt":"Is there a park near here?","opts":["Go along this street and turn right.","Yes, there is. It's next to the hospital.","Is it far?","No, it isn't."],"a":1,"zh":"这附近有一个公园吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 4":[{"sit":"(At the school gate)","dir":"reply","prompt":"Who is that man?","opts":["He is Mr Wang. He is our neighbour.","What does he do?","He is a firefighter.","Is he brave?"],"a":0,"zh":"那个男人是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"He is Mr Wang. He is our neighbour.","opts":["Is he brave?","What does he do?","What do you want to be?","Why?"],"a":1,"zh":"他是王先生。他是我们的邻居。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"What does he do?","opts":["What does he do?","He is Mr Wang. He is our neighbour.","He is a firefighter.","Is he brave?"],"a":2,"zh":"他是做什么工作的？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"He is a firefighter.","opts":["Why?","What does he do?","What do you want to be?","Is he brave?"],"a":3,"zh":"他是一名消防员。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"Is he brave?","opts":["Yes, he is. He often helps people and puts out fires.","He is Mr Wang. He is our neighbour.","What does he do?","He is a firefighter."],"a":0,"zh":"他勇敢吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the school gate)","dir":"ask","prompt":"Yes, he is. He often helps people and puts out fires.","opts":["What does he do?","What do you want to be?","Is he brave?","Why?"],"a":1,"zh":"是的。他经常帮助别人、扑灭火。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"What do you want to be?","opts":["What does he do?","He is Mr Wang. He is our neighbour.","I want to be a police officer.","He is a firefighter."],"a":2,"zh":"你长大想当什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the school gate)","dir":"ask","prompt":"I want to be a police officer.","opts":["What do you want to be?","What does he do?","Is he brave?","Why?"],"a":3,"zh":"我想当一名警察。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the school gate)","dir":"reply","prompt":"Why?","opts":["Because I want to help people, too.","He is Mr Wang. He is our neighbour.","What does he do?","He is a firefighter."],"a":0,"zh":"为什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"}],"Unit 5":[{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"reply","prompt":"Hi, Amy! What's the weather like in Sydney?","opts":["It's sunny and hot in Sydney.","Can you swim there?","Yes, I can swim in the sea.","Is it cold in Beijing?"],"a":0,"zh":"嗨，艾米！悉尼的天气怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"ask","prompt":"It's sunny and hot in Sydney.","opts":["Is it cold in Beijing?","Can you swim there?","What's the weather like in Beijing?","Can you go out to play?"],"a":1,"zh":"悉尼阳光明媚，很热。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"reply","prompt":"Can you swim there?","opts":["Can you swim there?","It's sunny and hot in Sydney.","Yes, I can swim in the sea.","Is it cold in Beijing?"],"a":2,"zh":"你能在那里游泳吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"ask","prompt":"Yes, I can swim in the sea.","opts":["Can you go out to play?","Can you swim there?","What's the weather like in Beijing?","Is it cold in Beijing?"],"a":3,"zh":"能，我可以在海里游泳。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"ask","prompt":"Is it cold in Beijing?","opts":["What's the weather like in Beijing?","Can you swim there?","Is it cold in Beijing?","Can you go out to play?"],"a":0,"zh":"北京冷吗？","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"reply","prompt":"What's the weather like in Beijing?","opts":["It's sunny and hot in Sydney.","It's cold and snowy. We can make a snowman.","Can you swim there?","Yes, I can swim in the sea."],"a":1,"zh":"北京的天气怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"ask","prompt":"It's cold and snowy. We can make a snowman.","opts":["Is it cold in Beijing?","Can you swim there?","Can you go out to play?","What's the weather like in Beijing?"],"a":2,"zh":"又冷又下雪。我们可以堆雪人。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Amy is in Sydney. She is calling Mike.)","dir":"reply","prompt":"Can you go out to play?","opts":["Yes, I can swim in the sea.","It's sunny and hot in Sydney.","Can you swim there?","Yes, we can."],"a":3,"zh":"你能出去玩吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 6":[{"sit":"(After the PE class)","dir":"reply","prompt":"Is this your T-shirt, Sarah?","opts":["No, it isn't. My T-shirt is red.","Whose T-shirt is it?","It's Chen Jie's, I think.","Look at this blue T-shirt. Is this your T-shirt, Chen Jie?"],"a":0,"zh":"萨拉，这是你的T恤吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(After the PE class)","dir":"reply","prompt":"Whose T-shirt is it?","opts":["No, it isn't. My T-shirt is red.","It's Chen Jie's, I think.","Whose T-shirt is it?","Look at this blue T-shirt. Is this your T-shirt, Chen Jie?"],"a":1,"zh":"这是谁的T恤？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Whose</b>，回答里一定有“谁的”这类词：mine / yours / his / hers / theirs。"},{"sit":"(After the PE class)","dir":"reply","prompt":"Look at this blue T-shirt. Is this your T-shirt, Chen Jie?","opts":["Whose T-shirt is it?","No, it isn't. My T-shirt is red.","Chen Jie: Yes, it is. Thank you.","It's Chen Jie's, I think."],"a":2,"zh":"看这件蓝色的T恤。陈杰，这是你的T恤吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(After the PE class)","dir":"reply","prompt":"Chen Jie: Yes, it is. Thank you.","opts":["It's Chen Jie's, I think.","No, it isn't. My T-shirt is red.","Whose T-shirt is it?","Here you are."],"a":3,"zh":"陈杰：是的。谢谢你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(After the PE class)","dir":"reply","prompt":"Chen Jie: Thank you. By the way, Whose T-shirt is the white one?","opts":["It's mine. The white one is mine.","No, it isn't. My T-shirt is red.","Whose T-shirt is it?","It's Chen Jie's, I think."],"a":0,"zh":"陈杰：谢谢。顺便问一下，那件白色的是谁的T恤？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Whose</b>，回答里一定有“谁的”这类词：mine / yours / his / hers / theirs。"}]},"三上":{"Unit 1":[{"sit":"(At school)","dir":"reply","prompt":"Hello! I'm Mike Black. What's your name?","opts":["My name is Sarah.","Nice to meet you.","Nice to meet you too.","Look! I have a new book."],"a":0,"zh":"你好！我是迈克·布莱克。你叫什么名字？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"reply","prompt":"My name is Sarah.","opts":["My name is Sarah.","Nice to meet you.","Nice to meet you too.","Look! I have a new book."],"a":1,"zh":"我叫萨拉。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Nice to meet you.","opts":["Nice to meet you.","My name is Sarah.","Nice to meet you too.","Look! I have a new book."],"a":2,"zh":"很高兴认识你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Nice to meet you too.","opts":["Nice to meet you too.","My name is Sarah.","Nice to meet you.","Look! I have a new book."],"a":3,"zh":"也很高兴认识你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Can you share it?","opts":["Yes, I can. Let's read it together.","My name is Sarah.","Nice to meet you.","Nice to meet you too."],"a":0,"zh":"你能分享一下吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At school)","dir":"reply","prompt":"Yes, I can. Let's read it together.","opts":["My name is Sarah.","Thank you! You are nice.","Nice to meet you.","Nice to meet you too."],"a":1,"zh":"可以。我们一起读吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Thank you! You are nice.","opts":["Nice to meet you.","My name is Sarah.","We are good friends.","Nice to meet you too."],"a":2,"zh":"谢谢你！你真好。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 2":[{"sit":"(At Amy's home)","dir":"reply","prompt":"Is this your family?","opts":["Yes, it is. This is my family photo.","Who is she?","She is my mum.","Who is this man?"],"a":0,"zh":"这是你的家人吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At Amy's home)","dir":"reply","prompt":"Who is she?","opts":["Yes, it is. This is my family photo.","She is my mum.","Who is she?","Who is this man?"],"a":1,"zh":"她是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(At Amy's home)","dir":"reply","prompt":"Who is this man?","opts":["Who is she?","Yes, it is. This is my family photo.","He is my father.","She is my mum."],"a":2,"zh":"这个男人是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(At Amy's home)","dir":"reply","prompt":"Is this your brother?","opts":["She is my mum.","Yes, it is. This is my family photo.","Who is she?","No, it isn't. It is my baby sister."],"a":3,"zh":"这是你的哥哥（弟弟）吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At Amy's home)","dir":"reply","prompt":"No, it isn't. It is my baby sister.","opts":["You have a happy family.","Yes, it is. This is my family photo.","Who is she?","She is my mum."],"a":0,"zh":"不，不是。这是我的小妹妹。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At Amy's home)","dir":"reply","prompt":"You have a happy family.","opts":["Yes, it is. This is my family photo.","I love my family, too.","Who is she?","She is my mum."],"a":1,"zh":"你有一个幸福的家庭。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(In the zoo)","dir":"reply","prompt":"What is it?","opts":["It is a panda. It is black and white.","Do you like pandas?","Yes, I do. It is cute.","How many pandas can you see?"],"a":0,"zh":"这是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the zoo)","dir":"reply","prompt":"Do you like pandas?","opts":["It is a panda. It is black and white.","Yes, I do. It is cute.","Do you like pandas?","How many pandas can you see?"],"a":1,"zh":"你喜欢熊猫吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the zoo)","dir":"reply","prompt":"How many pandas can you see?","opts":["Do you like pandas?","It is a panda. It is black and white.","I can see two pandas.","Yes, I do. It is cute."],"a":2,"zh":"你能看到几只熊猫？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How many</b>，回答里一定是一个“数字”，而且后面的名词用复数。"},{"sit":"(In the zoo)","dir":"reply","prompt":"Look at that tall animal. What is it?","opts":["Yes, I do. It is cute.","It is a panda. It is black and white.","Do you like pandas?","It is a tall giraffe."],"a":3,"zh":"看那只高高的动物。它是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the zoo)","dir":"reply","prompt":"It is a tall giraffe.","opts":["I like the giraffe.","It is a panda. It is black and white.","Do you like pandas?","Yes, I do. It is cute."],"a":0,"zh":"它是一只高高的长颈鹿。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the zoo)","dir":"reply","prompt":"I like the giraffe.","opts":["It is a panda. It is black and white.","I like it, too.","Do you like pandas?","Yes, I do. It is cute."],"a":1,"zh":"我喜欢长颈鹿。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 4":[{"sit":"(On the farm)","dir":"reply","prompt":"What is it?","opts":["It is a farm.","Is it big?","Yes, it is. There are many plants.","What do the plants need?"],"a":0,"zh":"这是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On the farm)","dir":"reply","prompt":"Is it big?","opts":["It is a farm.","Yes, it is. There are many plants.","Is it big?","What do the plants need?"],"a":1,"zh":"它大吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(On the farm)","dir":"reply","prompt":"What do the plants need?","opts":["Is it big?","It is a farm.","They need water.","Yes, it is. There are many plants."],"a":2,"zh":"植物需要什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On the farm)","dir":"reply","prompt":"They need water.","opts":["Yes, it is. There are many plants.","It is a farm.","Is it big?","Let's water the flowers."],"a":3,"zh":"它们需要水。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"reply","prompt":"Let's water the flowers.","opts":["OK. I can give them water.","It is a farm.","Is it big?","Yes, it is. There are many plants."],"a":0,"zh":"我们来给花浇水吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"reply","prompt":"OK. I can give them water.","opts":["It is a farm.","You are nice, too.","Is it big?","Yes, it is. There are many plants."],"a":1,"zh":"好的。我可以给它们浇水。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"reply","prompt":"You are nice, too.","opts":["Is it big?","It is a farm.","You are nice.","Yes, it is. There are many plants."],"a":2,"zh":"你也很好。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 5":[{"sit":"(In the classroom)","dir":"reply","prompt":"What is it?","opts":["It is a duck.","What colour is it?","It is yellow.","Can you draw it?"],"a":0,"zh":"这是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What colour is it?","opts":["It is a duck.","It is yellow.","What colour is it?","Can you draw it?"],"a":1,"zh":"它是什么颜色？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What colour</b>，回答里一定是颜色词（red / blue / green）。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Can you draw it?","opts":["What colour is it?","It is a duck.","Yes, I can. I like yellow.","It is yellow."],"a":2,"zh":"你会画它吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What colour do you like?","opts":["It is yellow.","It is a duck.","What colour is it?","I like blue. Let's draw a blue bear."],"a":3,"zh":"你喜欢什么颜色？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What colour</b>，回答里一定是颜色词（red / blue / green）。"},{"sit":"(In the classroom)","dir":"reply","prompt":"I like blue. Let's draw a blue bear.","opts":["Let's draw it.","It is a duck.","What colour is it?","It is yellow."],"a":0,"zh":"我喜欢蓝色。我们来画一只蓝熊吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Let's draw it.","opts":["It is a duck.","OK!","What colour is it?","It is yellow."],"a":1,"zh":"我们来画它吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 6":[{"sit":"(At the birthday party)","dir":"reply","prompt":"How old are you?","opts":["I am nine years old.","What time is it?","It is six o'clock.","Can you eat a cake?"],"a":0,"zh":"你几岁了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How old</b>，回答里一定是年龄（数字 + years old）。"},{"sit":"(At the birthday party)","dir":"reply","prompt":"What time is it?","opts":["I am nine years old.","It is six o'clock.","What time is it?","Can you eat a cake?"],"a":1,"zh":"现在几点了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At the birthday party)","dir":"reply","prompt":"Can you eat a cake?","opts":["What time is it?","I am nine years old.","Yes, please. I like cake.","It is six o'clock."],"a":2,"zh":"你能吃一个蛋糕吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the birthday party)","dir":"reply","prompt":"Yes, please. I like cake.","opts":["It is six o'clock.","I am nine years old.","What time is it?","This cake is for you."],"a":3,"zh":"好的，谢谢。我喜欢蛋糕。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the birthday party)","dir":"reply","prompt":"This cake is for you.","opts":["Thank you. Thank you.","I am nine years old.","What time is it?","It is six o'clock."],"a":0,"zh":"这个蛋糕是给你的。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the birthday party)","dir":"reply","prompt":"Thank you. Thank you.","opts":["I am nine years old.","You are welcome.","What time is it?","It is six o'clock."],"a":1,"zh":"谢谢你。谢谢你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"三下":{"Unit 1":[{"sit":"(At school)","dir":"reply","prompt":"Hi! What's your name?","opts":["I'm Mike. I'm from Canada.","Are you a new student?","Yes, I am new here.","Who is she?"],"a":0,"zh":"嗨！你叫什么名字？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"reply","prompt":"Are you a new student?","opts":["I'm Mike. I'm from Canada.","Yes, I am new here.","Are you a new student?","Who is she?"],"a":1,"zh":"你是新来的学生吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At school)","dir":"reply","prompt":"Who is she?","opts":["Are you a new student?","I'm Mike. I'm from Canada.","She is my sister.","Yes, I am new here."],"a":2,"zh":"她是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(At school)","dir":"reply","prompt":"Where is she from?","opts":["Yes, I am new here.","I'm Mike. I'm from Canada.","Are you a new student?","She is from the UK."],"a":3,"zh":"她来自哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(At school)","dir":"reply","prompt":"She is from the UK.","opts":["Welcome to our class!","I'm Mike. I'm from Canada.","Are you a new student?","Yes, I am new here."],"a":0,"zh":"她来自英国。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Welcome to our class!","opts":["I'm Mike. I'm from Canada.","Thank you!","Are you a new student?","Yes, I am new here."],"a":1,"zh":"欢迎来到我们班！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 2":[{"sit":"(At the zoo)","dir":"reply","prompt":"Look! What is it?","opts":["It is a panda.","What does it look like?","It is fat and black and white.","Does it have a short tail?"],"a":0,"zh":"看！它是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the zoo)","dir":"reply","prompt":"What does it look like?","opts":["It is a panda.","It is fat and black and white.","What does it look like?","Does it have a short tail?"],"a":1,"zh":"它长什么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the zoo)","dir":"reply","prompt":"Does it have a short tail?","opts":["What does it look like?","It is a panda.","Yes, it has a short tail.","It is fat and black and white."],"a":2,"zh":"它有一条短尾巴吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the zoo)","dir":"reply","prompt":"What do you love?","opts":["It is fat and black and white.","It is a panda.","What does it look like?","I love pandas very much."],"a":3,"zh":"你喜欢什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the zoo)","dir":"reply","prompt":"I love pandas very much.","opts":["I love them, too.","It is a panda.","What does it look like?","It is fat and black and white."],"a":0,"zh":"我非常喜欢熊猫。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the zoo)","dir":"reply","prompt":"I love them, too.","opts":["It is a panda.","Me too!","What does it look like?","It is fat and black and white."],"a":1,"zh":"我也喜欢它们。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(In the classroom)","dir":"reply","prompt":"What is this?","opts":["It is a box.","What can you see?","I can see a ruler and a pen.","Can you touch them?"],"a":0,"zh":"这是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"ask","prompt":"It is a box.","opts":["Can you touch them?","What can you see?","What do you learn in class?","Do you like your class?"],"a":1,"zh":"这是一个盒子。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What can you see?","opts":["What can you see?","It is a box.","I can see a ruler and a pen.","Can you touch them?"],"a":2,"zh":"你能看到什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"ask","prompt":"I can see a ruler and a pen.","opts":["Do you like your class?","What can you see?","What do you learn in class?","Can you touch them?"],"a":3,"zh":"我能看到一把尺子 and a pen。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Can you touch them?","opts":["Yes, I can touch them.","It is a box.","What can you see?","I can see a ruler and a pen."],"a":0,"zh":"你能摸到它们吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the classroom)","dir":"ask","prompt":"Yes, I can touch them.","opts":["What can you see?","What do you learn in class?","Can you touch them?","Do you like your class?"],"a":1,"zh":"能，我可以摸到它们。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What do you learn in class?","opts":["What can you see?","It is a box.","I learn English in class.","I can see a ruler and a pen."],"a":2,"zh":"你们在课上学习什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"ask","prompt":"I learn English in class.","opts":["What do you learn in class?","What can you see?","Can you touch them?","Do you like your class?"],"a":3,"zh":"我在课上学习英语。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Do you like your class?","opts":["I like my class.","It is a box.","What can you see?","I can see a ruler and a pen."],"a":0,"zh":"你喜欢你的班级吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 4":[{"sit":"(At lunch)","dir":"reply","prompt":"What time is it?","opts":["It is time for lunch.","What do you have for lunch?","I have some rice and meat.","Do you like vegetables?"],"a":0,"zh":"现在几点了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At lunch)","dir":"ask","prompt":"It is time for lunch.","opts":["Do you like vegetables?","What do you have for lunch?","Why do you like them?","What else do you have?"],"a":1,"zh":"到午饭时间了。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At lunch)","dir":"reply","prompt":"What do you have for lunch?","opts":["What do you have for lunch?","It is time for lunch.","I have some rice and meat.","Do you like vegetables?"],"a":2,"zh":"你午饭吃什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At lunch)","dir":"ask","prompt":"I have some rice and meat.","opts":["What else do you have?","What do you have for lunch?","Why do you like them?","Do you like vegetables?"],"a":3,"zh":"我吃一些米饭和肉。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At lunch)","dir":"reply","prompt":"Do you like vegetables?","opts":["Yes, I like vegetables.","It is time for lunch.","What do you have for lunch?","I have some rice and meat."],"a":0,"zh":"你喜欢蔬菜吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At lunch)","dir":"ask","prompt":"Yes, I like vegetables.","opts":["What do you have for lunch?","Why do you like them?","Do you like vegetables?","What else do you have?"],"a":1,"zh":"是的，我喜欢蔬菜。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At lunch)","dir":"reply","prompt":"Why do you like them?","opts":["What do you have for lunch?","It is time for lunch.","They are healthy.","I have some rice and meat."],"a":2,"zh":"你为什么喜欢它们？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"},{"sit":"(At lunch)","dir":"ask","prompt":"They are healthy.","opts":["Why do you like them?","What do you have for lunch?","Do you like vegetables?","What else do you have?"],"a":3,"zh":"它们很健康。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At lunch)","dir":"reply","prompt":"What else do you have?","opts":["I have some fruit, too.","It is time for lunch.","What do you have for lunch?","I have some rice and meat."],"a":0,"zh":"你还有别的什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"}],"Unit 5":[{"sit":"(In Mike's room)","dir":"reply","prompt":"Where is your ball?","opts":["My ball is not here.","Is it under the chair?","Yes, it is under the chair.","Where is your cap?"],"a":0,"zh":"你的球在哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"Is it under the chair?","opts":["My ball is not here.","Yes, it is under the chair.","Is it under the chair?","Where is your cap?"],"a":1,"zh":"它在椅子下面吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"Where is your cap?","opts":["Is it under the chair?","My ball is not here.","I put my cap on the shelf.","Yes, it is under the chair."],"a":2,"zh":"你的帽子在哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"I put my cap on the shelf.","opts":["Yes, it is under the chair.","My ball is not here.","Is it under the chair?","Let's put them away."],"a":3,"zh":"我把帽子放在架子上了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"Let's put them away.","opts":["OK. I put the ball in the box.","My ball is not here.","Is it under the chair?","Yes, it is under the chair."],"a":0,"zh":"我们把它们收起来吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"OK. I put the ball in the box.","opts":["My ball is not here.","Great!","Is it under the chair?","Yes, it is under the chair."],"a":1,"zh":"好的。我把球放进盒子里。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In Mike's room)","dir":"reply","prompt":"Great!","opts":["Is it under the chair?","My ball is not here.","Now all my toys are in the box.","Yes, it is under the chair."],"a":2,"zh":"太好了！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 6":[{"sit":"(Counting at the party)","dir":"reply","prompt":"What can you see?","opts":["Let's count the apples.","How many apples are there?","There are fifteen apples.","How many bananas can you see?"],"a":0,"zh":"你能看到什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Counting at the party)","dir":"reply","prompt":"How many apples are there?","opts":["Let's count the apples.","There are fifteen apples.","How many apples are there?","How many bananas can you see?"],"a":1,"zh":"有多少个苹果？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How many</b>，回答里一定是一个“数字”，而且后面的名词用复数。"},{"sit":"(Counting at the party)","dir":"reply","prompt":"How many bananas can you see?","opts":["How many apples are there?","Let's count the apples.","I can see twenty bananas.","There are fifteen apples."],"a":2,"zh":"你能看到多少根香蕉？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How many</b>，回答里一定是一个“数字”，而且后面的名词用复数。"},{"sit":"(Counting at the party)","dir":"reply","prompt":"Can you count from one to twenty?","opts":["There are fifteen apples.","Let's count the apples.","How many apples are there?","Yes, I can count from one to twenty."],"a":3,"zh":"你能从一数到二十吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Counting at the party)","dir":"reply","prompt":"Yes, I can count from one to twenty.","opts":["I can count, too.","Let's count the apples.","How many apples are there?","There are fifteen apples."],"a":0,"zh":"能，我可以从一数到二十。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Counting at the party)","dir":"reply","prompt":"I can count, too.","opts":["Let's count the apples.","You can count very well, too.","How many apples are there?","There are fifteen apples."],"a":1,"zh":"我也会数。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"四下":{"Unit 1":[{"sit":"(In the classroom)","dir":"reply","prompt":"Look at our classroom. It is so messy.","opts":["Yes, it is not tidy.","What can you do?","I can clean the desks and chairs.","Can you clean them?"],"a":0,"zh":"看我们的教室。太乱了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What can you do?","opts":["Yes, it is not tidy.","I can clean the desks and chairs.","What can you do?","Can you clean them?"],"a":1,"zh":"你会做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Can you clean them?","opts":["What can you do?","Yes, it is not tidy.","Yes, I can. I can hand out the workbooks, too.","I can clean the desks and chairs."],"a":2,"zh":"你能把它们打扫干净吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Yes, I can. I can hand out the workbooks, too.","opts":["I can clean the desks and chairs.","Yes, it is not tidy.","What can you do?","Please turn off the light."],"a":3,"zh":"可以。我还能发练习册。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Please turn off the light.","opts":["OK. I will turn off the light.","Yes, it is not tidy.","What can you do?","I can clean the desks and chairs."],"a":0,"zh":"请关掉灯。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"OK. I will turn off the light.","opts":["Yes, it is not tidy.","Good job!","What can you do?","I can clean the desks and chairs."],"a":1,"zh":"好的。我来关灯。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Good job!","opts":["What can you do?","Yes, it is not tidy.","Great! Our classroom is tidy now.","I can clean the desks and chairs."],"a":2,"zh":"做得好！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 2":[{"sit":"(In the living room)","dir":"reply","prompt":"Amy, can I talk to you?","opts":["Yes, Mum. I want to watch TV.","Do your homework first, please.","OK. I will do my homework first.","Is the living room safe?"],"a":0,"zh":"艾米，我能跟你说句话吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(In the living room)","dir":"reply","prompt":"Yes, Mum. I want to watch TV.","opts":["Yes, Mum. I want to watch TV.","Do your homework first, please.","OK. I will do my homework first.","Is the living room safe?"],"a":1,"zh":"好的，妈妈。我想看电视。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the living room)","dir":"reply","prompt":"Do your homework first, please.","opts":["Do your homework first, please.","Yes, Mum. I want to watch TV.","OK. I will do my homework first.","Is the living room safe?"],"a":2,"zh":"请先做作业。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the living room)","dir":"reply","prompt":"Is the living room safe?","opts":["OK. I will do my homework first.","Yes, Mum. I want to watch TV.","Do your homework first, please.","Yes, it is. The kitchen is safe, too."],"a":3,"zh":"客厅安全吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the living room)","dir":"reply","prompt":"Can you help me?","opts":["I can wash the dishes.","Yes, Mum. I want to watch TV.","Do your homework first, please.","OK. I will do my homework first."],"a":0,"zh":"你能帮我吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the living room)","dir":"reply","prompt":"I can wash the dishes.","opts":["Yes, Mum. I want to watch TV.","You are helpful!","Do your homework first, please.","OK. I will do my homework first."],"a":1,"zh":"我会洗碗。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the living room)","dir":"reply","prompt":"You are helpful!","opts":["Do your homework first, please.","Yes, Mum. I want to watch TV.","Thank you, Mum!","OK. I will do my homework first."],"a":2,"zh":"你真帮忙！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(At home)","dir":"reply","prompt":"What time is it?","opts":["It is seven o'clock.","What time do you get up?","I get up at six.","When do you go to school?"],"a":0,"zh":"现在几点了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At home)","dir":"ask","prompt":"It is seven o'clock.","opts":["When do you go to school?","What time do you get up?","When do you have lunch?","When do you go to bed?"],"a":1,"zh":"现在七点了。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"What time do you get up?","opts":["What time do you get up?","It is seven o'clock.","I get up at six.","When do you go to school?"],"a":2,"zh":"你几点起床？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At home)","dir":"ask","prompt":"I get up at six.","opts":["When do you go to bed?","What time do you get up?","When do you have lunch?","When do you go to school?"],"a":3,"zh":"我六点起床。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"When do you go to school?","opts":["I go to school at seven.","It is seven o'clock.","What time do you get up?","I get up at six."],"a":0,"zh":"你什么时候去上学？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At home)","dir":"ask","prompt":"I go to school at seven.","opts":["What time do you get up?","When do you have lunch?","When do you go to school?","When do you go to bed?"],"a":1,"zh":"我七点去上学。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"When do you have lunch?","opts":["What time do you get up?","It is seven o'clock.","I have lunch at school.","I get up at six."],"a":2,"zh":"你什么时候吃午饭？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At home)","dir":"ask","prompt":"I have lunch at school.","opts":["When do you have lunch?","What time do you get up?","When do you go to school?","When do you go to bed?"],"a":3,"zh":"我在学校吃午饭。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"When do you go to bed?","opts":["I go to bed at nine. Good night, Mum!","It is seven o'clock.","What time do you get up?","I get up at six."],"a":0,"zh":"你什么时候睡觉？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"}],"Unit 4":[{"sit":"(In the shop)","dir":"reply","prompt":"Can I help you?","opts":["Yes. I want a skirt.","What about this one?","It is beautiful. How much is it?","It is eighty yuan."],"a":0,"zh":"需要我帮忙吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the shop)","dir":"reply","prompt":"It is beautiful. How much is it?","opts":["Yes. I want a skirt.","It is eighty yuan.","What about this one?","It is beautiful. How much is it?"],"a":1,"zh":"它很漂亮。多少钱？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How much</b>，回答里一定是“价钱”（… yuan）。"},{"sit":"(In the shop)","dir":"reply","prompt":"It is eighty yuan.","opts":["What about this one?","Yes. I want a skirt.","It is too expensive.","It is beautiful. How much is it?"],"a":2,"zh":"八十元。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"It is too expensive.","opts":["It is beautiful. How much is it?","Yes. I want a skirt.","What about this one?","This one is cheap."],"a":3,"zh":"太贵了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"It is cheap. Can I try it on?","opts":["Sure. Here you are.","Yes. I want a skirt.","What about this one?","It is beautiful. How much is it?"],"a":0,"zh":"这个便宜。我能试穿一下吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(In the shop)","dir":"reply","prompt":"Sure. Here you are.","opts":["Yes. I want a skirt.","Thank you!","What about this one?","It is beautiful. How much is it?"],"a":1,"zh":"当然。给你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 5":[{"sit":"(On the farm)","dir":"reply","prompt":"Welcome to my farm!","opts":["Wow! It is big.","What can you see?","I can see cows and horses.","Do you like animals?"],"a":0,"zh":"欢迎来到我的农场！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"ask","prompt":"Wow! It is big.","opts":["Do you like animals?","What can you see?","Yes, I like them. Can I feed the chickens?","Thank you. What are those?"],"a":1,"zh":"哇！它真大。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"reply","prompt":"What can you see?","opts":["What can you see?","Wow! It is big.","I can see cows and horses.","Do you like animals?"],"a":2,"zh":"你能看到什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On the farm)","dir":"ask","prompt":"I can see cows and horses.","opts":["Thank you. What are those?","What can you see?","Yes, I like them. Can I feed the chickens?","Do you like animals?"],"a":3,"zh":"我能看到奶牛和马。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"ask","prompt":"Do you like animals?","opts":["Yes, I like them. Can I feed the chickens?","What can you see?","Do you like animals?","Thank you. What are those?"],"a":0,"zh":"你喜欢动物吗？","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(On the farm)","dir":"reply","prompt":"Yes, I like them. Can I feed the chickens?","opts":["Wow! It is big.","Sure. Here is the food.","What can you see?","I can see cows and horses."],"a":1,"zh":"喜欢。我能喂鸡吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(On the farm)","dir":"ask","prompt":"Sure. Here is the food.","opts":["Do you like animals?","What can you see?","Thank you. What are those?","Yes, I like them. Can I feed the chickens?"],"a":2,"zh":"当然。食物在这里。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On the farm)","dir":"reply","prompt":"Thank you. What are those?","opts":["I can see cows and horses.","Wow! It is big.","What can you see?","They are tomatoes."],"a":3,"zh":"谢谢。那些是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On the farm)","dir":"reply","prompt":"They are tomatoes.","opts":["They are big!","Wow! It is big.","What can you see?","I can see cows and horses."],"a":0,"zh":"它们是西红柿。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 6":[{"sit":"(At the table)","dir":"reply","prompt":"Amy, can you help me?","opts":["OK. I can set the table.","What do you need?","I need a bowl and a spoon.","Here you are."],"a":0,"zh":"艾米，你能帮我吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(At the table)","dir":"reply","prompt":"What do you need?","opts":["OK. I can set the table.","I need a bowl and a spoon.","What do you need?","Here you are."],"a":1,"zh":"你需要什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At the table)","dir":"reply","prompt":"I need a bowl and a spoon.","opts":["What do you need?","OK. I can set the table.","Here you are.","I need a bowl and a spoon."],"a":2,"zh":"我需要一个碗和一把勺子。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the table)","dir":"reply","prompt":"Here you are.","opts":["I need a bowl and a spoon.","OK. I can set the table.","What do you need?","Thank you. The soup is delicious!"],"a":3,"zh":"给你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the table)","dir":"reply","prompt":"Can you clear the table after dinner?","opts":["Yes, I can clear the table.","OK. I can set the table.","What do you need?","I need a bowl and a spoon."],"a":0,"zh":"晚饭后你能收拾桌子吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the table)","dir":"reply","prompt":"Yes, I can clear the table.","opts":["OK. I can set the table.","You are helpful.","What do you need?","I need a bowl and a spoon."],"a":1,"zh":"能，我会收拾桌子。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the table)","dir":"reply","prompt":"You are helpful.","opts":["What do you need?","OK. I can set the table.","You are welcome, Mum.","I need a bowl and a spoon."],"a":2,"zh":"你真帮忙。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"五上":{"Unit 1":[{"sit":"(Talking about a new friend)","dir":"reply","prompt":"Who is that boy?","opts":["He is my new friend, Tom.","What's he like?","He is clever and hard-working.","What can he do?"],"a":0,"zh":"那个男孩是谁？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(Talking about a new friend)","dir":"reply","prompt":"What's he like?","opts":["He is my new friend, Tom.","He is clever and hard-working.","What's he like?","What can he do?"],"a":1,"zh":"他是什么样的？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What's … like</b>，回答里一定是形容词（tall / kind / quiet / hard-working）。"},{"sit":"(Talking about a new friend)","dir":"reply","prompt":"What can he do?","opts":["What's he like?","He is my new friend, Tom.","He can play chess very well.","He is clever and hard-working."],"a":2,"zh":"他会做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about a new friend)","dir":"reply","prompt":"Is he good at it?","opts":["He is clever and hard-working.","He is my new friend, Tom.","What's he like?","Yes, he is good at it."],"a":3,"zh":"他擅长这个吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about a new friend)","dir":"reply","prompt":"Yes, he is good at it.","opts":["I like chess, too.","He is my new friend, Tom.","What's he like?","He is clever and hard-working."],"a":0,"zh":"是的，他很擅长。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a new friend)","dir":"reply","prompt":"I like chess, too.","opts":["He is my new friend, Tom.","Me too. Let's play with him.","What's he like?","He is clever and hard-working."],"a":1,"zh":"我也喜欢国际象棋。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 2":[{"sit":"(At school)","dir":"reply","prompt":"What's the matter? You look sad.","opts":["I lost my homework.","Are you worried?","Yes. My teacher will be angry.","Don't worry."],"a":0,"zh":"怎么了？你看起来很难过。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"reply","prompt":"Are you worried?","opts":["I lost my homework.","Yes. My teacher will be angry.","Are you worried?","Don't worry."],"a":1,"zh":"你担心吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At school)","dir":"reply","prompt":"Yes. My teacher will be angry.","opts":["Are you worried?","I lost my homework.","Don't worry.","Yes. My teacher will be angry."],"a":2,"zh":"是的。我的老师会生气。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Thank you. Can I help you?","opts":["Yes. My teacher will be angry.","I lost my homework.","Are you worried?","You can look for it in the classroom."],"a":3,"zh":"谢谢。我能帮你吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(At school)","dir":"reply","prompt":"You can look for it in the classroom.","opts":["Let's go and find it.","I lost my homework.","Are you worried?","Yes. My teacher will be angry."],"a":0,"zh":"你可以在教室里找一找。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Let's go and find it.","opts":["I lost my homework.","Let's go together.","Are you worried?","Yes. My teacher will be angry."],"a":1,"zh":"我们一起去找吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Let's go together.","opts":["Are you worried?","I lost my homework.","OK!","Yes. My teacher will be angry."],"a":2,"zh":"我们一起走吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(At school)","dir":"reply","prompt":"What do you have on Mondays?","opts":["I have maths and English.","What's your favourite day?","My favourite day is Friday.","Why?"],"a":0,"zh":"你们星期一有什么课？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"ask","prompt":"I have maths and English.","opts":["Why?","What's your favourite day?","When do you have music?","Do you like it?"],"a":1,"zh":"我有数学和英语课。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"What's your favourite day?","opts":["What's your favourite day?","I have maths and English.","My favourite day is Friday.","Why?"],"a":2,"zh":"你最喜欢哪一天？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"ask","prompt":"My favourite day is Friday.","opts":["Do you like it?","What's your favourite day?","When do you have music?","Why?"],"a":3,"zh":"我最喜欢星期五。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Why?","opts":["Because I have art on Friday.","I have maths and English.","What's your favourite day?","My favourite day is Friday."],"a":0,"zh":"为什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"},{"sit":"(At school)","dir":"ask","prompt":"Because I have art on Friday.","opts":["What's your favourite day?","When do you have music?","Why?","Do you like it?"],"a":1,"zh":"因为星期五我有美术课。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"When do you have music?","opts":["What's your favourite day?","I have maths and English.","We have music on Thursday.","My favourite day is Friday."],"a":2,"zh":"你们什么时候上音乐课？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At school)","dir":"ask","prompt":"We have music on Thursday.","opts":["When do you have music?","What's your favourite day?","Why?","Do you like it?"],"a":3,"zh":"我们星期四上音乐课。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Do you like it?","opts":["Yes, I like music very much.","I have maths and English.","What's your favourite day?","My favourite day is Friday."],"a":0,"zh":"你喜欢它吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 4":[{"sit":"(At home)","dir":"reply","prompt":"What's wrong? You look tired.","opts":["I have a cold.","Can I stay at home?","I don't want to go to school.","You should rest at home."],"a":0,"zh":"怎么了？你看起来很累。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At home)","dir":"reply","prompt":"Can I stay at home?","opts":["I have a cold.","I don't want to go to school.","Can I stay at home?","You should rest at home."],"a":1,"zh":"我可以待在家里吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At home)","dir":"reply","prompt":"I don't want to go to school.","opts":["Can I stay at home?","I have a cold.","You should rest at home.","I don't want to go to school."],"a":2,"zh":"我不想去上学。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"You should rest at home.","opts":["I don't want to go to school.","I have a cold.","Can I stay at home?","OK. You should drink more water."],"a":3,"zh":"你应该在家休息。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"OK. You should drink more water.","opts":["You should drink more water.","I have a cold.","Can I stay at home?","I don't want to go to school."],"a":0,"zh":"好的。你应该多喝水。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"You should drink more water.","opts":["I have a cold.","I will. Thank you, Mum.","Can I stay at home?","I don't want to go to school."],"a":1,"zh":"你应该多喝水。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"I will. Thank you, Mum.","opts":["Can I stay at home?","I have a cold.","Good boy.","I don't want to go to school."],"a":2,"zh":"我会的。谢谢你，妈妈。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"Good boy.","opts":["I don't want to go to school.","I have a cold.","Can I stay at home?","Thanks, Mum."],"a":3,"zh":"好孩子。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 5":[{"sit":"(At the restaurant)","dir":"reply","prompt":"Can I help you?","opts":["I am hungry.","What would you like to eat?","I'd like some beef and rice.","Would you like some tea?"],"a":0,"zh":"需要我帮忙吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the restaurant)","dir":"reply","prompt":"What would you like to eat?","opts":["I am hungry.","I'd like some beef and rice.","What would you like to eat?","Would you like some tea?"],"a":1,"zh":"你想吃什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What's … like</b>，回答里一定是形容词（tall / kind / quiet / hard-working）。"},{"sit":"(At the restaurant)","dir":"reply","prompt":"Would you like some tea?","opts":["What would you like to eat?","I am hungry.","Yes, please. A cup of tea.","I'd like some beef and rice."],"a":2,"zh":"你想喝点茶吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(At the restaurant)","dir":"reply","prompt":"Yes, please. A cup of tea.","opts":["I'd like some beef and rice.","I am hungry.","What would you like to eat?","Here you are."],"a":3,"zh":"好的，谢谢。来一杯茶。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the restaurant)","dir":"reply","prompt":"Here you are.","opts":["Thank you. The food is delicious!","I am hungry.","What would you like to eat?","I'd like some beef and rice."],"a":0,"zh":"给你。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the restaurant)","dir":"reply","prompt":"Are you full?","opts":["I am hungry.","Yes, I am full.","What would you like to eat?","I'd like some beef and rice."],"a":1,"zh":"你吃饱了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 6":[{"sit":"(Planning a trip)","dir":"reply","prompt":"Where shall we go this weekend?","opts":["Let's go to the nature park.","Is there a forest in the park?","Yes, there is a big forest.","What else is in the park?"],"a":0,"zh":"这个周末我们去哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(Planning a trip)","dir":"reply","prompt":"Is there a forest in the park?","opts":["Let's go to the nature park.","Yes, there is a big forest.","Is there a forest in the park?","What else is in the park?"],"a":1,"zh":"公园里有森林吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Planning a trip)","dir":"reply","prompt":"What else is in the park?","opts":["Is there a forest in the park?","Let's go to the nature park.","There is a famous waterfall, too.","Yes, there is a big forest."],"a":2,"zh":"公园里还有别的什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Planning a trip)","dir":"reply","prompt":"What's the weather like tomorrow?","opts":["Yes, there is a big forest.","Let's go to the nature park.","Is there a forest in the park?","It will be rainy tomorrow."],"a":3,"zh":"明天天气怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Planning a trip)","dir":"reply","prompt":"It will be rainy tomorrow.","opts":["Then we should bring an umbrella.","Let's go to the nature park.","Is there a forest in the park?","Yes, there is a big forest."],"a":0,"zh":"明天会下雨。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Planning a trip)","dir":"reply","prompt":"Then we should bring an umbrella.","opts":["Let's go to the nature park.","Good idea. Let's bring our raincoats.","Is there a forest in the park?","Yes, there is a big forest."],"a":1,"zh":"那我们应该带把伞。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"五下":{"Unit 1":[{"sit":"(At school)","dir":"reply","prompt":"When do you get up?","opts":["I get up at six.","When do you eat breakfast?","I eat breakfast at seven.","When do you go to school?"],"a":0,"zh":"你几点起床？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At school)","dir":"ask","prompt":"I get up at six.","opts":["When do you go to school?","When do you eat breakfast?","What do you do after school?","Why do you like sports?"],"a":1,"zh":"我六点起床。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"When do you eat breakfast?","opts":["When do you eat breakfast?","I get up at six.","I eat breakfast at seven.","When do you go to school?"],"a":2,"zh":"你什么时候吃早饭？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At school)","dir":"ask","prompt":"I eat breakfast at seven.","opts":["Why do you like sports?","When do you eat breakfast?","What do you do after school?","When do you go to school?"],"a":3,"zh":"我七点吃早饭。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"When do you go to school?","opts":["I go to school at seven thirty.","I get up at six.","When do you eat breakfast?","I eat breakfast at seven."],"a":0,"zh":"你什么时候去上学？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(At school)","dir":"ask","prompt":"I go to school at seven thirty.","opts":["When do you eat breakfast?","What do you do after school?","When do you go to school?","Why do you like sports?"],"a":1,"zh":"我七点半去上学。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"What do you do after school?","opts":["When do you eat breakfast?","I get up at six.","I often play sports after school.","I eat breakfast at seven."],"a":2,"zh":"你放学后做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At school)","dir":"ask","prompt":"I often play sports after school.","opts":["What do you do after school?","When do you eat breakfast?","When do you go to school?","Why do you like sports?"],"a":3,"zh":"我放学后经常做运动。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At school)","dir":"reply","prompt":"Why do you like sports?","opts":["Because it is fun.","I get up at six.","When do you eat breakfast?","I eat breakfast at seven."],"a":0,"zh":"你为什么喜欢运动？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"}],"Unit 2":[{"sit":"(Talking about seasons)","dir":"reply","prompt":"Which season do you like best?","opts":["I like autumn best.","Why?","Because it is cool.","What can you do in autumn?"],"a":0,"zh":"你最喜欢哪个季节？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Which</b>，回答就是被选中的那一个，往往会重复那个词。"},{"sit":"(Talking about seasons)","dir":"reply","prompt":"Why?","opts":["I like autumn best.","Because it is cool.","Why?","What can you do in autumn?"],"a":1,"zh":"为什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"},{"sit":"(Talking about seasons)","dir":"reply","prompt":"What can you do in autumn?","opts":["Why?","I like autumn best.","I can pick apples.","Because it is cool."],"a":2,"zh":"秋天你能做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about seasons)","dir":"reply","prompt":"I can pick apples.","opts":["Because it is cool.","I like autumn best.","Why?","We can make a snowman in winter."],"a":3,"zh":"我可以摘苹果。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about seasons)","dir":"reply","prompt":"We can make a snowman in winter.","opts":["I like winter, too. Let's go and pick apples now.","I like autumn best.","Why?","Because it is cool."],"a":0,"zh":"冬天我们可以堆雪人。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about seasons)","dir":"reply","prompt":"I like winter, too. Let's go and pick apples now.","opts":["I like autumn best.","Yes, let's go.","Why?","Because it is cool."],"a":1,"zh":"我也喜欢冬天。我们现在去摘苹果吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(Talking about school events)","dir":"reply","prompt":"When is the sports meet?","opts":["It is in April.","What else do we have?","We have a school trip, too.","When is the school trip?"],"a":0,"zh":"运动会什么时候举行？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(Talking about school events)","dir":"ask","prompt":"It is in April.","opts":["When is the school trip?","What else do we have?","Do you like the sports meet?","Yes, I like it. When is Christmas?"],"a":1,"zh":"在四月。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school events)","dir":"reply","prompt":"What else do we have?","opts":["What else do we have?","It is in April.","We have a school trip, too.","When is the school trip?"],"a":2,"zh":"我们还有别的什么活动？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about school events)","dir":"ask","prompt":"We have a school trip, too.","opts":["Yes, I like it. When is Christmas?","What else do we have?","Do you like the sports meet?","When is the school trip?"],"a":3,"zh":"我们还有一次学校郊游。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school events)","dir":"reply","prompt":"When is the school trip?","opts":["It is in May.","It is in April.","What else do we have?","We have a school trip, too."],"a":0,"zh":"学校郊游什么时候？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(Talking about school events)","dir":"ask","prompt":"It is in May.","opts":["What else do we have?","Do you like the sports meet?","When is the school trip?","Yes, I like it. When is Christmas?"],"a":1,"zh":"在五月。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school events)","dir":"ask","prompt":"Do you like the sports meet?","opts":["When is the school trip?","What else do we have?","Yes, I like it. When is Christmas?","Do you like the sports meet?"],"a":2,"zh":"你喜欢运动会吗？","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about school events)","dir":"reply","prompt":"Yes, I like it. When is Christmas?","opts":["We have a school trip, too.","It is in April.","What else do we have?","It is in December."],"a":3,"zh":"喜欢。圣诞节是什么时候？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"}],"Unit 4":[{"sit":"(Talking about a birthday)","dir":"reply","prompt":"When is your birthday?","opts":["It is on the third of May.","What will you do?","I will have a party.","Can I come?"],"a":0,"zh":"你的生日是什么时候？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(Talking about a birthday)","dir":"reply","prompt":"What will you do?","opts":["It is on the third of May.","I will have a party.","What will you do?","Can I come?"],"a":1,"zh":"你会做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about a birthday)","dir":"reply","prompt":"Can I come?","opts":["What will you do?","It is on the third of May.","Yes, you can come.","I will have a party."],"a":2,"zh":"我可以来吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about a birthday)","dir":"reply","prompt":"When does it start?","opts":["I will have a party.","It is on the third of May.","What will you do?","It starts at six."],"a":3,"zh":"它什么时候开始？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>When / What time</b>，回答里一定是一个“时间”（at six / in May / on Monday）。"},{"sit":"(Talking about a birthday)","dir":"reply","prompt":"It starts at six.","opts":["See you on the third!","It is on the third of May.","What will you do?","I will have a party."],"a":0,"zh":"六点开始。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a birthday)","dir":"reply","prompt":"See you on the third!","opts":["It is on the third of May.","See you!","What will you do?","I will have a party."],"a":1,"zh":"三号见！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 5":[{"sit":"(In the classroom)","dir":"reply","prompt":"Whose ball is this?","opts":["It is mine.","Is it yours?","Yes, I like it.","What is Sarah doing?"],"a":0,"zh":"这是谁的球？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Whose</b>，回答里一定有“谁的”这类词：mine / yours / his / hers / theirs。"},{"sit":"(In the classroom)","dir":"ask","prompt":"It is mine.","opts":["What is Sarah doing?","Is it yours?","Whose book is it?","What are they doing?"],"a":1,"zh":"是我的。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Is it yours?","opts":["Is it yours?","It is mine.","Yes, I like it.","What is Sarah doing?"],"a":2,"zh":"它是你的吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the classroom)","dir":"ask","prompt":"Yes, I like it.","opts":["What are they doing?","Is it yours?","Whose book is it?","What is Sarah doing?"],"a":3,"zh":"是的，我喜欢它。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What is Sarah doing?","opts":["She is reading a book.","It is mine.","Is it yours?","Yes, I like it."],"a":0,"zh":"萨拉在做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the classroom)","dir":"ask","prompt":"She is reading a book.","opts":["Is it yours?","Whose book is it?","What is Sarah doing?","What are they doing?"],"a":1,"zh":"她在读书。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"Whose book is it?","opts":["Is it yours?","It is mine.","It is hers.","Yes, I like it."],"a":2,"zh":"这是谁的书？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Whose</b>，回答里一定有“谁的”这类词：mine / yours / his / hers / theirs。"},{"sit":"(In the classroom)","dir":"ask","prompt":"It is hers.","opts":["Whose book is it?","Is it yours?","What is Sarah doing?","What are they doing?"],"a":3,"zh":"是她的。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the classroom)","dir":"reply","prompt":"What are they doing?","opts":["They are playing football.","It is mine.","Is it yours?","Yes, I like it."],"a":0,"zh":"他们在做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"}],"Unit 6":[{"sit":"(In the library)","dir":"reply","prompt":"Miss Li: Don't talk loudly in the library.","opts":["Sorry, Miss Li.","Miss Li: Please talk quietly.","OK. We will talk quietly.","Miss Li: What are you doing?"],"a":0,"zh":"李老师：不要在图书馆大声说话。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the library)","dir":"reply","prompt":"Sorry, Miss Li.","opts":["Sorry, Miss Li.","Miss Li: Please talk quietly.","OK. We will talk quietly.","Miss Li: What are you doing?"],"a":1,"zh":"对不起，李老师。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the library)","dir":"reply","prompt":"Miss Li: Please talk quietly.","opts":["Miss Li: Please talk quietly.","Sorry, Miss Li.","OK. We will talk quietly.","Miss Li: What are you doing?"],"a":2,"zh":"李老师：请小声说话。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the library)","dir":"reply","prompt":"Miss Li: What are you doing?","opts":["OK. We will talk quietly.","Sorry, Miss Li.","Miss Li: Please talk quietly.","We are reading books."],"a":3,"zh":"李老师：你们在做什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(In the library)","dir":"reply","prompt":"Miss Li: Are you taking turns?","opts":["Yes, we take turns to read.","Sorry, Miss Li.","Miss Li: Please talk quietly.","OK. We will talk quietly."],"a":0,"zh":"李老师：你们是轮流来的吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(In the library)","dir":"reply","prompt":"Yes, we take turns to read.","opts":["Sorry, Miss Li.","Miss Li: Good! You are helpful.","Miss Li: Please talk quietly.","OK. We will talk quietly."],"a":1,"zh":"是的，我们轮流读。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the library)","dir":"reply","prompt":"Miss Li: Good! You are helpful.","opts":["Miss Li: Please talk quietly.","Sorry, Miss Li.","Thank you, Miss Li.","OK. We will talk quietly."],"a":2,"zh":"李老师：很好！你们真帮忙。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"六上":{"Unit 1":[{"sit":"(Talking about a trip)","dir":"reply","prompt":"Where did you go last year?","opts":["I went to Beijing last year.","What did you see?","I saw the Great Wall.","Was it wonderful?"],"a":0,"zh":"你去年去了哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(Talking about a trip)","dir":"ask","prompt":"I went to Beijing last year.","opts":["Was it wonderful?","What did you see?","What did you eat?","Did you take photos?"],"a":1,"zh":"我去年去了北京。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a trip)","dir":"reply","prompt":"What did you see?","opts":["What did you see?","I went to Beijing last year.","I saw the Great Wall.","Was it wonderful?"],"a":2,"zh":"你看到了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about a trip)","dir":"ask","prompt":"I saw the Great Wall.","opts":["Did you take photos?","What did you see?","What did you eat?","Was it wonderful?"],"a":3,"zh":"我看到了长城。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a trip)","dir":"reply","prompt":"Was it wonderful?","opts":["Yes, it was wonderful.","I went to Beijing last year.","What did you see?","I saw the Great Wall."],"a":0,"zh":"它很棒吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about a trip)","dir":"ask","prompt":"Yes, it was wonderful.","opts":["What did you see?","What did you eat?","Was it wonderful?","Did you take photos?"],"a":1,"zh":"是的，它非常棒。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a trip)","dir":"reply","prompt":"What did you eat?","opts":["What did you see?","I went to Beijing last year.","I ate Beijing duck.","I saw the Great Wall."],"a":2,"zh":"你吃了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about a trip)","dir":"ask","prompt":"I ate Beijing duck.","opts":["What did you eat?","What did you see?","Was it wonderful?","Did you take photos?"],"a":3,"zh":"我吃了北京烤鸭。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a trip)","dir":"reply","prompt":"Did you take photos?","opts":["Yes, I took many photos.","I went to Beijing last year.","What did you see?","I saw the Great Wall."],"a":0,"zh":"你拍照了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}],"Unit 2":[{"sit":"(After the sports meet)","dir":"reply","prompt":"What did you do yesterday?","opts":["We had a sports meet yesterday.","Who ran very fast?","Tom ran very fast.","Did he win?"],"a":0,"zh":"你昨天做了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(After the sports meet)","dir":"ask","prompt":"We had a sports meet yesterday.","opts":["Did he win?","Who ran very fast?","Did you cheer for him?","How was it?"],"a":1,"zh":"我们昨天开了运动会。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(After the sports meet)","dir":"reply","prompt":"Who ran very fast?","opts":["Who ran very fast?","We had a sports meet yesterday.","Tom ran very fast.","Did he win?"],"a":2,"zh":"谁跑得很快？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Who</b>，回答里一定是一个“人”——名字、身份或称呼（Mike / my teacher / a doctor）。"},{"sit":"(After the sports meet)","dir":"ask","prompt":"Tom ran very fast.","opts":["How was it?","Who ran very fast?","Did you cheer for him?","Did he win?"],"a":3,"zh":"汤姆跑得很快。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(After the sports meet)","dir":"reply","prompt":"Did he win?","opts":["He won the race.","We had a sports meet yesterday.","Who ran very fast?","Tom ran very fast."],"a":0,"zh":"他赢了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(After the sports meet)","dir":"ask","prompt":"He won the race.","opts":["Who ran very fast?","Did you cheer for him?","Did he win?","How was it?"],"a":1,"zh":"他赢了比赛。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(After the sports meet)","dir":"reply","prompt":"Did you cheer for him?","opts":["Who ran very fast?","We had a sports meet yesterday.","Yes, we cheered for him.","Tom ran very fast."],"a":2,"zh":"你们为他加油了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(After the sports meet)","dir":"ask","prompt":"Yes, we cheered for him.","opts":["Did you cheer for him?","Who ran very fast?","Did he win?","How was it?"],"a":3,"zh":"是的，我们为他加油了。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(After the sports meet)","dir":"reply","prompt":"How was it?","opts":["It was wonderful.","We had a sports meet yesterday.","Who ran very fast?","Tom ran very fast."],"a":0,"zh":"它怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"}],"Unit 3":[{"sit":"(At home)","dir":"reply","prompt":"What's the matter?","opts":["I am ill, Mum.","You should see a doctor.","I have a fever and a headache.","Do you want to rest?"],"a":0,"zh":"怎么了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(At home)","dir":"reply","prompt":"I am ill, Mum.","opts":["I am ill, Mum.","You should see a doctor.","I have a fever and a headache.","Do you want to rest?"],"a":1,"zh":"妈妈，我病了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"You should see a doctor.","opts":["You should see a doctor.","I am ill, Mum.","I have a fever and a headache.","Do you want to rest?"],"a":2,"zh":"你应该去看医生。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"Do you want to rest?","opts":["I have a fever and a headache.","I am ill, Mum.","You should see a doctor.","Yes, I want to rest."],"a":3,"zh":"你想休息吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At home)","dir":"reply","prompt":"Yes, I want to rest.","opts":["You should drink more water and stay in bed.","I am ill, Mum.","You should see a doctor.","I have a fever and a headache."],"a":0,"zh":"是的，我想休息。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"You should drink more water and stay in bed.","opts":["I am ill, Mum.","OK. Thank you, Mum.","You should see a doctor.","I have a fever and a headache."],"a":1,"zh":"你应该多喝水，躺在床上休息。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"OK. Thank you, Mum.","opts":["You should see a doctor.","I am ill, Mum.","Don't stay up late.","I have a fever and a headache."],"a":2,"zh":"好的。谢谢你，妈妈。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At home)","dir":"reply","prompt":"Don't stay up late.","opts":["I have a fever and a headache.","I am ill, Mum.","You should see a doctor.","I will."],"a":3,"zh":"不要熬夜。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 4":[{"sit":"(In the shop)","dir":"reply","prompt":"How much is it?","opts":["It is twenty yuan.","Is it on sale?","Yes, it is on sale today.","It is still expensive."],"a":0,"zh":"它多少钱？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>How much</b>，回答里一定是“价钱”（… yuan）。"},{"sit":"(In the shop)","dir":"reply","prompt":"Is it on sale?","opts":["It is twenty yuan.","Yes, it is on sale today.","Is it on sale?","It is still expensive."],"a":1,"zh":"它在打折吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(In the shop)","dir":"reply","prompt":"Yes, it is on sale today.","opts":["Is it on sale?","It is twenty yuan.","It is still expensive.","Yes, it is on sale today."],"a":2,"zh":"是的，今天打折。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"It is still expensive.","opts":["Yes, it is on sale today.","It is twenty yuan.","Is it on sale?","I have only ten yuan."],"a":3,"zh":"还是太贵了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"I have only ten yuan.","opts":["I have ten yuan, too.","It is twenty yuan.","Is it on sale?","Yes, it is on sale today."],"a":0,"zh":"我只有十元钱。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"I have ten yuan, too.","opts":["It is twenty yuan.","Let's save up our money.","Is it on sale?","Yes, it is on sale today."],"a":1,"zh":"我也只有十元。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"Let's save up our money.","opts":["Is it on sale?","It is twenty yuan.","We can buy it next week.","Yes, it is on sale today."],"a":2,"zh":"我们一起存钱吧。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(In the shop)","dir":"reply","prompt":"We can buy it next week.","opts":["Yes, it is on sale today.","It is twenty yuan.","Is it on sale?","Good idea."],"a":3,"zh":"我们下周可以买它。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 5":[{"sit":"(Talking about space)","dir":"reply","prompt":"What is that?","opts":["It is a space station.","Is there air in space?","There is no air in space.","Is the earth a planet?"],"a":0,"zh":"那是什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about space)","dir":"reply","prompt":"Is there air in space?","opts":["It is a space station.","There is no air in space.","Is there air in space?","Is the earth a planet?"],"a":1,"zh":"太空里有空气吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about space)","dir":"reply","prompt":"Is the earth a planet?","opts":["Is there air in space?","It is a space station.","Yes, the earth is a planet.","There is no air in space."],"a":2,"zh":"地球是一颗行星吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about space)","dir":"reply","prompt":"What do you want to be?","opts":["There is no air in space.","It is a space station.","Is there air in space?","I want to be an astronaut."],"a":3,"zh":"你长大想当什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about space)","dir":"reply","prompt":"I want to be an astronaut.","opts":["You should work hard.","It is a space station.","Is there air in space?","There is no air in space."],"a":0,"zh":"我想当一名宇航员。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about space)","dir":"reply","prompt":"You should work hard.","opts":["It is a space station.","I will work hard.","Is there air in space?","There is no air in space."],"a":1,"zh":"你应该努力学习。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 6":[{"sit":"(Talking about energy)","dir":"reply","prompt":"What power can we use?","opts":["Solar power.","Why do you like it?","Because it is clean.","Should we save energy?"],"a":0,"zh":"我们可以用什么能源？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about energy)","dir":"reply","prompt":"Why do you like it?","opts":["Solar power.","Because it is clean.","Why do you like it?","Should we save energy?"],"a":1,"zh":"你为什么喜欢它？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Why</b>，回答里一定有 <b>Because …</b>。"},{"sit":"(Talking about energy)","dir":"reply","prompt":"Should we save energy?","opts":["Why do you like it?","Solar power.","Yes, we should save energy.","Because it is clean."],"a":2,"zh":"我们应该节约能源吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(Talking about energy)","dir":"reply","prompt":"What do you do to save energy?","opts":["Because it is clean.","Solar power.","Why do you like it?","I turn off the light."],"a":3,"zh":"你做什么来节约能源？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about energy)","dir":"reply","prompt":"I turn off the light.","opts":["We can use less water.","Solar power.","Why do you like it?","Because it is clean."],"a":0,"zh":"我会关灯。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about energy)","dir":"reply","prompt":"We can use less water.","opts":["Solar power.","Good idea.","Why do you like it?","Because it is clean."],"a":1,"zh":"我们可以少用一点水。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}]},"六下":{"Unit 1":[{"sit":"(At the museum)","dir":"reply","prompt":"How tall are you?","opts":["I am 1 metre tall.","Are you taller than me?","Yes, I am taller than you.","Are you heavier than me?"],"a":0,"zh":"你有多高？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(At the museum)","dir":"reply","prompt":"Are you taller than me?","opts":["I am 1 metre tall.","Yes, I am taller than you.","Are you taller than me?","Are you heavier than me?"],"a":1,"zh":"你比我高吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the museum)","dir":"reply","prompt":"Are you heavier than me?","opts":["Are you taller than me?","I am 1 metre tall.","I am heavier, too.","Yes, I am taller than you."],"a":2,"zh":"你比我重吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(At the museum)","dir":"reply","prompt":"I am heavier, too.","opts":["Yes, I am taller than you.","I am 1 metre tall.","Are you taller than me?","Look at that dinosaur!"],"a":3,"zh":"我也更重。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the museum)","dir":"reply","prompt":"Look at that dinosaur!","opts":["This dinosaur is very tall.","I am 1 metre tall.","Are you taller than me?","Yes, I am taller than you."],"a":0,"zh":"看那只恐龙！","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(At the museum)","dir":"reply","prompt":"How tall is that dinosaur?","opts":["I am 1 metre tall.","It is about 10 metres.","Are you taller than me?","Yes, I am taller than you."],"a":1,"zh":"那只恐龙有多高？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"}],"Unit 2":[{"sit":"(On Monday morning)","dir":"reply","prompt":"How was your weekend?","opts":["It was not very good.","What was the matter?","I had a cold.","What did you do?"],"a":0,"zh":"你周末过得怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(On Monday morning)","dir":"reply","prompt":"What was the matter?","opts":["It was not very good.","I had a cold.","What was the matter?","What did you do?"],"a":1,"zh":"怎么了？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On Monday morning)","dir":"reply","prompt":"What did you do?","opts":["What was the matter?","It was not very good.","I stayed at home and slept.","I had a cold."],"a":2,"zh":"你做了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(On Monday morning)","dir":"reply","prompt":"Are you better now?","opts":["I had a cold.","It was not very good.","What was the matter?","Yes, I am better now."],"a":3,"zh":"你现在好些了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(On Monday morning)","dir":"reply","prompt":"Yes, I am better now.","opts":["I hope you feel better soon.","It was not very good.","What was the matter?","I had a cold."],"a":0,"zh":"是的，我现在好些了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(On Monday morning)","dir":"reply","prompt":"I hope you feel better soon.","opts":["It was not very good.","Thank you.","What was the matter?","I had a cold."],"a":1,"zh":"希望你快点好起来。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"}],"Unit 3":[{"sit":"(Talking about a holiday)","dir":"reply","prompt":"Where did you go last summer?","opts":["I went to Turpan.","How did you go there?","I went there by train.","What did you do there?"],"a":0,"zh":"你去年夏天去了哪里？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>Where</b>，回答里一定是一个“地点”（park / school / home / the zoo）。"},{"sit":"(Talking about a holiday)","dir":"ask","prompt":"I went to Turpan.","opts":["What did you do there?","How did you go there?","Did you eat delicious food?","How was your trip?"],"a":1,"zh":"我去了吐鲁番。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a holiday)","dir":"reply","prompt":"How did you go there?","opts":["How did you go there?","I went to Turpan.","I went there by train.","What did you do there?"],"a":2,"zh":"你们怎么去那里的？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"},{"sit":"(Talking about a holiday)","dir":"ask","prompt":"I went there by train.","opts":["How was your trip?","How did you go there?","Did you eat delicious food?","What did you do there?"],"a":3,"zh":"我坐火车去的。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a holiday)","dir":"reply","prompt":"What did you do there?","opts":["I rode a horse and took many pictures.","I went to Turpan.","How did you go there?","I went there by train."],"a":0,"zh":"你在那里做了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about a holiday)","dir":"ask","prompt":"I rode a horse and took many pictures.","opts":["How did you go there?","Did you eat delicious food?","What did you do there?","How was your trip?"],"a":1,"zh":"我骑了马，还拍了很多照片。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a holiday)","dir":"reply","prompt":"Did you eat delicious food?","opts":["How did you go there?","I went to Turpan.","Yes, the food was delicious.","I went there by train."],"a":2,"zh":"你吃到好吃的了吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"},{"sit":"(Talking about a holiday)","dir":"ask","prompt":"Yes, the food was delicious.","opts":["Did you eat delicious food?","How did you go there?","What did you do there?","How was your trip?"],"a":3,"zh":"是的，那里的食物很好吃。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about a holiday)","dir":"reply","prompt":"How was your trip?","opts":["It was wonderful.","I went to Turpan.","How did you go there?","I went there by train."],"a":0,"zh":"你的旅行怎么样？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干本身是个问句：先看它问的是<b>什么词</b>，再对照其它选项。"}],"Unit 4":[{"sit":"(Talking about school)","dir":"reply","prompt":"Your school is different now.","opts":["My school is very different now.","What was your school like before?","There was no gym before.","What is there now?"],"a":0,"zh":"你的学校现在不一样了。","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school)","dir":"ask","prompt":"My school is very different now.","opts":["What is there now?","What was your school like before?","What did you do after school?","Do you like your school?"],"a":1,"zh":"我的学校现在变化很大。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school)","dir":"reply","prompt":"What was your school like before?","opts":["What was your school like before?","My school is very different now.","There was no gym before.","What is there now?"],"a":2,"zh":"你的学校以前是什么样的？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about school)","dir":"ask","prompt":"There was no gym before.","opts":["Do you like your school?","What was your school like before?","What did you do after school?","What is there now?"],"a":3,"zh":"以前没有体育馆。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school)","dir":"reply","prompt":"What is there now?","opts":["Now there is a big gym.","My school is very different now.","What was your school like before?","There was no gym before."],"a":0,"zh":"现在有什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about school)","dir":"ask","prompt":"Now there is a big gym.","opts":["What was your school like before?","What did you do after school?","What is there now?","Do you like your school?"],"a":1,"zh":"现在有一个大体育馆。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school)","dir":"reply","prompt":"What did you do after school?","opts":["What was your school like before?","My school is very different now.","I go cycling after school.","There was no gym before."],"a":2,"zh":"你放学后做了什么？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>问句里有 <b>What</b>，回答里是一个“东西/事情”（a book / English / play football）。"},{"sit":"(Talking about school)","dir":"ask","prompt":"I go cycling after school.","opts":["What did you do after school?","What was your school like before?","What is there now?","Do you like your school?"],"a":3,"zh":"我放学后去骑车。","tip":"题干是一句<b>回答</b>，你要找出能问出这句话的问题。<br>题干是陈述句：顺着他的意思回一句——要么反问一句，要么告诉他一个信息。"},{"sit":"(Talking about school)","dir":"reply","prompt":"Do you like your school?","opts":["Yes, I like my school very much.","My school is very different now.","What was your school like before?","There was no gym before."],"a":0,"zh":"你喜欢你的学校吗？","tip":"题干是对方说的一句<b>话</b>，你要接一句合适的回应。<br>这是一句<b>一般疑问句</b>（Is / Do / Can … 开头），回答一定是 <b>Yes 或 No</b>，而且后面的主语要跟问句对上：he→he is，they→they are，you→I do。"}]}};
-var PER_ROUND = 8;
-var S = { book: '', unit: '', items: [], idx: 0, right: 0, locked: false };
-
-var $ = function (id) { return document.getElementById(id); };
-
-function books() { return Object.keys(DATA); }
-function units(b) { return Object.keys(DATA[b] || {}); }
-
-function fillSel() {
-  var bs = books();
-  $('bookSel').innerHTML = bs.map(function (b) {
-    return '<option value="' + b + '">' + b + '</option>';
-  }).join('');
-  S.book = bs[0] || '';
-  fillUnits();
-  $('bookSel').addEventListener('change', function () { S.book = this.value; fillUnits(); });
-  $('unitSel').addEventListener('change', function () { S.unit = this.value; });
-  $('startBtn').addEventListener('click', start);
-  $('nextBtn').addEventListener('click', next);
-  $('hintBtn').addEventListener('click', function () { $('hintBox').classList.toggle('hide'); });
-}
-
-function fillUnits() {
-  var us = units(S.book);
-  $('unitSel').innerHTML = us.map(function (u) {
-    return '<option value="' + u + '">' + u + '</option>';
-  }).join('');
-  S.unit = us[0] || '';
-}
-
-function shuffle(a) {
-  for (var i = a.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = a[i]; a[i] = a[j]; a[j] = t;
-  }
-  return a;
-}
-
-function start() {
-  var pool = (DATA[S.book] || {})[S.unit] || [];
-  if (!pool.length) { $('qLine').textContent = '这个单元还没有情境题。'; return; }
-  S.items = shuffle(pool.slice()).slice(0, PER_ROUND);
-  S.idx = 0; S.right = 0;
-  $('startBtn').classList.add('hide');
-  draw();
-}
-
-function draw() {
-  var it = S.items[S.idx];
-  S.locked = false;
-  $('sitLine').textContent = it.sit || '';
-  $('dirLine').textContent = it.dir === 'ask'
-    ? '别人这样回应 —— 你该问什么？'
-    : '别人这样说 —— 你该怎么回应？';
-  $('qLine').textContent = '“' + it.prompt + '”';
-  $('fb').textContent = '';
-  $('fb').className = 'fb';
-  $('nextBtn').disabled = true;
-  $('nextBtn').textContent = (S.idx === S.items.length - 1) ? '看结果 →' : '下一题 →';
-  $('scorePill').textContent = S.right + ' / ' + (S.idx + (S.locked ? 1 : 0));
-  $('progBar').style.width = ((S.idx / S.items.length) * 100).toFixed(1) + '%';
-
-  var hi = $('hintBox');
-  hi.classList.add('hide');
-  hi.innerHTML = '<div>题干中文：' + (it.zh || '（暂无译文）') + '</div>' +
-    '<div style="margin-top:6px">本题公式：' + (it.tip || '') + '</div>';
-
-  var box = $('opts');
-  box.innerHTML = '';
-  it.opts.forEach(function (txt, i) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'opt';
-    b.textContent = txt; b.setAttribute('data-k', 'ABCD'[i]);
-    b.addEventListener('click', function () { pick(b, i, it); });
-    box.appendChild(b);
-  });
-}
-
-function pick(btn, i, it) {
-  if (S.locked) return;
-  S.locked = true;
-  var ok = (i === it.a);
-  btn.classList.add(ok ? 'good' : 'bad');
-  Array.prototype.forEach.call($('opts').children, function (o, n) {
-    if (n !== it.a) o.classList.add('dim');
-    o.disabled = true;
-  });
-  $('opts').children[it.a].classList.add('good');
-  $('opts').children[it.a].classList.remove('dim');
-  if (ok) S.right++;
-  $('fb').className = 'fb ' + (ok ? 'good' : 'bad');
-  $('fb').innerHTML = ok ? '✓ 对了' :
-    ('✕ 应该是：' + it.opts[it.a] + '<small>你说的是：' + it.opts[i] + '</small>');
-  $('nextBtn').disabled = false;
-  $('scorePill').textContent = S.right + ' / ' + (S.idx + 1);
-  try { $('nextBtn').scrollIntoView({ block: 'nearest' }); } catch (e) {}
-}
-
-function next() {
-  if (S.idx >= S.items.length - 1) { finish(); return; }
-  S.idx++;
-  draw();
-}
-
-function finish() {
-  $('progBar').style.width = '100%';
-  var n = S.items.length;
-  var pct = Math.round((S.right / n) * 100);
-  $('sitLine').textContent = '';
-  $('dirLine').textContent = '';
-  $('qLine').innerHTML = '<span class="end">这一组做完了<b>' + S.right + ' / ' + n + '</b>' +
-    '正确率 ' + pct + '%</span>';
-  $('opts').innerHTML = '';
-  $('fb').textContent = '';
-  $('nextBtn').disabled = true;
-  $('scorePill').textContent = S.right + ' / ' + n;
-  $('startBtn').classList.remove('hide');
-}
-
-/* ===== 口令锁：4321 ===== */
+var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Unit 1","title":"周末过得怎么样","scene":"周末返校，两名同学聊周末","roles":["同学 A","同学 B（Leo）"],"tip":"一般过去时：问 What did you do? 或 How was ...?，答语用过去式。","turns":[{"spk":"A","en":"Hi, Leo! How was your weekend?","zh":"嗨，利奥！ 你的周末过得怎么样？","refs":["P001","S01"]},{"spk":"B","en":"Not too bad, thanks. And you?","zh":"还不错，谢谢。 你呢？","refs":["P002","P003"]},{"spk":"A","en":"It was great! I climbed the Great Wall.","zh":"太棒了！ 我爬了长城。","refs":["S02","S03"]},{"spk":"B","en":"Wow! The Great Wall is amazing.","zh":"哇！ 长城太令人惊叹了。","refs":["P004","P005"]},{"spk":"A","en":"Yes, it is! It's about 21,000 kilometres long.","zh":"是的，没错！ 它大约有两万一千公里长。","refs":["P006","P007"]}]},{"id":"g6u1d2","book":"六上","unit":"Unit 1","title":"姜饼屋是什么","scene":"Leo 分享上周六去的地方","roles":["同学 A","同学 B（Leo）"],"tip":"Gingerbread House 不是真的姜饼屋，而是一座火车站。","turns":[{"spk":"A","en":"What did you do, Leo?","zh":"你做了什么，利奥？","refs":["S04"]},{"spk":"B","en":"I visited the \"Gingerbread House\" last Saturday.","zh":"上周六我参观了“姜饼屋”。","refs":["S05"]},{"spk":"A","en":"Eat gingerbread?","zh":"吃姜饼吗？","refs":["P008"]},{"spk":"B","en":"Ha! Ha! No! It's a beautiful train station in New Zealand.","zh":"哈哈，不是！ 这是新西兰一个美丽的火车站。","refs":["P009","P010"]},{"spk":"A","en":"That sounds interesting. Please send me some pictures.","zh":"听起来很有趣。 请给我发一些照片。","refs":["P011","P012"]}]},{"id":"g6u1d3","book":"六上","unit":"Unit 1","title":"西安暑假之旅","scene":"开学后，同学问 Binbin 暑假去了哪里","roles":["同学 A","同学 B（Binbin）"],"tip":"Where did you go? → I went to ...；What did you do? → 过去式答语。","turns":[{"spk":"A","en":"Where did you go over the summer holidays, Binbin?","zh":"彬彬，你暑假去了哪里？","refs":["S06"]},{"spk":"B","en":"I went to Xi'an with my family.","zh":"我和家人去了西安。","refs":["S07"]},{"spk":"A","en":"What did you do there?","zh":"你在那里做了什么？","refs":["S08"]},{"spk":"B","en":"We ate some famous Xi'an noodles. Then we went to see the Terracotta Warriors.","zh":"我们吃了一些有名的西安面条。 然后我们去看了兵马俑。","refs":["P027","P028"]},{"spk":"A","en":"What else did you do?","zh":"你还做了什么？","refs":["S10"]},{"spk":"B","en":"Well, we walked around the old city and rode bikes on the old city wall.","zh":"嗯，我们在古城里走了走，还在古城墙上骑了自行车。","refs":["P034"]},{"spk":"A","en":"How was it?","zh":"怎么样？","refs":["P030"]},{"spk":"B","en":"Amazing! There are over seven thousand clay warriors and horses.","zh":"太棒了！ 那里有七千多个陶俑和陶马。","refs":["P031","P032"]},{"spk":"A","en":"I saw pictures on the internet. I really want to go there!","zh":"我在网上看到了图片。 我真想去那里！","refs":["P033","P029"]}]},{"id":"g6u1d4","book":"六上","unit":"Unit 1","title":"热干面之城","scene":"同学之间聊假期去了哪里","roles":["同学 A","同学 B"],"tip":"Where did you go over the holidays? → I went to ...","turns":[{"spk":"A","en":"Where did you go over the holidays?","zh":"假期你去了哪里？","refs":["P055"]},{"spk":"B","en":"I went to Wuhan. I ate hot dry noodles.","zh":"我去了武汉。 我吃了热干面。","refs":["P056","P057"]}]},{"id":"g6u1d5","book":"六上","unit":"Unit 1","title":"劳动节去敦煌","scene":"同学问劳动节假期去了哪里","roles":["同学 A","同学 B"],"tip":"over the Labour Day holiday 表示“劳动节假期期间”。","turns":[{"spk":"A","en":"Where did you go over the Labour Day holiday?","zh":"劳动节假期你去了哪里？","refs":["P039"]},{"spk":"B","en":"I went to Dunhuang.","zh":"我去了敦煌。","refs":["P044"]}]}],"Unit 2":[{"id":"g6u2d1","book":"六上","unit":"Unit 2","title":"中秋节怎么过的","scene":"中秋节后返校，Mike 问 Binbin 假期过得怎么样","roles":["Mike","Binbin"],"tip":"Did you ...? 用 Yes, ... did. / No, ... didn't. 回答。","turns":[{"spk":"A","en":"How was your Mid-Autumn Festival holiday, Binbin?","zh":"彬彬，你的中秋节假期过得怎么样？","refs":["S01"]},{"spk":"B","en":"It was great! My family and I had a really nice day.","zh":"太棒了！ 我和家人度过了非常美好的一天。","refs":["S02","P001"]},{"spk":"A","en":"Did you take a trip?","zh":"你去旅行了吗？","refs":["S03"]},{"spk":"B","en":"No, we didn't.","zh":"不，我们没有。","refs":["S04"]},{"spk":"A","en":"Did you eat mooncakes?","zh":"你们吃月饼了吗？","refs":["S05"]},{"spk":"B","en":"Yes, we did. My aunt's family visited us. We enjoyed some mooncakes and fruit. Grandpa told us some stories about the festival.","zh":"是的，我们吃了。 我姨妈一家来看我们了。 我们享用了月饼和水果。 爷爷给我们讲了一些关于这个节日的故事。","refs":["S06","P003","P004","P005"]},{"spk":"A","en":"Wow! Can I join you next year?","zh":"哇！ 明年我能加入你们吗？","refs":["P006","P007"]},{"spk":"B","en":"Sure. You can also join us for the Spring Festival. We can paste fu and eat jiaozi together.","zh":"当然可以。 你也可以来和我们一起过春节。 我们可以一起贴福字、吃饺子。","refs":["P008","P009","P010"]},{"spk":"A","en":"Great! I can't wait!","zh":"太棒了！ 我都等不及了！","refs":["P011","P012"]}]},{"id":"g6u2d2","book":"六上","unit":"Unit 2","title":"马拉松与线上书展","scene":"周一早上，同学聊周末活动","roles":["同学 A","同学 B（Amy）","同学 C（Chen Jie）"],"tip":"What did you like about it? 问“你喜欢它的什么地方”。","turns":[{"spk":"A","en":"How was your weekend, Amy?","zh":"埃米，你的周末过得怎么样？","refs":["P022"]},{"spk":"B","en":"My mother and I went to a marathon on Sunday.","zh":"周日我和妈妈去参加了一场马拉松。","refs":["S07"]},{"spk":"A","en":"What did you like about it?","zh":"你喜欢它的什么？","refs":["S08"]},{"spk":"B","en":"I liked watching the runners. They ran very fast. I cheered for them.","zh":"我喜欢看跑步的人。 他们跑得非常快。 我为他们欢呼加油。","refs":["S09","P025","P026"]},{"spk":"A","en":"Nice! And you, Chen Jie?","zh":"不错！ 你呢，陈洁？","refs":["P027","P028"]},{"spk":"C","en":"I joined an online book fair. I liked it very much. We shared ideas and talked about different books.","zh":"我参加了一个线上书展。 我非常喜欢它。 我们分享想法，谈论不同的书。","refs":["P029","P030","P031"]},{"spk":"A","en":"That sounds fun!","zh":"听起来很有趣！","refs":["P032"]}]},{"id":"g6u2d3","book":"六上","unit":"Unit 2","title":"书展怎么样","scene":"课间，Zhang Peng 问 Sarah 昨天的书展","roles":["Zhang Peng","Sarah"],"tip":"Did you go to ...? → Yes, I did. / No, I didn't.","turns":[{"spk":"A","en":"Did you go to the book fair yesterday?","zh":"你昨天去书展了吗？","refs":["P040"]},{"spk":"B","en":"Yes, I did. I liked it.","zh":"是的，我去了。 我喜欢它。","refs":["P041","P042"]},{"spk":"A","en":"What did you like about it?","zh":"你喜欢它的什么？","refs":["S08"]},{"spk":"B","en":"The writer read his book to us.","zh":"作家给我们读了他的书。","refs":["P043"]}]},{"id":"g6u2d4","book":"六上","unit":"Unit 2","title":"春节做了什么","scene":"同学问春节做了什么","roles":["同学 A","同学 B"],"tip":"What did you do for the Spring Festival? → 用过去式回答。","turns":[{"spk":"A","en":"What did you do for the Spring Festival?","zh":"你春节做了什么？","refs":["P020"]},{"spk":"B","en":"Xinxin and I pasted fu on the door.","zh":"我和欣欣在门上贴了福字。","refs":["P021"]}]}],"Unit 3":[{"id":"g6u3d1","book":"六上","unit":"Unit 3","title":"明天去科学博物馆吗","scene":"Binbin 打电话给 Mike 约明天去科学博物馆","roles":["Mike","Binbin"],"tip":"电话用语：Hello? / It's ... / Are you going?","turns":[{"spk":"A","en":"Hello?","zh":"喂？","refs":["P001"]},{"spk":"B","en":"Hi, Mike. It's Binbin. I'm going to the science museum tomorrow. Are you going?","zh":"嗨，迈克。 我是彬彬。 我明天要去科学博物馆。 你要去吗？","refs":["P002","P003","P004","P005"]},{"spk":"A","en":"I'm afraid not, Binbin. I have a bad cold.","zh":"恐怕去不了，彬彬。 我得了重感冒。","refs":["P006","P007"]},{"spk":"B","en":"Oh dear!","zh":"哎呀！","refs":["P008"]},{"spk":"A","en":"I know. My mum is going to take me to hospital this afternoon.","zh":"我知道。 今天下午妈妈要带我去医院。","refs":["P009","P010"]},{"spk":"B","en":"That's good. Take care and get well soon!","zh":"那很好。 保重，早日康复！","refs":["P011","P012"]},{"spk":"A","en":"Thanks.","zh":"谢谢。","refs":["P013"]}]},{"id":"g6u3d2","book":"六上","unit":"Unit 3","title":"不舒服时怎么说","scene":"同学看起来不舒服，关心地问一问","roles":["同学 A","同学 B"],"tip":"How do you feel? → I feel ...；关心别人说 I'm sorry to hear that.","turns":[{"spk":"A","en":"How do you feel?","zh":"你感觉怎么样？","refs":["S01"]},{"spk":"B","en":"I feel ill. My head hurts and I have a runny nose.","zh":"我感觉不舒服。 我头疼，还流鼻涕。","refs":["S02","S03"]},{"spk":"A","en":"I'm sorry to hear that. Maybe you should see a doctor.","zh":"听到这个消息我很难过。 也许你应该去看医生。","refs":["S04","S05"]},{"spk":"B","en":"Thanks.","zh":"谢谢。","refs":["P013"]}]},{"id":"g6u3d3","book":"六上","unit":"Unit 3","title":"什么是健康","scene":"健康主题班会上，老师与同学们讨论","roles":["老师","同学 B（Chen Jie）","同学 C（Binbin）"],"tip":"What is health? 的回答可以是 Health is ...","turns":[{"spk":"A","en":"Class, now we're going to discuss health. First, what is health?","zh":"同学们，现在我们来讨论健康。 首先，什么是健康？","refs":["P021","P022"]},{"spk":"B","en":"Health is having a good body and feeling happy.","zh":"健康就是拥有好身体并感到快乐。","refs":["P023"]},{"spk":"A","en":"Thank you, Chen Jie. That's right. What do you think, Binbin?","zh":"谢谢你，陈洁。 说得对。 你怎么看，彬彬？","refs":["P024","P025","P026"]},{"spk":"C","en":"I think our family and friends are also very important.","zh":"我认为我们的家人和朋友也非常重要。","refs":["P027"]},{"spk":"A","en":"Yes, it's always good to talk to our family and friends. Good job, everyone!","zh":"是的，和家人朋友聊聊天总是好的。 大家都很棒！","refs":["P028","P029"]}]},{"id":"g6u3d4","book":"六上","unit":"Unit 3","title":"怎样过健康生活","scene":"同学问：怎样过健康的生活？","roles":["同学 A","同学 B"],"tip":"How can we ...? → We need to ... / We should ...","turns":[{"spk":"A","en":"How can we live a healthy life?","zh":"我们怎样才能过上健康的生活？","refs":["S06"]},{"spk":"B","en":"We need to eat healthy food. We should exercise too. Have a healthy diet. Don't stay up late. Think about happy things. Join clubs and teams. Exercise often. Have fun with your friends and family.","zh":"我们需要吃健康的食物。 我们也应该锻炼身体。 保持健康的饮食。 不要熬夜。 想想开心的事情。 参加俱乐部和社团。 经常锻炼。 和你的朋友、家人一起开心地玩吧。","refs":["S07","S08","S09","S10","S11","S12","P032","P033"]}]}],"Unit 4":[{"id":"g6u4d1","book":"六上","unit":"Unit 4","title":"357 元零花钱怎么花","scene":"Mike 和 Matt 聊零花钱","roles":["Mike","Matt"],"tip":"be going to 表示“打算做某事”。","turns":[{"spk":"A","en":"Are you counting your pocket money, Matt?","zh":"马特，你在数你的零花钱吗？","refs":["P001"]},{"spk":"B","en":"Yes. I have three hundred and fifty-seven yuan.","zh":"是的。 我有三百五十七元。","refs":["P002","P003"]},{"spk":"A","en":"Wow, that's a lot! How are you going to spend it?","zh":"哇，那可真不少！ 你打算怎么花它？","refs":["P004","S01"]},{"spk":"B","en":"I'm going to buy a schoolbag. I also want to buy some animal books.","zh":"我打算买一个书包。 我还想买一些动物方面的书。","refs":["S02","S03"]},{"spk":"A","en":"What else are you going to buy?","zh":"你还打算买什么？","refs":["S04"]},{"spk":"B","en":"Maybe I can also buy some ice cream.","zh":"也许我还可以买一些冰淇淋。","refs":["P008"]},{"spk":"A","en":"Sure, but don't eat too much.","zh":"当然可以，但不要吃太多。","refs":["P009"]},{"spk":"B","en":"Don't worry. I won't.","zh":"别担心。 我不会的。","refs":["P010","P011"]}]},{"id":"g6u4d2","book":"六上","unit":"Unit 4","title":"给爷爷买太阳镜","scene":"Sarah 和妈妈商量零花钱怎么花","roles":["妈妈","Sarah"],"tip":"How much ...? 问钱数；How are you going to spend it? 问打算怎么花。","turns":[{"spk":"A","en":"How much pocket money do you have?","zh":"你有多少零花钱？","refs":["P022"]},{"spk":"B","en":"I have one hundred and forty-six yuan.","zh":"我有一百四十六元。","refs":["P023"]},{"spk":"A","en":"A lot. How are you going to spend it?","zh":"真不少。 你打算怎么花它？","refs":["P024","S01"]},{"spk":"B","en":"I'm going to buy a pair of sunglasses for Grandpa. I also want to buy a microscope.","zh":"我打算给爷爷买一副太阳镜。 我还想买一台显微镜。","refs":["S05","S06"]},{"spk":"A","en":"That's so nice of you! But microscopes are expensive.","zh":"你真是太好了！ 但是显微镜很贵。","refs":["P026","P028"]},{"spk":"B","en":"I have some lucky money from the Spring Festival, but I still need to save more.","zh":"我有一些春节的压岁钱，但我还需要多存一些。","refs":["P029"]},{"spk":"A","en":"Maybe you can wait for a sale!","zh":"也许你可以等到打折再买！","refs":["P030"]},{"spk":"B","en":"Good idea!","zh":"好主意！","refs":["P027"]}]}],"Unit 5":[{"id":"g6u5d1","book":"六上","unit":"Unit 5","title":"从太空看地球","scene":"科学课上，刘老师带同学们看空间站拍的照片","roles":["老师","同学们"],"tip":"从太空看地球：We can see mountains, oceans and clouds.","turns":[{"spk":"A","en":"Hi, children. Let's talk about our planet Earth.","zh":"孩子们好。 让我们来谈谈我们的地球吧。","refs":["P001","P002"]},{"spk":"B","en":"The sky is often blue in the daytime. We can also see birds and planes.","zh":"白天的天空常常是蓝色的。 我们还能看到鸟和飞机。","refs":["P003","P004"]},{"spk":"A","en":"Very good. But what can we see from outer space? Let's look at some photos from a space station.","zh":"非常好。 但是从太空我们能看到的什么呢？ 让我们看看来自空间站的一些照片。","refs":["P005","P006","P007"]},{"spk":"B","en":"Wow! We can see mountains, oceans and clouds.","zh":"哇！ 我们能看到山脉、海洋和云。","refs":["P008","P009"]},{"spk":"A","en":"There are large oceans on Earth. It looks like a big blue marble.","zh":"地球上有广阔的海洋。 它看起来像一个巨大的蓝色弹珠。","refs":["P010","P011"]},{"spk":"B","en":"It's so beautiful. I want to know more about our Mother Earth!","zh":"它太美了。 我想更多地了解我们的地球母亲！","refs":["P012","P013"]}]},{"id":"g6u5d2","book":"六上","unit":"Unit 5","title":"火星上的日出","scene":"课间，同学看到 Chen Jie 在读一本杂志","roles":["同学 A","Chen Jie"],"tip":"What are you reading about? → Mars. / It talks about ...","turns":[{"spk":"A","en":"Hey, Chen Jie. What are you reading about?","zh":"嘿，陈洁。 你在读什么？","refs":["P028","P029"]},{"spk":"B","en":"Mars.","zh":"火星。","refs":["P030"]},{"spk":"A","en":"Mars? What does it say?","zh":"火星？ 它说了什么？","refs":["P031","P032"]},{"spk":"B","en":"It talks about things on Mars.","zh":"它讲的是火星上的事情。","refs":["P033"]},{"spk":"A","en":"Oh! I see.","zh":"哦！ 我明白了。","refs":["P034","P035"]},{"spk":"B","en":"Look! This is the sunrise on Mars.","zh":"看！ 这是火星上的日出。","refs":["P036","P037"]},{"spk":"A","en":"How beautiful! I really want to travel to Mars.","zh":"多美啊！ 我真想去火星旅行。","refs":["P038","P039"]},{"spk":"B","en":"Maybe you can go one day. We learn more about the \"red planet\" every year.","zh":"也许有一天你可以去。 每年我们都对这颗“红色星球”了解更多。","refs":["P040","P041"]}]},{"id":"g6u5d3","book":"六上","unit":"Unit 5","title":"火星上有水吗","scene":"角色扮演：问一问火星车","roles":["同学 A","同学 B"],"tip":"Is there ...? → Yes, there is. / No, there isn't.；Are there ...? → Yes, there are. / No, there aren't.","turns":[{"spk":"A","en":"What can you see in the sky?","zh":"你在天空中能看到什么？","refs":["S01"]},{"spk":"B","en":"We can see the Sun and clouds. At night, we can see the Moon and the stars.","zh":"我们能看到太阳和云。 夜晚，我们能看到月亮和星星。","refs":["S02","S03"]},{"spk":"A","en":"Is there any water on Mars?","zh":"火星上有水吗？","refs":["S04"]},{"spk":"B","en":"Yes, there is. There is soil too.","zh":"是的，有。 还有土壤。","refs":["S05","S06"]},{"spk":"A","en":"Are there any aliens?","zh":"有外星人吗？","refs":["S07"]},{"spk":"B","en":"I don't think so. They say there aren't any living things. China put a rover on Mars.","zh":"我不这么认为。 他们说那里没有任何生物。 中国把一辆火星车送上了火星。","refs":["S08","S09","S10"]}]},{"id":"g6u5d4","book":"六上","unit":"Unit 5","title":"怎样探索太空","scene":"课堂问答：我们怎样探索太空？","roles":["老师","同学们"],"tip":"How can we explore space? → There are many ways. ...","turns":[{"spk":"A","en":"How can we explore space?","zh":"我们怎样才能探索太空？","refs":["P050"]},{"spk":"B","en":"There are many ways. We can look into space with telescopes. Astronauts travel to space in a spaceship. Some astronauts live for months on a space station.","zh":"有很多种方式。 我们可以用望远镜观察太空。 宇航员乘宇宙飞船去太空。 一些宇航员在空间站上生活好几个月。","refs":["P051","P047","P048","P049"]}]}],"Unit 6":[{"id":"g6u6d1","book":"六上","unit":"Unit 6","title":"我们的项目选什么","scene":"科学课上，Binbin 和 Mike 讨论项目选题","roles":["Binbin","Mike"],"tip":"Any ideas about ...? 问“有什么想法”；Maybe we can ... 提建议。","turns":[{"spk":"A","en":"Hi, Mike. Any ideas about our project?","zh":"嗨，迈克。 对我们的项目有什么想法吗？","refs":["P001","P002"]},{"spk":"B","en":"Maybe we can talk about water power.","zh":"也许我们可以谈谈水能。","refs":["P003"]},{"spk":"A","en":"OK. We use water every day. Let's find out more about water power.","zh":"好的。 我们每天都用水。 让我们更多地了解水能吧。","refs":["P004","P005","P006"]},{"spk":"B","en":"We can get power from the sea too. How do we make power from water?","zh":"我们也可以从海洋中获取能量。 我们怎样用水发电？","refs":["P007","P008"]},{"spk":"A","en":"Good questions. Let's go to the library. We can work on it together.","zh":"问得好。 我们去图书馆吧。 我们可以一起研究它。","refs":["P009","P010","P011"]},{"spk":"B","en":"Good idea!","zh":"好主意！","refs":["P012"]}]},{"id":"g6u6d2","book":"六上","unit":"Unit 6","title":"小改变，大不同","scene":"Binbin 和 Mike 展示绿色能源项目","roles":["Binbin","Mike"],"tip":"We use ... to ...；We should ...；Can you give us an example?","turns":[{"spk":"A","en":"Our project is about green energy. Wind power, solar power and water power are types of green energy.","zh":"我们的项目是关于绿色能源的。 风能、太阳能和水能都是绿色能源。","refs":["P018","S05"]},{"spk":"B","en":"They are clean and good for Mother Earth. We use green energy to light, heat and cool our homes and schools. We also use it to run cars, buses and trains.","zh":"它们很清洁，对地球母亲有益。 我们用绿色能源为家庭和学校照明、取暖和降温。 我们还用它驱动汽车、公交车和火车。","refs":["P015","P016","P017"]},{"spk":"A","en":"We use energy every day. We should save energy. We can change our energy use.","zh":"我们每天都使用能源。 我们应该节约能源。 我们可以改变我们的能源使用方式。","refs":["P020","P021","P022"]},{"spk":"B","en":"Can you give us an example, Binbin?","zh":"彬彬，你能给我们举个例子吗？","refs":["P023"]},{"spk":"A","en":"Sure. We can take quick showers. We can also use LED lighting. That will save energy and water.","zh":"当然可以。 我们可以缩短淋浴时间。 我们还可以使用 LED 灯。 那样会节约能源和水。","refs":["P024","S09","S10","P025"]},{"spk":"B","en":"I agree. And we should always unplug our computers and TVs. We should use air conditioners less.","zh":"我同意。 而且我们应该总是拔掉电脑和电视的插头。 我们应该少用空调。","refs":["P026","P027","S11"]},{"spk":"A","en":"Great! Small changes can make a big difference.","zh":"太棒了！ 小改变可以带来大不同。","refs":["P028","P029"]}]},{"id":"g6u6d3","book":"六上","unit":"Unit 6","title":"怎样节约能源","scene":"课堂问答：怎样节约能源？","roles":["同学 A","同学 B"],"tip":"How can we save energy? → We can ... / We should ...","turns":[{"spk":"A","en":"How can we save energy?","zh":"我们怎样才能节约能源？","refs":["S08"]},{"spk":"B","en":"We can take quick showers. We can also use LED lighting. We should use air conditioners less.","zh":"我们可以缩短淋浴时间。 我们还可以使用 LED 灯。 我们应该少用空调。","refs":["S09","S10","S11"]}]}]},"四上":{"Unit 1":[{"id":"s4u1d1","book":"四上","unit":"Unit 1","title":"家人做什么工作","scene":"看职业图，问问爸爸的工作","roles":["同学 A","同学 B"],"tip":"What's your ... job? 问工作；He's / She's a ... 回答。","turns":[{"spk":"A","en":"What's your father's job?","zh":"你爸爸的工作是什么？","refs":[]},{"spk":"B","en":"He's a factory worker.","zh":"他是一名工厂工人。","refs":[]}]},{"id":"s4u1d2","book":"四上","unit":"Unit 1","title":"看全家福问职业","scene":"看全家福，问问家人的工作","roles":["同学 A","同学 B"],"tip":"Is this your ...? → Yes, it is. / No, it isn't.","turns":[{"spk":"A","en":"You have a big family. Is this your father?","zh":"你有一个大家庭。这是你的爸爸吗？","refs":[]},{"spk":"B","en":"Yes, it is. He's a PE teacher.","zh":"是的。他是一名体育老师。","refs":[]},{"spk":"A","en":"What's your mother's job?","zh":"你妈妈的工作是什么？","refs":[]},{"spk":"B","en":"She's a doctor.","zh":"她是一名医生。","refs":[]},{"spk":"A","en":"Doctors are great! My father is a doctor too.","zh":"医生真了不起！我的爸爸也是一名医生。","refs":[]}]},{"id":"s4u1d3","book":"四上","unit":"Unit 1","title":"我们能做什么家务","scene":"爸爸妈妈又忙又累，孩子们商量能做什么","roles":["同学 A","同学 B"],"tip":"What can we do for ...? → We can ... / I can ...","turns":[{"spk":"A","en":"Mum and Dad are busy and tired. What can we do for them?","zh":"爸爸妈妈又忙又累。我们能为他们做什么？","refs":[]},{"spk":"B","en":"We can do some chores. I can cook.","zh":"我们可以做一些家务。我会做饭。","refs":[]},{"spk":"A","en":"I can clean the room.","zh":"我会打扫房间。","refs":[]},{"spk":"B","en":"We can also make a gift!","zh":"我们还可以做一份礼物！","refs":[]}]}],"Unit 2":[{"id":"s4u2d1","book":"四上","unit":"Unit 2","title":"最好的朋友","scene":"和同学聊最好的朋友","roles":["同学 A","同学 B"],"tip":"Who's your best friend? → ... is my best friend. / Chen Jie.","turns":[{"spk":"A","en":"Who's your best friend?","zh":"你最好的朋友是谁？","refs":[]},{"spk":"B","en":"Chen Jie. She's funny. She often makes me smile. How about you? Who's your best friend?","zh":"陈洁。她很有趣，经常逗我笑。你呢？你最好的朋友是谁？","refs":[]},{"spk":"A","en":"My best friend is John. He's very kind. He often helps me with English.","zh":"我最好的朋友是约翰。他非常友善，经常帮我学英语。","refs":[]}]},{"id":"s4u2d2","book":"四上","unit":"Unit 2","title":"我的好朋友张鹏","scene":"说说自己的最好的朋友","roles":["同学 A","同学 B"],"tip":"He / She often ... 介绍好朋友常做的事。","turns":[{"spk":"A","en":"Who's your best friend?","zh":"你最好的朋友是谁？","refs":[]},{"spk":"B","en":"Zhang Peng. He often reads books with me.","zh":"张鹏。他经常和我一起看书。","refs":[]}]},{"id":"s4u2d3","book":"四上","unit":"Unit 2","title":"给妈妈看新朋友照片","scene":"给妈妈看新朋友的照片，介绍张鹏","roles":["孩子","妈妈"],"tip":"What's your friend's name? 问名字；He's tall and strong. / He has short hair. 描述朋友。","turns":[{"spk":"A","en":"Mum, I have a new friend.","zh":"妈妈，我有一个新朋友。","refs":[]},{"spk":"B","en":"Really? What's your friend's name?","zh":"真的吗？你的朋友叫什么名字？","refs":[]},{"spk":"A","en":"His name is Zhang Peng. Look! He's tall and strong. He has nice short hair too. Yes. He's also kind. He often helps me.","zh":"他叫张鹏。看！他又高又壮，还有一头好看的短发。 是的。他也很友善，经常帮助我。","refs":[]}]}],"Unit 3":[{"id":"s4u3d1","book":"四上","unit":"Unit 3","title":"遇见邻居","scene":"社区里遇见邻居，聊起周围的地方","roles":["同学 A","同学 B"],"tip":"There is ... 表示“某处有……”。","turns":[{"spk":"A","en":"Good afternoon!","zh":"下午好！","refs":[]},{"spk":"B","en":"Good afternoon!","zh":"下午好！","refs":[]},{"spk":"A","en":"Your neighbours are very friendly.","zh":"你的邻居们非常友好。","refs":[]},{"spk":"B","en":"Yes, they are. There is a playground. We often play there.","zh":"是的，他们很友好。这里有一个操场，我们经常在那里玩。","refs":[]},{"spk":"A","en":"That's nice.","zh":"那真好。","refs":[]},{"spk":"B","en":"There is also a nice park over there.","zh":"那边还有一个漂亮的公园。","refs":[]},{"spk":"A","en":"Let's go and see!","zh":"我们去看看吧！","refs":[]}]},{"id":"s4u3d2","book":"四上","unit":"Unit 3","title":"图书馆、太极拳俱乐部和体育馆","scene":"介绍社区里的好地方","roles":["同学 A","同学 B"],"tip":"There is a ... / There are many ... 介绍有什么。","turns":[{"spk":"A","en":"This is a library.","zh":"这是一座图书馆。","refs":[]},{"spk":"B","en":"Wow! There are so many books.","zh":"哇！有这么多书。","refs":[]},{"spk":"A","en":"There is a taijiquan club.","zh":"有一个太极拳俱乐部。","refs":[]},{"spk":"B","en":"There are many people.","zh":"有很多人。","refs":[]},{"spk":"A","en":"There is a gym too.","zh":"也有一个体育馆。","refs":[]},{"spk":"B","en":"Great! Let's do some sports.","zh":"太棒了！让我们做运动吧。","refs":[]}]},{"id":"s4u3d3","book":"四上","unit":"Unit 3","title":"看社区地图","scene":"看着社区地图找地方","roles":["同学 A","同学 B"],"tip":"There is a shop. → Let's go and see!","turns":[{"spk":"A","en":"We're at the park. Look! There is a shop.","zh":"我们在公园这里。看！那里有一家商店。","refs":[]},{"spk":"B","en":"Great! Let's go and see!","zh":"太好了！我们去看看吧！","refs":[]}]}],"Unit 4":[{"id":"s4u4d1","book":"四上","unit":"Unit 4","title":"邻居的工作","scene":"社区里，两名同学聊起邻居的工作","roles":["同学 A","同学 B"],"tip":"注意听对方是在说谁的工作，再判断下一句。","turns":[{"spk":"A","en":"Look! A firefighter!","zh":"看！ 一名消防员！","refs":["S01","S02"]},{"spk":"B","en":"Our neighbour is a firefighter. He often helps people.","zh":"我们的邻居是一名消防员。 他经常帮助别人。","refs":["S03","S04"]},{"spk":"A","en":"Yes, he's a very nice man.","zh":"是的，他是一个非常友善的人。","refs":["S05"]},{"spk":"B","en":"Liu Jia's father is also very nice.","zh":"刘佳的爸爸也非常友善。","refs":["S06"]},{"spk":"A","en":"Why?","zh":"为什么？","refs":["S07"]},{"spk":"B","en":"He's a school bus driver. He takes us to school every day.","zh":"他是一名校车司机。 他每天送我们上学。","refs":["S08","S09"]},{"spk":"A","en":"That's an important job too!","zh":"那也是一份很重要的工作！","refs":["S10"]}]}],"Unit 5":[{"id":"s4u5d1","book":"四上","unit":"Unit 5","title":"悉尼的天气","scene":"越洋电话：Mark 在悉尼，John 在北京","roles":["Mark","John"],"tip":"打电话先自报姓名；问天气用 What's the weather like in ...?。","turns":[{"spk":"A","en":"Hello! Mark speaking.","zh":"喂！ 我是马克。","refs":["S01","S02"]},{"spk":"B","en":"Hi, Mark! This is John. What's the weather like in Sydney?","zh":"嗨，马克！ 我是约翰。 悉尼的天气怎么样？","refs":["S03","S04","S05"]},{"spk":"A","en":"Well, it's sunny today.","zh":"嗯，今天天气晴朗。","refs":["S06"]},{"spk":"B","en":"Is it hot?","zh":"天气热吗？","refs":["S07"]},{"spk":"A","en":"No, it isn't. It's 21 degrees.","zh":"不，不热。 气温是 21 度。","refs":["S08","S09"]},{"spk":"B","en":"That's not bad. It's only two degrees in Beijing. Wow! It's cold!","zh":"那还不错。 北京只有两度。 哇！ 太冷了！","refs":["S10","S11","S12","S13"]}]},{"id":"s4u5d2","book":"四上","unit":"Unit 5","title":"下雨天去哪儿","scene":"外面下雨了，两名同学商量接下来去哪儿","roles":["同学 A","同学 B"],"tip":"每个建议后面都可能跟着一个转折或回应。","turns":[{"spk":"A","en":"John, it's raining now.","zh":"约翰，现在下雨了。","refs":["S22"]},{"spk":"B","en":"Oh no! We can't play basketball in the park.","zh":"哦不！ 我们不能在公园里打篮球了。","refs":["S23","S24"]},{"spk":"A","en":"It's OK. We can go to the library.","zh":"没关系。 我们可以去图书馆。","refs":["S25","S26"]},{"spk":"B","en":"But it's closed now.","zh":"但是它现在关门了。","refs":["S27"]},{"spk":"A","en":"Hmm. Let's go and see a film.","zh":"嗯…… 我们去看电影吧。","refs":["S28","S29"]},{"spk":"B","en":"That's a good idea!","zh":"好主意！","refs":["S30"]}]},{"id":"s4u5d3","book":"四上","unit":"Unit 5","title":"北京与哈尔滨的天气","scene":"看天气图，一问一答","roles":["同学 A","同学 B"],"tip":"问天气用 What's the weather like in ...?，答语用 It's ...。","turns":[{"spk":"A","en":"What's the weather like in Beijing?","zh":"北京的天气怎么样？","refs":["S14"]},{"spk":"B","en":"It's cool and sunny.","zh":"天气凉爽又晴朗。","refs":["S15"]},{"spk":"A","en":"What's the weather like in Harbin?","zh":"哈尔滨的天气怎么样？","refs":["S19"]},{"spk":"B","en":"It's cold and snowy. The boy is having fun in the snow.","zh":"天气寒冷又下雪。 那个男孩在雪地里玩得很开心。","refs":["S20","S21"]}]}],"Unit 6":[{"id":"s4u6d1","book":"四上","unit":"Unit 6","title":"和妈妈找衣服","scene":"早上和妈妈一起找衣服","roles":["孩子","妈妈"],"tip":"Whose ... is this / are these? 问“这是谁的”。","turns":[{"spk":"A","en":"Whose sweater is this, Mum?","zh":"妈妈，这是谁的毛衣？","refs":[]},{"spk":"B","en":"It's your dad's. Put it there, please.","zh":"这是你爸爸的。请把它放在那里。","refs":[]},{"spk":"A","en":"Can I wear this new shirt today?","zh":"我今天可以穿这件新衬衫吗？","refs":[]},{"spk":"B","en":"Yes, but wear a coat too. It's cold and windy outside.","zh":"可以，但是也要穿外套。外面又冷又有风。","refs":[]},{"spk":"A","en":"Whose socks are these?","zh":"这些是谁的袜子？","refs":[]},{"spk":"B","en":"They're mine.","zh":"它们是我的。","refs":[]}]},{"id":"s4u6d2","book":"四上","unit":"Unit 6","title":"根据气温卡片认衣物","scene":"看气温卡片，认一认衣服是谁的","roles":["同学 A","同学 B"],"tip":"Whose ...? → It's ... / They're ... 回答归属。","turns":[{"spk":"A","en":"Whose sweater is it?","zh":"这是谁的毛衣？","refs":[]},{"spk":"B","en":"It's Lu Wei's.","zh":"是陆伟的。","refs":[]},{"spk":"A","en":"Whose shirts are these?","zh":"这些是谁的衬衫？","refs":[]},{"spk":"B","en":"They're Xiao Fei's.","zh":"它们是肖飞的。","refs":[]}]},{"id":"s4u6d3","book":"四上","unit":"Unit 6","title":"Sarah 和同学画四季","scene":"画四季时，聊一聊喜欢的季节","roles":["同学 A","Sarah"],"tip":"Which season do you like? → Winter. / I like ...","turns":[{"spk":"A","en":"Sarah, which season do you like?","zh":"萨拉，你喜欢哪个季节？","refs":[]},{"spk":"B","en":"Winter. It snows a lot. I can play in the snow and make a snowman. What about you?","zh":"冬天。冬天经常下雪，我可以在雪地里玩、堆雪人。你呢？","refs":[]},{"spk":"A","en":"I like winter too. There are many festivals. My family and I often get together and have fun.","zh":"我也喜欢冬天。冬天有很多节日，我和家人经常聚在一起，玩得很开心。","refs":[]}]},{"id":"s4u6d4","book":"四上","unit":"Unit 6","title":"课堂问四季","scene":"课堂上问一问喜欢的季节","roles":["同学 A","同学 B"],"tip":"Which season do you like? → Winter. I can ...","turns":[{"spk":"A","en":"Which season do you like?","zh":"你喜欢哪个季节？","refs":[]},{"spk":"B","en":"Winter. I can make a snowman.","zh":"冬天。我可以堆雪人。","refs":[]}]}]}};
 (function () {
-  var CODE = '4321';
-  var wrap = document.getElementById('lockWrap');
-  var inp = document.getElementById('lockInput');
-  var err = document.getElementById('lockErr');
-  var KEY = 'dialogPractice.unlocked';
-  function unlocked() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function open() {
-    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
-    if (wrap) wrap.classList.add('hide');
+  'use strict';
+  var DATA = DIALOG_DATA || {};
+  var BOOKS = [
+    { id: '六上', name: '六年级上册', units: [
+      { id: 'Unit 1', topic: '周末与假期' },
+      { id: 'Unit 2', topic: '节日与周末活动' },
+      { id: 'Unit 3', topic: '生病与健康生活' },
+      { id: 'Unit 4', topic: '零花钱与计划' },
+      { id: 'Unit 5', topic: '太空与火星' },
+      { id: 'Unit 6', topic: '绿色能源与节约' }
+    ] },
+    { id: '四上', name: '四年级上册', units: [
+      { id: 'Unit 1', topic: '职业与家务' },
+      { id: 'Unit 2', topic: '朋友与描述' },
+      { id: 'Unit 3', topic: '社区与邻居' },
+      { id: 'Unit 4', topic: '身边的工作' },
+      { id: 'Unit 5', topic: '天气与活动' },
+      { id: 'Unit 6', topic: '衣物与季节' }
+    ] }
+  ];
+  var MODES = [
+    { id: 'fill', label: '🧩 补全对话' },
+    { id: 'order', label: '🔀 对话排序' },
+    { id: 'role', label: '🎭 分角色读' }
+  ];
+  var state = { book: '六上', unit: 'Unit 1', mode: 'fill', showZh: false, fill: null, order: null, role: null };
+  window.__dialogState = state;
+  var root = document.getElementById('stage');
+  var ROUND = 6;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
   }
-  if (unlocked()) { open(); return; }
-  function go() {
-    if (!inp) return;
-    if (inp.value.trim() !== CODE) {
-      if (err) err.textContent = '口令不对';
-      inp.value = '';
-      try { inp.focus(); } catch (e) {}
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+  function bookObj(id) { for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i]; return BOOKS[0]; }
+  function unitMeta() {
+    var b = bookObj(state.book);
+    for (var i = 0; i < b.units.length; i++) if (b.units[i].id === state.unit) return b.units[i];
+    return b.units[0];
+  }
+  function unitDialogues() { return (DATA[state.book] && DATA[state.book][state.unit]) || []; }
+  function roleName(d, t) { return d.roles[t.spk.charCodeAt(0) - 65] || t.spk; }
+  function wordCount(s) { return (String(s).match(/[A-Za-z0-9''-]+/g) || []).length; }
+
+  /* ---------- 顶部选择器 ---------- */
+  function renderSelectors() {
+    var bt = document.getElementById('bookTabs');
+    bt.innerHTML = BOOKS.map(function (b) {
+      return '<button type="button" class="chip' + (b.id === state.book ? ' on' : '') + '" data-book="' + esc(b.id) + '" aria-pressed="' + (b.id === state.book) + '">' + esc(b.name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(bt.querySelectorAll('.chip'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-book');
+        if (id === state.book) return;
+        state.book = id; state.unit = bookObj(id).units[0].id; resetMode(); renderAll();
+      });
+    });
+    var b = bookObj(state.book);
+    var ut = document.getElementById('unitChips');
+    ut.innerHTML = b.units.map(function (u) {
+      return '<button type="button" class="chip unit' + (u.id === state.unit ? ' on' : '') + '" data-unit="' + esc(u.id) + '" aria-pressed="' + (u.id === state.unit) + '" title="' + esc(u.topic) + '">' + esc(u.id) + ' · ' + esc(u.topic) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(ut.querySelectorAll('.chip'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-unit');
+        if (id === state.unit) return;
+        state.unit = id; resetMode(); renderAll();
+      });
+    });
+    var mt = document.getElementById('modeTabs');
+    mt.innerHTML = MODES.map(function (m) {
+      return '<button type="button" class="chip mode' + (m.id === state.mode ? ' on' : '') + '" data-mode="' + m.id + '" aria-pressed="' + (m.id === state.mode) + '">' + m.label + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(mt.querySelectorAll('.chip'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-mode');
+        if (id === state.mode) return;
+        state.mode = id; resetMode(); renderAll();
+      });
+    });
+  }
+  function renderMeta() {
+    var ds = unitDialogues();
+    var turns = 0; ds.forEach(function (d) { turns += d.turns.length; });
+    var um = unitMeta();
+    document.getElementById('metaBar').innerHTML =
+      '<span>📚 <b>' + esc(bookObj(state.book).name) + ' · ' + esc(state.unit) + '</b>（' + esc(um.topic) + '）</span>' +
+      '<span>💬 本单元 <b>' + ds.length + '</b> 段课本对话 / <b>' + turns + '</b> 句</span>' +
+      '<span>全部句子均来自课本已识别内容</span>';
+  }
+
+  /* ---------- 通用对话气泡 ---------- */
+  function turnHtml(d, i, opt) {
+    opt = opt || {};
+    var t = d.turns[i];
+    var isBlank = opt.blankIndex === i;
+    var answered = !!opt.answered;
+    var role = roleName(d, t);
+    var cls = 'turn ' + t.spk.toLowerCase();
+    var body = '', zh = '';
+    if (isBlank && !answered) {
+      cls += ' is-blank';
+      body = '<span class="blank">▁▁▁▁▁▁▁ ?</span>';
+      zh = opt.showZh ? '<div class="zh">（选对以后显示这句中文）</div>' : '';
+    } else if (isBlank && answered) {
+      cls += ' is-blank answered';
+      body = '<span class="fill-ok">' + esc(t.en) + '</span>';
+      zh = t.zh ? '<div class="zh">' + esc(t.zh) + '</div>' : '';
+    } else {
+      body = esc(t.en);
+      if (opt.showZh) zh = t.zh ? '<div class="zh">' + esc(t.zh) + '</div>' : '';
+    }
+    return '<div class="' + cls + '"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div>' +
+      '<div class="bub"><div class="who">' + esc(role) + '</div><div class="en">' + body + '</div>' + zh + '</div></div>';
+  }
+  function dialogueChat(d, opt) {
+    opt = opt || {};
+    var html = '';
+    for (var i = 0; i < d.turns.length; i++) html += turnHtml(d, i, opt);
+    return '<div class="chat">' + html + '</div>';
+  }
+
+  /* ================= 玩法一：补全对话 ================= */
+  function eligibleBlank(t) {
+    return wordCount(t.en) >= 3 && t.en.length >= 10;
+  }
+  function pickDistractors(dlg, ti) {
+    var correct = dlg.turns[ti].en;
+    var spk = dlg.turns[ti].spk;
+    var all = [];
+    unitDialogues().forEach(function (d) {
+      d.turns.forEach(function (t, i) {
+        if (d === dlg && i === ti) return;
+        if (t.en === correct) return;
+        all.push({ text: t.en, spk: t.spk, sameDlg: d === dlg, dist: Math.abs(t.en.length - correct.length) });
+      });
+    });
+    function near(arr) { return arr.sort(function (a, b) { return a.dist - b.dist; }); }
+    var sameOther = near(all.filter(function (x) { return x.spk === spk && !x.sameDlg; }));
+    var sameDlg = near(all.filter(function (x) { return x.spk === spk && x.sameDlg; }));
+    var rest = near(all.filter(function (x) { return x.spk !== spk; }));
+    var pool = sameOther.concat(sameDlg).concat(rest);
+    var seen = {}; var picked = [];
+    var nearPool = shuffle(pool.slice(0, Math.min(pool.length, 8)));
+    for (var i = 0; i < nearPool.length && picked.length < 3; i++) {
+      if (!seen[nearPool[i].text]) { seen[nearPool[i].text] = 1; picked.push(nearPool[i].text); }
+    }
+    for (var j = 0; j < pool.length && picked.length < 3; j++) {
+      if (!seen[pool[j].text]) { seen[pool[j].text] = 1; picked.push(pool[j].text); }
+    }
+    return picked;
+  }
+  function makeFillItem(dlg, ti) {
+    var correct = dlg.turns[ti].en;
+    var opts = shuffle([correct].concat(pickDistractors(dlg, ti)));
+    return { dlg: dlg, ti: ti, correct: correct, options: opts, answer: opts.indexOf(correct), turnZh: dlg.turns[ti].zh || '', tip: dlg.tip || '' };
+  }
+  function buildFillRound() {
+    var ds = unitDialogues();
+    var pools = ds.map(function (d) {
+      var arr = [];
+      for (var i = 1; i < d.turns.length; i++) if (eligibleBlank(d.turns[i])) arr.push(i);
+      return shuffle(arr);
+    });
+    var items = [], guard = 0;
+    while (items.length < ROUND && guard < 30) {
+      var added = false;
+      for (var k = 0; k < pools.length && items.length < ROUND; k++) {
+        if (pools[k].length) {
+          var d = ds[k]; var ti = pools[k].shift();
+          items.push(makeFillItem(d, ti)); added = true;
+        }
+      }
+      if (!added) break;
+      guard++;
+    }
+    return shuffle(items);
+  }
+  function initFill() {
+    state.showZh = false;
+    state.fill = { items: buildFillRound(), idx: 0, right: 0, answered: false, chosen: -1 };
+  }
+  function renderFill() {
+    var f = state.fill;
+    if (!f || !f.items.length) { root.innerHTML = '<div class="empty">这个单元暂时还没有可练的对话。</div>'; return; }
+    if (f.idx >= f.items.length) { renderFillResult(); return; }
+    var it = f.items[f.idx];
+    var d = it.dlg;
+    var pct = Math.round((f.idx / f.items.length) * 100);
+    var html = '<div class="quizHead"><div class="prog"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="headTxt">第 ' + (f.idx + 1) + ' / ' + f.items.length + ' 题</span>' +
+      '<span class="pill ok">✓ 答对 ' + f.right + '</span></div>' +
+      '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+      '<button type="button" class="ghost' + (state.showZh ? ' on' : '') + '" id="fillZhBtn">💡 中文提示</button></div>' +
+      dialogueChat(d, { blankIndex: it.ti, answered: f.answered, showZh: state.showZh }) +
+      '<div class="bank-title" style="margin-top:0">选出最合适的一句填在横线上 <small>点击选项作答</small></div>' +
+      '<div class="options" id="fillOpts">';
+    it.options.forEach(function (txt, oi) {
+      html += '<button type="button" class="opt" data-oi="' + oi + '"><span class="k">' + 'ABCD'[oi] + '</span><span class="t">' + esc(txt) + '</span></button>';
+    });
+    html += '</div><div class="fb" id="fillFb"></div><div class="actions"><button type="button" class="primary" id="fillNext"' + (f.answered ? '' : ' disabled') + '>' + (f.idx === f.items.length - 1 ? '看成绩 →' : '下一题 →') + '</button></div></div>';
+    root.innerHTML = html;
+    document.getElementById('fillZhBtn').addEventListener('click', function () { state.showZh = !state.showZh; renderFill(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#fillOpts .opt'), function (btn) {
+      btn.addEventListener('click', function () { if (!state.fill.answered) answerFill(parseInt(btn.getAttribute('data-oi'), 10)); });
+    });
+    document.getElementById('fillNext').addEventListener('click', function () {
+      if (!state.fill.answered) return;
+      state.fill.idx++; state.fill.answered = false; state.fill.chosen = -1; renderFill();
+    });
+    if (f.answered) paintFillAnswered();
+  }
+  function answerFill(oi) {
+    var f = state.fill; if (f.answered) return;
+    var it = f.items[f.idx];
+    f.answered = true; f.chosen = oi;
+    var ok = oi === it.answer;
+    if (ok) f.right++;
+    renderFill();
+    var fb = document.getElementById('fillFb');
+    if (fb) {
+      if (ok) fb.className = 'fb good';
+      else fb.className = 'fb bad';
+    }
+  }
+  function paintFillAnswered() {
+    var f = state.fill; var it = f.items[f.idx];
+    var opts = document.querySelectorAll('#fillOpts .opt');
+    Array.prototype.forEach.call(opts, function (btn, i) {
+      btn.disabled = true;
+      if (i === it.answer) btn.classList.add('good');
+      else if (i === f.chosen) btn.classList.add('bad');
+      else btn.classList.add('dim');
+    });
+    var fb = document.getElementById('fillFb');
+    if (!fb) return;
+    var ok = f.chosen === it.answer;
+    var tip = it.tip ? '<span class="tip">💡 ' + esc(it.tip) + '</span>' : '';
+    if (ok) {
+      fb.className = 'fb good';
+      fb.innerHTML = '✓ 选对了！' + (it.turnZh ? '<span class="note">这句意思：' + esc(it.turnZh) + '</span>' : '') + tip;
+    } else {
+      fb.className = 'fb bad';
+      fb.innerHTML = '✕ 这空应该选：<b>' + esc(it.correct) + '</b>' + (it.turnZh ? '<span class="note">这句意思：' + esc(it.turnZh) + '</span>' : '') + tip;
+    }
+    var next = document.getElementById('fillNext'); if (next) next.disabled = false;
+  }
+  function renderFillResult() {
+    var f = state.fill; var n = f.items.length, r = f.right;
+    var pct = n ? Math.round(r / n * 100) : 0;
+    var stars = pct >= 90 ? '⭐⭐⭐' : pct >= 70 ? '⭐⭐' : pct >= 50 ? '⭐' : '🌱';
+    var note = pct >= 90 ? '课本对话掌握得很牢！可以试试「对话排序」或「分角色读」。' : pct >= 70 ? '不错！把选错的句子再读两遍，然后去排排序。' : '别着急，先点开「分角色读」把对话读熟，再回来练一次。';
+    root.innerHTML = '<div class="card result"><div class="res-emoji">🎉</div><h2>这一组练完了！</h2>' +
+      '<div class="res-score">答对 <b>' + r + '</b> / ' + n + '</div><div class="stars">' + stars + '</div><p class="res-note">' + note + '</p>' +
+      '<div class="actions center"><button type="button" class="primary" id="fillAgain">🔁 再练一次</button>' +
+      '<button type="button" class="ghost big" id="fillToOrder">🔀 去排顺序</button>' +
+      '<button type="button" class="ghost big" id="fillToRole">🎭 分角色读</button></div></div>';
+    document.getElementById('fillAgain').addEventListener('click', function () { initFill(); renderFill(); });
+    document.getElementById('fillToOrder').addEventListener('click', function () { state.mode = 'order'; resetMode(); renderAll(); });
+    document.getElementById('fillToRole').addEventListener('click', function () { state.mode = 'role'; resetMode(); renderAll(); });
+  }
+
+  /* ================= 玩法二：对话排序 ================= */
+  function orderTasks() {
+    return unitDialogues().filter(function (d) { return d.turns.length >= 3; });
+  }
+  function initOrder(taskIdx) {
+    state.showZh = false;
+    var tasks = orderTasks();
+    if (!tasks.length) { state.order = { tasks: [], taskIdx: 0, dlg: null, pool: [], placed: [], mistakes: 0, done: false, wrong: -1, fb: '' }; return; }
+    var d = tasks[taskIdx];
+    var pool = shuffle(range(d.turns.length));
+    if (pool.length > 2 && pool.every(function (v, i) { return v === i; })) pool = shuffle(pool);
+    state.order = { tasks: tasks, taskIdx: taskIdx, dlg: d, pool: pool, placed: [], mistakes: 0, done: false, wrong: -1, fb: '' };
+  }
+  function renderOrder() {
+    var o = state.order;
+    if (!o || !o.dlg) {
+      root.innerHTML = '<div class="empty">这个单元的对话都比较短，先去「补全对话」或「分角色读」练一练吧。</div>'; return;
+    }
+    var d = o.dlg; var total = d.turns.length;
+    var head = '<div class="quizHead"><span class="headTxt">对话排序 · 第 ' + (o.taskIdx + 1) + ' / ' + o.tasks.length + ' 段</span><span class="pill">已接好 ' + o.placed.length + ' / ' + total + ' 句</span></div>';
+    if (o.done) {
+      var stars = o.mistakes === 0 ? '⭐⭐⭐' : o.mistakes <= 2 ? '⭐⭐' : '⭐';
+      var note = o.mistakes === 0 ? '一次就排对了，对对话顺序很熟！' : (o.mistakes <= 2 ? '只点错了 ' + o.mistakes + ' 次，再读一遍会更顺。' : '点错了 ' + o.mistakes + ' 次，把整段对话连起来读两遍吧。');
+      var nextBtn = o.taskIdx + 1 < o.tasks.length ? '<button type="button" class="primary" id="orderNext">下一段对话 →</button>' : '<button type="button" class="primary" id="orderRestartAll">🏁 从第一段再来</button>';
+      root.innerHTML = head + '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+        '<button type="button" class="ghost' + (state.showZh ? ' on' : '') + '" id="orderZhBtn2">💡 中文提示</button></div>' +
+        '<div class="done-banner"><span class="big-emoji">🎉</span><div><b>排列正确！</b><span class="stat">' + note + ' · 点错 ' + o.mistakes + ' 次 ' + stars + '</span></div></div>' +
+        dialogueChat(d, { showZh: state.showZh }) +
+        '<div class="actions"><button type="button" class="ghost big" id="orderAgain">🔁 再排一次</button>' + nextBtn + '</div></div>';
+      document.getElementById('orderZhBtn2').addEventListener('click', function () { state.showZh = !state.showZh; renderOrder(); });
+      document.getElementById('orderAgain').addEventListener('click', function () { initOrder(o.taskIdx); renderOrder(); });
+      var nx = document.getElementById('orderNext');
+      if (nx) nx.addEventListener('click', function () { initOrder(state.order.taskIdx + 1); renderOrder(); });
+      var rAll = document.getElementById('orderRestartAll');
+      if (rAll) rAll.addEventListener('click', function () { initOrder(0); renderOrder(); });
       return;
     }
-    open();
+    var html = head + '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+      '<button type="button" class="ghost' + (state.showZh ? ' on' : '') + '" id="orderZhBtn">💡 中文提示</button></div>' +
+      '<div class="order-placed" id="orderPlaced">';
+    if (!o.placed.length) html += '<div class="order-empty">👆 下面是我们打乱的句子，请从<b>第 1 句</b>开始，按对话顺序一句一句点出来。</div>';
+    else o.placed.forEach(function (idx) { html += turnHtml(d, idx, { showZh: state.showZh }); });
+    html += '</div><div class="bank-title">打乱的句子 <small>点出下一句 · 点错不要紧，再读读上一句</small></div><div class="bank" id="orderBank">';
+    o.pool.forEach(function (idx) {
+      var t = d.turns[idx];
+      html += '<button type="button" class="bank-item' + (o.wrong === idx ? ' bad' : '') + '" data-tidx="' + idx + '"><span class="dot"></span><span class="txt">' + esc(t.en) + (state.showZh && t.zh ? '<span class="bzh">' + esc(t.zh) + '</span>' : '') + '</span></button>';
+    });
+    html += '</div><div class="fb' + (o.fb ? (o.fb === 'ok' ? ' good' : ' bad') : '') + '" id="orderFb">' + (o.fb === 'ok' ? '✓ 接对了，继续下一句！' : o.fb === 'bad' ? '这一句还接不上，再读读上面已经排好的句子。' : '') + '</div></div>';
+    root.innerHTML = html;
+    document.getElementById('orderZhBtn').addEventListener('click', function () { state.showZh = !state.showZh; renderOrder(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#orderBank .bank-item'), function (btn) {
+      btn.addEventListener('click', function () { orderPick(parseInt(btn.getAttribute('data-tidx'), 10)); });
+    });
   }
-  var btn = document.getElementById('lockGo');
-  if (btn) btn.addEventListener('click', go);
-  if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-  try { inp.focus(); } catch (e) {}
-})();
+  function orderPick(idx) {
+    var o = state.order; if (!o || o.done) return;
+    var expected = o.placed.length;
+    if (idx === expected) {
+      o.placed.push(idx);
+      o.pool = o.pool.filter(function (x) { return x !== idx; });
+      o.wrong = -1;
+      o.fb = 'ok';
+      if (o.placed.length === o.dlg.turns.length) { o.done = true; o.fb = ''; }
+      renderOrder();
+    } else {
+      o.mistakes++; o.wrong = idx; o.fb = 'bad';
+      renderOrder();
+      var wrongIdx = idx;
+      setTimeout(function () {
+        if (state.mode === 'order' && state.order && !state.order.done && state.order.wrong === wrongIdx) {
+          state.order.wrong = -1; if (state.order.fb === 'bad') state.order.fb = ''; renderOrder();
+        }
+      }, 900);
+    }
+  }
 
-fillSel();
+  /* ================= 玩法三：分角色读 ================= */
+  function initRole() {
+    state.showZh = false;
+    var ds = unitDialogues();
+    state.role = { dlgIdx: 0, role: 'all', revealed: {} };
+  }
+  function renderRole() {
+    var r = state.role; var ds = unitDialogues();
+    if (!ds.length) { root.innerHTML = '<div class="empty">这个单元暂时还没有对话。</div>'; return; }
+    if (r.dlgIdx >= ds.length) r.dlgIdx = 0;
+    var d = ds[r.dlgIdx];
+    var html = '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span></div>' +
+      '<div class="role-bar"><span class="lab2">选一段</span>' +
+      ds.map(function (x, i) { return '<button type="button" class="chip' + (i === r.dlgIdx ? ' on' : '') + '" data-rdlg="' + i + '">' + String(i + 1).padStart(2, '0') + ' · ' + esc(x.title) + '</button>'; }).join('') + '</div>' +
+      '<div class="role-bar"><span class="lab2">我来读</span>' +
+      '<button type="button" class="chip' + (r.role === 'all' ? ' on' : '') + '" data-role="all">全部显示</button>' +
+      d.roles.map(function (name, i) { var sp = String.fromCharCode(65 + i); return '<button type="button" class="chip' + (r.role === sp ? ' on' : '') + '" data-role="' + sp + '">我读：' + esc(name) + '</button>'; }).join('') +
+      (r.role !== 'all' ? '<button type="button" class="ghost" id="roleHideAgain">🙈 重新隐藏</button>' : '') + '</div>' +
+      '<div class="hint" style="font-size:.8rem;color:#6b7892;line-height:1.6;margin:0 0 9px">' +
+      (r.role === 'all' ? '先整体读一遍，熟悉每句话；再选一个角色，轮到你时先自己说，再点开核对原文。' : '下面用 🎤 标记的地方轮到你读：先看中文提示自己说英文，再点一下核对原文。') + '</div>' +
+      '<div class="chat" id="roleChat">';
+    d.turns.forEach(function (t, i) {
+      var role = roleName(d, t);
+      var mine = r.role !== 'all' && t.spk === r.role;
+      if (mine && !r.revealed[i]) {
+        html += '<div class="turn ' + t.spk.toLowerCase() + ' hidden-role" data-reveal="' + i + '"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div>' +
+          '<div class="bub"><div class="who">' + esc(role) + '</div><div class="say">🎤 轮到你说</div>' +
+          (t.zh ? '<div class="cue">中文提示：' + esc(t.zh) + '</div>' : '') +
+          '<div class="tap">先自己说英文，再点这里核对原文 ▸</div></div></div>';
+      } else {
+        html += '<div class="turn ' + t.spk.toLowerCase() + (mine ? ' mine' : '') + '"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div>' +
+          '<div class="bub"><div class="who">' + esc(role) + (mine ? ' · 你' : '') + '</div><div class="en">' + esc(t.en) + '</div>' +
+          (t.zh ? '<div class="zh">' + esc(t.zh) + '</div>' : '') + '</div></div>';
+      }
+    });
+    html += '</div></div>';
+    root.innerHTML = html;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-rdlg]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.role.dlgIdx = parseInt(btn.getAttribute('data-rdlg'), 10);
+        state.role.role = 'all'; state.role.revealed = {};
+        renderRole();
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-role]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.role.role = btn.getAttribute('data-role'); state.role.revealed = {};
+        renderRole();
+      });
+    });
+    var ha = document.getElementById('roleHideAgain');
+    if (ha) ha.addEventListener('click', function () { state.role.revealed = {}; renderRole(); });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-reveal]'), function (el) {
+      el.addEventListener('click', function () {
+        var i = parseInt(el.getAttribute('data-reveal'), 10);
+        state.role.revealed[i] = true; renderRole();
+      });
+    });
+  }
+
+  /* ---------- 调度 ---------- */
+  function resetMode() {
+    if (state.mode === 'fill') initFill();
+    else if (state.mode === 'order') initOrder(0);
+    else initRole();
+  }
+  function renderAll() {
+    renderSelectors();
+    renderMeta();
+    if (state.mode === 'fill') renderFill();
+    else if (state.mode === 'order') renderOrder();
+    else renderRole();
+  }
+  resetMode();
+  renderAll();
+})();
 </script>
 </body>
 </html>
