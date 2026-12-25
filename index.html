@@ -1504,7 +1504,7 @@ body{
       <button class="card" data-tool="dialog">
         <span class="ico">💬</span>
         <span class="txt"><span class="nm">对话练习</span>
-        <span class="ds">用课本真实对话练：补全对话、对话排序、分角色读（先收录六上、四上全册）</span></span>
+        <span class="ds">用课本真实对话练：补全、排序、分角色读（已收录六上、四上，其余暂未开放）</span></span>
         <span class="go">开始练习 →</span>
       </button>
       <button class="card" data-tool="dictation">
@@ -38829,6 +38829,9 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
 .chip:hover{border-color:#a9b5f5;color:#3735a8}
 .chip.on{border-color:transparent;background:linear-gradient(135deg,var(--brand),#4654d8);color:#fff;box-shadow:0 6px 14px -7px rgba(88,86,214,.7)}
 .chip.unit.on{background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 6px 14px -7px rgba(37,99,235,.65)}
+.chip.off,.chip.off:hover{border-color:#e3e8f2;background:#f3f5fa;color:#9aa6bd;box-shadow:none;cursor:not-allowed}
+.chip.off.on{background:#f3f5fa;color:#9aa6bd}
+.lockNote{font-size:.74rem;color:#8a96ad;line-height:1.5;padding-top:2px;border-top:1px dashed #e6ebf5;margin-top:1px}
 .chips.mode .chip{font-size:.9rem;padding:8px 14px}
 .chip.mode.on{background:linear-gradient(135deg,var(--brand2),#c2417a);box-shadow:0 6px 14px -7px rgba(217,79,134,.65)}
 .metaBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.78rem;color:#6b7892;margin:0 4px 10px}
@@ -38965,11 +38968,12 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
     <div class="row"><span class="lab">册别</span><div class="chips" id="bookTabs"></div></div>
     <div class="row"><span class="lab">单元</span><div class="chips" id="unitChips"></div></div>
     <div class="row"><span class="lab">玩法</span><div class="chips mode" id="modeTabs"></div></div>
+    <div class="lockNote">🔒 暂未收录的书册和单元暂时关闭入口，整理好后会陆续开放。</div>
   </section>
 
   <div class="metaBar" id="metaBar"></div>
   <main class="stage" id="stage"></main>
-  <footer class="foot">对话句子取自最新《PEP教学内容》与教材图识别稿里的课文句子、课文句型；英文保持课本原文，中文译文供理解参考。目前先做六年级上册和四年级上册，其他年级整理好后陆续加入。</footer>
+  <footer class="foot">对话句子取自最新《PEP教学内容》与教材图识别稿里的课文句子、课文句型；英文保持课本原文，中文译文供理解参考。目前先开放六年级上册和四年级上册；其余未收录的书册和单元入口暂时关闭，整理好后陆续开放。</footer>
 </div>
 
 <script>
@@ -38977,24 +38981,7 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
 (function () {
   'use strict';
   var DATA = DIALOG_DATA || {};
-  var BOOKS = [
-    { id: '六上', name: '六年级上册', units: [
-      { id: 'Unit 1', topic: '周末与假期' },
-      { id: 'Unit 2', topic: '节日与周末活动' },
-      { id: 'Unit 3', topic: '生病与健康生活' },
-      { id: 'Unit 4', topic: '零花钱与计划' },
-      { id: 'Unit 5', topic: '太空与火星' },
-      { id: 'Unit 6', topic: '绿色能源与节约' }
-    ] },
-    { id: '四上', name: '四年级上册', units: [
-      { id: 'Unit 1', topic: '职业与家务' },
-      { id: 'Unit 2', topic: '朋友与描述' },
-      { id: 'Unit 3', topic: '社区与邻居' },
-      { id: 'Unit 4', topic: '身边的工作' },
-      { id: 'Unit 5', topic: '天气与活动' },
-      { id: 'Unit 6', topic: '衣物与季节' }
-    ] }
-  ];
+  var BOOKS = [{"id":"三上","name":"三年级上册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"},{"id":"Unit 5"},{"id":"Unit 6"}]},{"id":"三下","name":"三年级下册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"},{"id":"Unit 5"},{"id":"Unit 6"}]},{"id":"四上","name":"四年级上册","units":[{"id":"Unit 1","topic":"职业与家务"},{"id":"Unit 2","topic":"朋友与描述"},{"id":"Unit 3","topic":"社区与邻居"},{"id":"Unit 4","topic":"身边的工作"},{"id":"Unit 5","topic":"天气与活动"},{"id":"Unit 6","topic":"衣物与季节"}]},{"id":"四下","name":"四年级下册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"},{"id":"Unit 5"},{"id":"Unit 6"}]},{"id":"五上","name":"五年级上册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"},{"id":"Unit 5"},{"id":"Unit 6"}]},{"id":"五下","name":"五年级下册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"},{"id":"Unit 5"},{"id":"Unit 6"}]},{"id":"六上","name":"六年级上册","units":[{"id":"Unit 1","topic":"周末与假期"},{"id":"Unit 2","topic":"节日与周末活动"},{"id":"Unit 3","topic":"生病与健康生活"},{"id":"Unit 4","topic":"零花钱与计划"},{"id":"Unit 5","topic":"太空与火星"},{"id":"Unit 6","topic":"绿色能源与节约"}]},{"id":"六下","name":"六年级下册","units":[{"id":"Unit 1"},{"id":"Unit 2"},{"id":"Unit 3"},{"id":"Unit 4"}]}];
   var MODES = [
     { id: 'fill', label: '🧩 补全对话' },
     { id: 'order', label: '🔀 对话排序' },
@@ -39020,6 +39007,8 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
   }
   function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
   function bookObj(id) { for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i]; return BOOKS[0]; }
+  function bookAvailable(id) { var b = DATA[id]; if (!b) return false; for (var k in b) if (b[k] && b[k].length) return true; return false; }
+  function unitAvailable(bookId, unitId) { return !!(DATA[bookId] && DATA[bookId][unitId] && DATA[bookId][unitId].length); }
   function unitMeta() {
     var b = bookObj(state.book);
     for (var i = 0; i < b.units.length; i++) if (b.units[i].id === state.unit) return b.units[i];
@@ -39033,24 +39022,27 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
   function renderSelectors() {
     var bt = document.getElementById('bookTabs');
     bt.innerHTML = BOOKS.map(function (b) {
-      return '<button type="button" class="chip' + (b.id === state.book ? ' on' : '') + '" data-book="' + esc(b.id) + '" aria-pressed="' + (b.id === state.book) + '">' + esc(b.name) + '</button>';
+      var av = bookAvailable(b.id);
+      return '<button type="button" class="chip' + (b.id === state.book ? ' on' : '') + (av ? '' : ' off') + '" data-book="' + esc(b.id) + '" aria-pressed="' + (b.id === state.book) + '"' + (av ? '' : ' disabled title="暂未收录，整理好后开放"') + '>' + (av ? '' : '🔒 ') + esc(b.name) + '</button>';
     }).join('');
     Array.prototype.forEach.call(bt.querySelectorAll('.chip'), function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-book');
-        if (id === state.book) return;
-        state.book = id; state.unit = bookObj(id).units[0].id; resetMode(); renderAll();
+        if (!bookAvailable(id) || id === state.book) return;
+        state.book = id; state.unit = firstUnitOf(id); resetMode(); renderAll();
       });
     });
     var b = bookObj(state.book);
     var ut = document.getElementById('unitChips');
     ut.innerHTML = b.units.map(function (u) {
-      return '<button type="button" class="chip unit' + (u.id === state.unit ? ' on' : '') + '" data-unit="' + esc(u.id) + '" aria-pressed="' + (u.id === state.unit) + '" title="' + esc(u.topic) + '">' + esc(u.id) + ' · ' + esc(u.topic) + '</button>';
+      var ua = unitAvailable(b.id, u.id);
+      var label = ua ? (esc(u.id) + (u.topic ? ' · ' + esc(u.topic) : '')) : ('🔒 ' + esc(u.id));
+      return '<button type="button" class="chip unit' + (u.id === state.unit ? ' on' : '') + (ua ? '' : ' off') + '" data-unit="' + esc(u.id) + '" aria-pressed="' + (u.id === state.unit) + '"' + (ua ? ' title="' + esc(u.topic || '') + '"' : ' disabled title="暂未收录，整理好后开放"') + '>' + label + '</button>';
     }).join('');
     Array.prototype.forEach.call(ut.querySelectorAll('.chip'), function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-unit');
-        if (id === state.unit) return;
+        if (!unitAvailable(state.book, id) || id === state.unit) return;
         state.unit = id; resetMode(); renderAll();
       });
     });
@@ -39065,6 +39057,11 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
         state.mode = id; resetMode(); renderAll();
       });
     });
+  }
+  function firstUnitOf(bookId) {
+    var b = bookObj(bookId);
+    for (var i = 0; i < b.units.length; i++) if (unitAvailable(bookId, b.units[i].id)) return b.units[i].id;
+    return b.units[0].id;
   }
   function renderMeta() {
     var ds = unitDialogues();
