@@ -23701,6 +23701,10 @@ const PHONEMES = [{"sym":"iː","type":"长元音","tip":"嘴角向两边咧开�
         }
         function updateDisplay() {
             const { content, type, chinese, isBold } = currentContentData;
+            if (speakBtn) {
+                speakBtn.title = '播放发音';
+                speakBtn.setAttribute('aria-label', '播放发音');
+            }
             // 入场动效交给 CSS 的 .letter-card.anim（普通/高级两套不同），
             // 这里只负责重放，且不再硬编码某一种动画。
             replayCardAnimations();
@@ -23743,8 +23747,12 @@ const PHONEMES = [{"sym":"iː","type":"长元音","tip":"嘴角向两边咧开�
                 currentContentEl.style.fontSize = '';
                 currentContentEl.style.padding = '8px 4px';
                 if (phoneticTip) {
-                    phoneticTip.textContent = ph.tip || '';
+                    phoneticTip.textContent = (ph.tip ? ph.tip + ' ' : '') + '🔊 点喇叭听 /' + (ph.sym || '') + '/ 的发音（读两遍），点例词听单词。';
                     phoneticTip.style.display = 'block';
+                }
+                if (speakBtn) {
+                    speakBtn.title = '播放音标 /' + (ph.sym || '') + '/ 的发音（读两遍）';
+                    speakBtn.setAttribute('aria-label', '播放音标 /' + (ph.sym || '') + '/ 的发音');
                 }
                 renderPhoneticExamples(ph);
             } else {
@@ -23973,6 +23981,13 @@ const PHONEMES = [{"sym":"iː","type":"长元音","tip":"嘴角向两边咧开�
             return s + '.mp3';
         }
 
+        // 音标独立发音：ipa_01.mp3 ~ ipa_48.mp3（顺序与 PHONEMES 一致；每个音标一条，读两遍）
+        // 来源：Medo-king-01/english-ipa-chart（MIT）的 sound_*.mp3 第一遍女声，裁静音 + 响度归一 + 读两遍；
+        // tr / dr / ts / dz 由同一批 t/r/d/s/z 拼成。生成脚本：_out\t21\build_phoneme_audio.py
+        function phonemeAudioFile(idx) {
+            return 'ipa_' + String(idx + 1).padStart(2, '0') + '.mp3';
+        }
+
         let audioEl = null;
         let ttsNoticeShown = false;
 
@@ -24014,7 +24029,31 @@ const PHONEMES = [{"sym":"iː","type":"长元音","tip":"嘴角向两边咧开�
             const data = currentContentData;
             if (!data) return;
             if (data.type === 'phonetic') {
-                const ex = (data.ph && data.ph.examples) || [];
+                const ph = data.ph || {};
+                const ex = ph.examples || [];
+                // 音标卡片上的「播放发音」= 播这个音标自己的录音（ipa_01..48）；
+                // 只有录音缺失/播放失败时才退回第一个例词（旧行为），不会没声音。
+                let idx = -1;
+                try { idx = PHONEMES.indexOf(ph); } catch (_) {}
+                if (idx < 0 && ph.sym) {
+                    for (let k = 0; k < PHONEMES.length; k++) if (PHONEMES[k].sym === ph.sym) { idx = k; break; }
+                }
+                if (idx >= 0) {
+                    const phUrl = './audio/' + encodeURIComponent(phonemeAudioFile(idx));
+                    try {
+                        if (!audioEl) audioEl = new Audio();
+                        audioEl.pause();
+                        audioEl.currentTime = 0;
+                        audioEl.src = phUrl;
+                        const p = audioEl.play();
+                        if (p && p.catch) p.catch((err) => {
+                            // 只是被打断（又点了别的音/暂停）不算缺录音，不能误触发例词兜底
+                            if (err && err.name === 'AbortError') return;
+                            if (ex.length && ex[0].w) playWordAudio(ex[0].w);
+                        });
+                        return;
+                    } catch (_) { /* 落到例词兜底 */ }
+                }
                 if (ex.length && ex[0].w) playWordAudio(ex[0].w);
                 return;
             }
