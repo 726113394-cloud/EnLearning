@@ -39638,6 +39638,7 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
    · 目前只开放小学：听英文写中文（单词写意思、句子写翻译）；初中暂无词库，入口禁用
    · 三上不安排单词听写：开始时二级确认「听字母 / 连续字母 / 就要听单词」
    · 单词 / 句子 / 字母 / 连续字母都支持；每题朗读总遍数 1~5 遍（按年级默认，可改）
+   · 每读完一遍可停 1~10 秒（「每遍间隔」，默认 2 秒；最后一遍读完也停这么久），之后才开始「每题等待」倒计时
    · 单词之间默认等 10 秒；等待中老师可以暂停 / 上一个 / 再放一遍
    · 单文件、零外链；录音走同级 audio/；全站只用一个 <audio>，绝不置空 src
    ============================================================ */
@@ -40099,9 +40100,14 @@ button{font-family:inherit;color:inherit}
             <span class="opt-h" id="repHint"></span>
           </div>
           <div class="opt">
+            <span class="opt-l">每遍间隔</span>
+            <div class="seg" id="passGapSeg" role="group" aria-label="同一题每遍录音之间停顿的秒数"></div>
+            <span class="opt-h">同一题每读完一遍停几秒（最后一遍读完也停），再开始下一题的倒计时</span>
+          </div>
+          <div class="opt">
             <span class="opt-l">每题等待</span>
             <div class="seg" id="gapSeg" role="group" aria-label="每题之间的等待秒数"></div>
-            <span class="opt-h">录音读完后开始倒计时；等待中老师可暂停 / 上一个 / 再放一遍</span>
+            <span class="opt-h">所有遍都读完后开始倒计时；等待中老师可暂停 / 上一个 / 再放一遍</span>
           </div>
           <div class="opt">
             <span class="opt-l">本轮题量</span>
@@ -40241,6 +40247,8 @@ button{font-family:inherit;color:inherit}
   var BOOKS = Object.keys(WORDS);
   var LS_KEY = 'dictation.v1';
   var GAPS = { word: [5, 8, 10, 15, 20], sent: [10, 15, 20, 30, 45] };
+  var PASS_GAPS = [1, 2, 3, 5, 8, 10];
+  var PASS_GAP_DEFAULT = 2;
   var COUNTS = [0, 10, 15, 20, 30];
   var COUNT_LABEL = { 0: '全部', 10: '10 题', 15: '15 题', 20: '20 题', 30: '30 题' };
   var ORDERS = [{ v: 'random', l: '🔀 随机' }, { v: 'textbook', l: '📖 按课本' }];
@@ -40261,8 +40269,10 @@ button{font-family:inherit;color:inherit}
     level: 'simple',       // simple 简单版（只考课本单词/原有句子）| hard 困难版（加课文额外词和短语）
     units: {},             // { 'Unit 1': 1, ... }
     rep: 2, repAuto: true,
+    passGap: 2,            // 每遍之间（以及最后一遍读完后、进入每题等待倒计时前）停几秒
     gap: 10, gapAuto: true,
     count: 0, order: 'random',
+    audioGap: null,        // 正在「每遍间隔」停顿时：{ ms, last }（只用于界面提示，不参与倒计时）
     screen: 'setup',
     queue: [], idx: 0,
     reading: 2, interval: 10000,
@@ -40364,6 +40374,7 @@ button{font-family:inherit;color:inherit}
       localStorage.setItem(LS_KEY, JSON.stringify({
         mode: S.mode, kind: S.kind, level: S.level, book: S.book, units: S.units,
         rep: S.rep, repAuto: S.repAuto, gap: S.gap, gapAuto: S.gapAuto,
+        passGap: S.passGap,
         count: S.count, order: S.order
       }));
     } catch (e) {}
@@ -40375,6 +40386,7 @@ button{font-family:inherit;color:inherit}
       S.book = BOOKS.indexOf('四上') >= 0 ? '四上' : BOOKS[0];
       S.units = {}; unitsOf(S.kind, S.book).forEach(function (u) { S.units[u] = 1; });
       S.rep = defaultRep(S.book, S.mode); S.gap = defaultGap(S.kind);
+      S.passGap = PASS_GAP_DEFAULT;
       return;
     }
     S.mode = 'primary';      // 初中暂无词库，入口不开放；旧存档里的 junior 一律按小学处理
@@ -40396,6 +40408,8 @@ button{font-family:inherit;color:inherit}
     S.gap = parseInt(d.gap, 10) || defaultGap(S.kind);
     if (S.gapAuto) S.gap = defaultGap(S.kind);
     if (GAPS[S.kind].indexOf(S.gap) < 0) { S.gap = defaultGap(S.kind); S.gapAuto = true; }
+    S.passGap = parseInt(d.passGap, 10) || PASS_GAP_DEFAULT;
+    if (PASS_GAPS.indexOf(S.passGap) < 0) S.passGap = PASS_GAP_DEFAULT;
     S.count = (COUNTS.indexOf(parseInt(d.count, 10)) >= 0) ? parseInt(d.count, 10) : 0;
     S.order = (d.order === 'textbook') ? 'textbook' : 'random';
   }
@@ -40490,6 +40504,11 @@ button{font-family:inherit;color:inherit}
     $('repHint').textContent = '按年级默认：三、四年级 2 遍；五、六年级 3 遍。可选 1~5 遍'
       + (S.repAuto ? '（当前按年级自动）' : '（已手动选择）');
 
+    // 每遍间隔（同一题每读完一遍后停多久）
+    buildSeg($('passGapSeg'), PASS_GAPS.map(function (g) { return { v: g, l: g + ' 秒' }; }), S.passGap, function (v) {
+      S.passGap = v; save(); renderSetup();
+    });
+
     // 等待秒数
     var gopts = GAPS[S.kind].map(function (g) { return { v: g, l: g + ' 秒' }; });
     if (!gopts.some(function (o) { return o.v === S.gap; })) gopts.push({ v: S.gap, l: S.gap + ' 秒' });
@@ -40534,7 +40553,7 @@ button{font-family:inherit;color:inherit}
     var s = S.book + ' · ' + (allSel ? '全册' : selUnits.join('、')) + ' · ';
     if (S.count > 0 && n > S.count) s += '从 ' + n + ' ' + unitWord + '里抽 ' + S.count + ' 题';
     else s += '共 ' + n + ' ' + unitWord;
-    s += ' · 每题读 ' + S.rep + ' 遍 · 间隔 ' + S.gap + ' 秒'
+    s += ' · 每题读 ' + S.rep + ' 遍 · 每遍停 ' + S.passGap + ' 秒 · 倒计时 ' + S.gap + ' 秒'
       + (S.order === 'random' ? ' · 随机顺序' : ' · 按课本顺序');
     $('startInfo').textContent = s;
     $('startBtn').disabled = false;
@@ -40635,6 +40654,7 @@ button{font-family:inherit;color:inherit}
 
   function stopFlow() {
     S.gen++;
+    S.audioGap = null;
     var hooks = S.hooks.slice(); S.hooks = [];
     hooks.forEach(function (h) { try { h.cancel(); } catch (e) {} });
     var gr = S.gateResolvers; S.gateResolvers = [];
@@ -40745,58 +40765,29 @@ button{font-family:inherit;color:inherit}
     });
   }
 
-  function buildActs(info, n) {
-    /* 把「总遍数 n」拆成播放动作；n 可为 1~5（未来源码里再放宽也不用改逻辑）：
-       · 单遍录音（53 条旧句子）：每次整条 = 1 遍，播 n 次，中间补 1.0s 停顿
-       · 两遍录音：整条 = 2 遍、单读（停在停顿处）= 1 遍
-           n 偶数 → n/2 次整条，各次之间停 1.8s
-           n 奇数 → 先单读 1 遍，再 (n-1)/2 次整条，相邻两段之间都停 1.8s
-         例：1 遍=单读；2 遍=整条；3 遍=单读+整条；4 遍=整条+整条；5 遍=单读+整条+整条 */
-    var acts = [], k;
-    if (info.single) {
-      for (k = 0; k < n; k++) {
-        if (k) acts.push({ wait: 1000 });
-        acts.push({ type: 'full' });
-      }
-      return acts;
-    }
-    if (n % 2 === 1) {
-      acts.push({ type: 'single' });
-      for (k = 1; k < n; k += 2) {
-        acts.push({ wait: 1800 });
-        acts.push({ type: 'full' });
-      }
-    } else {
-      acts.push({ type: 'full' });
-      for (k = 2; k < n; k += 2) {
-        acts.push({ wait: 1800 });
-        acts.push({ type: 'full' });
-      }
-    }
-    return acts;
-  }
-
-  /* 把当前题拆成播放步骤：{wait} 或 {play:'full'|'single', url} */
-  function buildPlan(item, n) {
+  /* 把当前题拆成播放步骤：{play:'full'|'single', url} 或 {wait, passgap:1, last}。
+     现在每一遍都单独读，读完停 S.passGap 秒（可调），最后一遍读完也停同样久，再由 runSteps 进入「每题等待」倒计时。
+       · 单遍录音（53 条旧句子）：每遍 = 整条播 1 次
+       · 两遍录音（单词/字母/大多数句子）：每遍 = 只读第一遍（在录音中间停顿处切掉第二遍）
+     连续字母：一组算 1 遍；组内字母间隔 0.32s，每组读完同样停 S.passGap 秒。 */
+  function buildPlan(item, n, passGapMs) {
     var steps = [], i, k;
+    var pg = (passGapMs == null) ? Math.round(S.passGap * 1000) : passGapMs;
     if (item.kind === 'seq') {
-      /* 连续字母：一组字母算 1 遍。每遍里把每个字母单独读 1 遍（停在各自停顿处），
-         字母之间隔 0.32s（连续但不粘连）；两遍之间停 1.8s。 */
       for (k = 0; k < n; k++) {
-        if (k) steps.push({ wait: 1800 });
         for (i = 0; i < item.letters.length; i++) {
           if (i) steps.push({ wait: 320 });
           steps.push({ play: 'single', url: letterUrl(item.letters[i]) });
         }
+        steps.push({ wait: pg, passgap: 1, last: k === n - 1 });
       }
       return steps;
     }
     var info = audioInfoOf(item);
-    var acts = buildActs(info, n);
-    acts.forEach(function (a) {
-      if (a.wait) steps.push({ wait: a.wait });
-      else steps.push({ play: a.type, url: info.url });
-    });
+    for (k = 0; k < n; k++) {
+      steps.push({ play: info.single ? 'full' : 'single', url: info.url });
+      steps.push({ wait: pg, passgap: 1, last: k === n - 1 });
+    }
     return steps;
   }
 
@@ -40820,7 +40811,17 @@ button{font-family:inherit;color:inherit}
     for (var i = 0; i < steps.length; i++) {
       if (tok !== S.gen) return;
       var st = steps[i];
-      if (st.wait) { await pSleep(st.wait, tok); if (tok !== S.gen) return; continue; }
+      if (st.wait) {
+        if (st.passgap) { S.audioGap = { ms: st.wait, last: !!st.last }; paintRun(); }
+        await pSleep(st.wait, tok);
+        if (tok !== S.gen) return;
+        if (st.passgap) {
+          S.audioGap = null;
+          if (st.last) { S.replaying = false; enterWait(tok); return; }
+          paintRun();
+        }
+        continue;
+      }
       var fresh = st.url !== lastUrl;
       lastUrl = st.url;
       var res = await playPass(tok, st.play, st.url, fresh);
@@ -40858,6 +40859,7 @@ button{font-family:inherit;color:inherit}
     }
     toast('⚠️ 这道题缺少录音，已自动跳过', 2000);
     S.phase = 'wait';
+    S.audioGap = null;
     S.missingSkip = true;
     S.revealed = false;
     S.waitLeft = 1200;
@@ -40867,6 +40869,7 @@ button{font-family:inherit;color:inherit}
   function handleBlocked() {
     toast('浏览器拦住了自动播放：请点「🔁 再放一遍」继续。', 3200);
     S.phase = 'wait';
+    S.audioGap = null;
     S.waitLeft = S.interval;
     S.waitStart = null;      // 不自动前进，等老师点按钮
     S.replaying = false;
@@ -40878,6 +40881,7 @@ button{font-family:inherit;color:inherit}
      ============================================================ */
   function enterWait(tok) {
     if (tok !== S.gen) return;
+    S.audioGap = null;
     S.phase = 'wait';
     S.missingSkip = false;
     S.waitLeft = S.interval;
@@ -40927,6 +40931,7 @@ button{font-family:inherit;color:inherit}
     stopFlow();
     S.idx = i;
     S.revealed = false; S.paused = false; S.replaying = false;
+    S.audioGap = null;
     S.missingSkip = false;
     S.phase = 'audio'; S.waitStart = null;
     paintQuestion();
@@ -41005,7 +41010,7 @@ button{font-family:inherit;color:inherit}
   function openThreeConfirm() {
     paintSeqSize();
     var cnt = S.count > 0 ? ('抽 ' + S.count + ' 题') : '全部';
-    $('cfNote').textContent = '听字母 / 连续字母沿用当前节奏：每题读 ' + S.rep + ' 遍 · 每题等待 ' + S.gap
+    $('cfNote').textContent = '听字母 / 连续字母沿用当前节奏：每题读 ' + S.rep + ' 遍 · 每遍停 ' + S.passGap + ' 秒 · 每题等待 ' + S.gap
       + ' 秒 · ' + (S.order === 'random' ? '随机顺序' : '按顺序') + ' · 题量 ' + cnt + '。';
     $('confirmMask').hidden = false;
     setTimeout(function () { try { $('cfLetter').focus(); } catch (e) {} }, 40);
@@ -41089,10 +41094,15 @@ button{font-family:inherit;color:inherit}
     if (S.phase === 'audio') {
       if (S.paused) { status = '⏸ 已暂停'; sub = '点「继续」接着听'; }
       else if (S.replaying) { status = '🔁 再听一遍…'; sub = '听清楚后再写下来'; }
+      else if (S.audioGap) {
+        var gapSecs = Math.max(1, Math.round(S.audioGap.ms / 1000));
+        status = '⏳ 停 ' + gapSecs + ' 秒…';
+        sub = S.audioGap.last ? ('停 ' + gapSecs + ' 秒后开始「每题等待」倒计时') : ('停 ' + gapSecs + ' 秒，接着读下一遍');
+      }
       else {
         status = '🔊 正在朗读…';
         var rk0 = S.runKind || S.kind;
-        sub = '仔细听，' + (rk0 === 'seq' ? '这组连续字母' : rk0 === 'letter' ? '这个字母' : '这道题') + '一共读 ' + S.reading + ' 遍';
+        sub = '仔细听，' + (rk0 === 'seq' ? '这组连续字母' : rk0 === 'letter' ? '这个字母' : '这道题') + '一共读 ' + S.reading + ' 遍（每遍读完停 ' + S.passGap + ' 秒）';
       }
     } else if (S.phase === 'wait') {
       if (S.missingSkip) { status = '⚠️ 缺少录音，跳过这道题…'; sub = '请确认 audio 文件夹和网页在一起'; }
@@ -41145,7 +41155,7 @@ button{font-family:inherit;color:inherit}
       var gr = S.gateResolvers; S.gateResolvers = [];
       gr.forEach(function (f) { try { f(); } catch (e) {} });
       S.hooks.forEach(function (h) { try { h.resume(); } catch (e) {} });
-      if (S.phase === 'audio') {
+      if (S.phase === 'audio' && !S.audioGap) {
         try {
           var p = audio.play();
           if (p && p.catch) p.catch(function () {});
