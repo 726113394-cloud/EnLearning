@@ -372,10 +372,79 @@ body.liquid .guide-card{
 }
 .mnav:hover{background:rgba(47,93,158,.18)}
 .mnav:active{transform:scale(.93)}
+/* 曲名 = 打开播放列表的按钮（触屏 44px 高；右边留 12px 给下拉小三角，不挡歌名） */
 .mname{
-  flex:0 1 auto;min-width:0;font-size:.74rem;font-weight:700;color:#3d5a86;
+  position:relative;display:block;flex:0 1 auto;min-width:0;
+  height:44px;line-height:44px;padding:0 12px 0 4px;border:0;border-radius:10px;
+  background:transparent;cursor:pointer;font-family:inherit;text-align:left;
+  font-size:.74rem;font-weight:700;color:#3d5a86;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:background .18s,color .18s;
 }
+.mname:hover{background:rgba(47,93,158,.09)}
+.mname:focus-visible{outline:2px solid #2f5d9e;outline-offset:-2px}
+.mname[aria-expanded="true"]{background:rgba(47,93,158,.13);color:#22457c}
+/* 小三角用边框画，不用字体字形（\25be 在 10px 下各系统字体忽大忽小、还发虚） */
+.mname::after{
+  content:'';position:absolute;right:4px;top:50%;width:0;height:0;margin-top:-2px;
+  border-left:3.5px solid transparent;border-right:3.5px solid transparent;
+  border-top:4.5px solid #6b82a8;pointer-events:none;
+  transition:transform .2s,border-top-color .2s;
+}
+.mname[aria-expanded="true"]::after{transform:rotate(180deg);border-top-color:#b0457e}
+
+/* ===== 背景音乐播放列表：fixed 浮层，贴着曲名按钮上方弹出 =====
+   放在 body 直接子元素里（不在 .panel 内），所以不会被抽屉的 overflow/transform 裁掉。
+   位置/宽度/最大高度由 hub.js 的 placeMusicList() 按实时视口算；
+   窄屏或横屏放不下时只让 .mpop-list 自己滚，标题不动。 */
+.mpop{
+  position:fixed;left:8px;bottom:70px;z-index:70;
+  display:flex;flex-direction:column;overflow:hidden;
+  width:min(320px,calc(100vw - 16px));max-height:min(640px,70vh);
+  padding:6px;border-radius:18px;
+  background:linear-gradient(170deg,#ffffff 0%,#fbfdff 100%);
+  border:1px solid rgba(47,93,158,.16);
+  box-shadow:0 18px 46px rgba(30,60,100,.28),0 2px 8px rgba(30,60,100,.10);
+  color:#182a44;
+  animation:mpIn .18s cubic-bezier(.22,1,.36,1) both;
+}
+.mpop[hidden]{display:none}
+@keyframes mpIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.mpop{animation:none}}
+.mpop-h{
+  flex:0 0 auto;display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:8px 10px 9px;border-bottom:1px solid rgba(47,93,158,.10);
+}
+.mpop-t{font-size:.82rem;font-weight:800;color:#2a3f66;white-space:nowrap}
+.mpop-c{font-size:.62rem;font-weight:700;color:#6b82a8;white-space:nowrap}
+.mpop-list{
+  position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:4px 0 2px;
+  scrollbar-width:thin;scrollbar-color:rgba(47,93,158,.30) transparent;
+}
+.mp-item{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
+  padding:6px 9px;border:0;border-radius:12px;background:transparent;
+  font-family:inherit;font-size:.79rem;font-weight:700;color:#2a3f66;
+  text-align:left;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.mp-item:hover{background:rgba(47,93,158,.08)}
+.mp-item:active{background:rgba(47,93,158,.14)}
+.mp-item:focus-visible{outline:2px solid #2f5d9e;outline-offset:-2px}
+.mp-no{
+  flex:0 0 21px;font-size:.63rem;font-weight:800;color:#8aa0c0;
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+.mp-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-cur{
+  display:none;flex:0 0 auto;padding:3px 7px;border-radius:999px;line-height:1;
+  font-size:.57rem;font-weight:800;color:#b0457e;background:rgba(176,69,126,.11);
+  white-space:nowrap;
+}
+.mp-item.on{background:linear-gradient(90deg,rgba(47,93,158,.12),rgba(176,69,126,.11));color:#9c3570}
+.mp-item.on .mp-no{color:#b0457e}
+.mp-item.on .mp-cur{display:inline-block}
 .mbar input[type=range]{
   flex:1 1 40px;min-width:40px;height:26px;accent-color:#b0457e;cursor:pointer;
   background:transparent;
@@ -1425,13 +1494,14 @@ body{
     </div>
     <div class="mbar anim-in" style="--i:15">
       <button class="mnav" id="musicPrev" type="button" aria-label="上一首">⏮</button>
-      <span class="mname" id="musicName">—</span>
+      <button class="mname" id="musicName" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="musicList" title="点击选择歌曲">—</button>
       <button class="mnav" id="musicNext" type="button" aria-label="下一首">⏭</button>
       <input type="range" id="musicVol" min="0" max="100" step="1" value="5" aria-label="音乐音量">
       <span class="vlab" id="volLab">5%</span>
     </div>
     </div>
   </aside>
+  <div class="mpop" id="musicList" role="listbox" aria-label="背景音乐播放列表" hidden></div>
   <!-- 画质设置：底部弹出小半岛（跟数学站台同款），不再挤在抽屉品牌卡里 -->
   <div class="qmask" id="qualityMask" aria-hidden="true"></div>
   <div class="qsheet" id="qualityPanel" role="dialog" aria-modal="true" aria-label="画质设置" aria-hidden="true">
@@ -48865,7 +48935,7 @@ var HW = {"v":1,"books":[{"id":"三上","name":"三年级上册","units":["Unit 
   var LS_SOUND = 'hub.soundOff';
   var LS_MUSIC = 'hub.musicOff';
   var LS_TRACK = 'hub.musicTrack';           // 记住放到第几首
-  var TRACKS = [{"name": "L!!!!ght", "src": "audio/bgm/L%21%21%21%21ght.mp3"}, {"name": "What Do You Mean", "src": "audio/bgm/What%20Do%20You%20Mean.mp3"}, {"name": "Ghost On The Radio", "src": "audio/bgm/Ghost%20On%20The%20Radio.mp3"}, {"name": "Rumors", "src": "audio/bgm/Rumors.mp3"}, {"name": "Paris", "src": "audio/bgm/Paris.mp3"}, {"name": "Yummy", "src": "audio/bgm/Yummy.mp3"}, {"name": "Breathe", "src": "audio/bgm/Breathe.mp3"}];                    // 构建时注入的播放列表
+  var TRACKS = [{"name": "Alive", "src": "audio/bgm/Alive.mp3"}, {"name": "Freak", "src": "audio/bgm/Freak.mp3"}, {"name": "Monsters", "src": "audio/bgm/Monsters.mp3"}, {"name": "Look At Me Now", "src": "audio/bgm/Look%20At%20Me%20Now.mp3"}, {"name": "Try", "src": "audio/bgm/Try.mp3"}, {"name": "Roar", "src": "audio/bgm/Roar.mp3"}, {"name": "Sucker for You", "src": "audio/bgm/Sucker%20for%20You.mp3"}, {"name": "Beautiful People", "src": "audio/bgm/Beautiful%20People.mp3"}, {"name": "We Don't Talk Anymore", "src": "audio/bgm/We%20Don%27t%20Talk%20Anymore.mp3"}, {"name": "Call Me Maybe", "src": "audio/bgm/Call%20Me%20Maybe.mp3"}, {"name": "Boom Clap", "src": "audio/bgm/Boom%20Clap.mp3"}, {"name": "I Really Like You", "src": "audio/bgm/I%20Really%20Like%20You.mp3"}, {"name": "Be What You Wanna Be", "src": "audio/bgm/Be%20What%20You%20Wanna%20Be.mp3"}];                    // 构建时注入的播放列表
   var LS_VOL = 'hub.musicVol';
   var LS_GUIDE = 'hub.guideDone';             // 首次引导「走完」才置 1（中途关掉不算）
   var VOL_DEFAULT = 5;                        // 默认音量 5%（只影响没动过音量条的人）
@@ -49002,7 +49072,10 @@ var HW_BOOT_CODE = hwCodeFromUrl();
     if (!el) return;
     var t = TRACKS[trackIdx];
     el.textContent = t ? (t.name + ' · ' + (trackIdx + 1) + '/' + TRACKS.length) : '—';
-    el.title = t ? t.name : '';
+    el.title = t ? (t.name + ' · 点击选歌') : '选择歌曲';
+    el.setAttribute('aria-label', t
+      ? ('背景音乐：' + t.name + '（第 ' + (trackIdx + 1) + ' 首，共 ' + TRACKS.length + ' 首），点击打开播放列表')
+      : '打开背景音乐播放列表');
   }
   // 换歌只换源，不改变"开着还是关着" —— 开关由用户那个按钮说了算
   function loadTrack(i, autoplay) {
@@ -49011,6 +49084,7 @@ var HW_BOOT_CODE = hwCodeFromUrl();
     bgm.src = TRACKS[trackIdx].src;
     lsSet(LS_TRACK, String(trackIdx));
     paintTrack();
+    paintPlaylist();
     if (autoplay) { var p = bgm.play(); if (p && p.catch) p.catch(function () {}); }
   }
 
@@ -49029,6 +49103,7 @@ var HW_BOOT_CODE = hwCodeFromUrl();
     musicHint.textContent = playing ? '播放中' : '已停止';
     // 靶子旁边的小波浪：只在真的在播时显示
     document.body.classList.toggle('music-on', playing);
+    paintPlaylist();
   }
 
   function startMusic() {
@@ -49101,6 +49176,175 @@ var HW_BOOT_CODE = hwCodeFromUrl();
       lsSet(LS_VOL, String(v));
     });
   }
+
+  /* ================================================================
+     播放列表浮层：点曲名展开，点哪一首就放哪一首
+     ----------------------------------------------------------------
+     · 浮层是 body 直接子元素（#musicList），不放进抽屉：抽屉有 overflow/transform，
+       放里面会被裁剪；而且抽屉高度是算好的，不能多占一行。
+     · 位置跟着 #musicName 的实时坐标走，抽屉/窗口一变就收起（不追着动画跑）。
+     · 点歌 = 明确要听这首歌：同时清掉「音乐已关」的偏好和听力工具的临时静音；
+       原本就停着也不怕——用户点歌就是要它响。
+     · 下一首/上一首、播完自动接下一首、定时器触发的切换都走 paintPlaylist() 同步高亮。
+     ================================================================ */
+  var nameBtn = document.getElementById('musicName');
+  var listEl = document.getElementById('musicList');
+  var listOpen = false;
+
+  function buildPlaylist() {
+    if (!listEl || !TRACKS.length) return;
+    listEl.innerHTML = '';
+    var head = document.createElement('div');
+    head.className = 'mpop-h';
+    var tt = document.createElement('span');
+    tt.className = 'mpop-t'; tt.textContent = '🎵 背景音乐';
+    var cc = document.createElement('span');
+    cc.className = 'mpop-c'; cc.textContent = '共 ' + TRACKS.length + ' 首 · 点一首就放';
+    head.appendChild(tt); head.appendChild(cc);
+    listEl.appendChild(head);
+    var box = document.createElement('div');
+    box.className = 'mpop-list';
+    TRACKS.forEach(function (t, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mp-item'; b.dataset.track = String(i);
+      b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
+      b.title = t.name;
+      var no = document.createElement('span');
+      no.className = 'mp-no'; no.textContent = (i < 9 ? '0' : '') + (i + 1);
+      var nm = document.createElement('span');
+      nm.className = 'mp-name'; nm.textContent = t.name;
+      var cur = document.createElement('span');
+      cur.className = 'mp-cur'; cur.textContent = '当前';
+      b.appendChild(no); b.appendChild(nm); b.appendChild(cur);
+      box.appendChild(b);
+    });
+    listEl.appendChild(box);
+    paintPlaylist();
+  }
+
+  function paintPlaylist() {
+    if (!listEl) return;
+    var rows = listEl.querySelectorAll('.mp-item');
+    if (!rows.length) return;
+    var playing = !!bgm && !bgm.paused && !bgm.ended;
+    for (var i = 0; i < rows.length; i++) {
+      var on = i === trackIdx;
+      rows[i].classList.toggle('on', on);
+      rows[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      var cur = rows[i].querySelector('.mp-cur');
+      if (cur) cur.textContent = (on && playing) ? '播放中' : '当前';
+    }
+  }
+
+  function placeMusicList() {
+    if (!listEl || !nameBtn) return;
+    var r = nameBtn.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var w = Math.min(320, vw - 16);
+    var left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8));
+    var bottomGap = Math.max(8, vh - r.top + 8);      // 底边浮在曲名按钮上方 8px
+    var maxH = Math.max(140, Math.min(640, r.top - 16));
+    listEl.style.width = Math.round(w) + 'px';
+    listEl.style.left = Math.round(left) + 'px';
+    listEl.style.bottom = Math.round(bottomGap) + 'px';
+    listEl.style.maxHeight = Math.round(maxH) + 'px';
+  }
+
+  function openMusicList() {
+    if (!listEl || !nameBtn || !TRACKS.length) return;
+    listEl.hidden = false;
+    listOpen = true;
+    nameBtn.setAttribute('aria-expanded', 'true');
+    placeMusicList();
+    paintPlaylist();
+    // 让当前这首落在可视区中间（手动设 scrollTop，不用 scrollIntoView：
+    // 后者会顺带滚动抽屉/页面，在薄屏上会把抽屉带着跳一下）
+    var box = listEl.querySelector('.mpop-list');
+    var on = listEl.querySelector('.mp-item.on');
+    if (box && on) {
+      box.scrollTop = Math.max(0, on.offsetTop - (box.clientHeight - on.offsetHeight) / 2);
+    }
+    if (on && on.focus) { try { on.focus({ preventScroll: true }); } catch (e) { try { on.focus(); } catch (e2) {} } }
+  }
+
+  function closeMusicList(refocus) {
+    if (!listEl || !listOpen) return;
+    listEl.hidden = true;
+    listOpen = false;
+    if (nameBtn) {
+      nameBtn.setAttribute('aria-expanded', 'false');
+      if (refocus) { try { nameBtn.focus({ preventScroll: true }); } catch (e) { nameBtn.focus(); } }
+    }
+  }
+
+  function pickTrack(i) {
+    if (!bgm || !TRACKS.length) return;
+    var t = TRACKS[i];
+    if (!t) return;
+    // 明确点歌 = 要听它：清掉停止偏好 + 听力工具的临时静音（否则一离开工具又读回旧偏好）
+    musicOff = false;
+    lsSet(LS_MUSIC, '0');
+    quietKey = null;
+    quietResume = false;
+    loadTrack(i, false);
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function () { armGestureStart(); });
+    tapSfx();
+    paintMusic();
+    paintPlaylist();
+    closeMusicList(true);
+    toast('🎵 ' + t.name, 1700);
+  }
+
+  if (listEl) {
+    buildPlaylist();
+    listEl.addEventListener('click', function (e) {
+      var node = e.target;
+      while (node && node !== listEl && !(node.classList && node.classList.contains('mp-item'))) node = node.parentNode;
+      if (!node || node === listEl) return;
+      var idx = parseInt(node.dataset.track, 10);
+      if (!isNaN(idx)) pickTrack(idx);
+    });
+    listEl.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End') return;
+      var rows = Array.prototype.slice.call(listEl.querySelectorAll('.mp-item'));
+      if (!rows.length) return;
+      var at = rows.indexOf(document.activeElement);
+      var n = at;
+      if (k === 'ArrowDown') n = at < 0 ? 0 : (at + 1) % rows.length;
+      else if (k === 'ArrowUp') n = at < 0 ? rows.length - 1 : (at - 1 + rows.length) % rows.length;
+      else if (k === 'Home') n = 0;
+      else n = rows.length - 1;
+      e.preventDefault();
+      rows[n].focus();
+    });
+  }
+  if (nameBtn) {
+    nameBtn.addEventListener('click', function () {
+      if (listOpen) { closeMusicList(false); return; }
+      tapSfx();
+      openMusicList();
+    });
+  }
+  // 点浮层和曲名按钮以外的地方 → 收起（捕获阶段，先于按钮自己的 click）
+  document.addEventListener('pointerdown', function (e) {
+    if (!listOpen) return;
+    if ((listEl && listEl.contains(e.target)) || (nameBtn && nameBtn.contains(e.target))) return;
+    closeMusicList(false);
+  }, true);
+  // Esc 只关列表，不连带把抽屉也关了（捕获阶段截住，抽屉的 Esc 在冒泡阶段）
+  document.addEventListener('keydown', function (e) {
+    if (!listOpen) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.stopPropagation();
+      closeMusicList(true);
+    }
+  }, true);
+  // 窗口尺寸/方向一变，浮层位置就不可靠了：直接收起，再点曲名会按新位置重算
+  window.addEventListener('resize', function () { closeMusicList(false); });
+  window.addEventListener('orientationchange', function () { closeMusicList(false); });
 
   /* ================================================================
      要"听得清"的工具：进去自动停背景音乐，离开再恢复
@@ -49632,6 +49876,7 @@ var liquidBtn = document.getElementById('liquidBtn');
   var menuOpen = false;
   function setMenu(open) {
     menuOpen = open;
+    if (!open) closeMusicList(false);          // 抽屉一收，播放列表跟着收，别留浮层飘在页面上
     menuBtn.classList.toggle('open', open);
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     scrim.classList.toggle('on', open);
@@ -49729,6 +49974,7 @@ var liquidBtn = document.getElementById('liquidBtn');
 
   /* keepMenu：滚轮翻练习时用 —— 抽屉要一直开着，才能一路扫过去看右边画面变化 */
   function showTool(key, keepMenu) {
+    closeMusicList(false);
     if (current === key) { if (!keepMenu) setMenu(false); return; }
     if (frame) { fadeOut(frame); frame = null; }     // 先让上一个淡出
     var tpl = document.getElementById('tpl-' + key);
