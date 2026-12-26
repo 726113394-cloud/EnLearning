@@ -1527,7 +1527,7 @@ body{
       <button class="card" data-tool="dialog">
         <span class="ico">💬</span>
         <span class="txt"><span class="nm">对话练习</span>
-        <span class="ds">用课本真实对话练：补全、排序、分角色读（已收录六上、四上，其余暂未开放）</span></span>
+        <span class="ds">用课本真实对话练：补全、排序、分角色读、听录音选答语、听录音排序（已收录六上、四上）</span></span>
         <span class="go">开始练习 →</span>
       </button>
       <button class="card" data-tool="dictation">
@@ -38991,6 +38991,57 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
   .primary{padding:10px 16px;font-size:.9rem}
   .actions{gap:6px}
 }
+
+/* ---------- 听力考查：听录音选答语 / 听录音给句子排序 ---------- */
+.listen-msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);background:rgba(28,38,70,.94);color:#fff;font-size:.84rem;font-weight:700;padding:9px 15px;border-radius:999px;opacity:0;pointer-events:none;transition:all .2s;z-index:9999;max-width:calc(100vw - 30px);text-align:center;line-height:1.45}
+.listen-msg.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.lp-hint{font-size:.8rem;color:#5b6b88;line-height:1.6;margin:0 2px 10px;background:#f1f5fd;border:1px solid #e1e9f7;border-radius:12px;padding:8px 11px}
+.lp-hint b{color:#3735a8}
+.lorder-playall{border:1.5px solid #d9d2ff;background:#f7f5ff;color:#4b3fc4;border-radius:999px;padding:8px 14px;font-size:.82rem;font-weight:900;min-height:44px;line-height:1.2;white-space:nowrap}
+.lorder-playall:hover{border-color:#a9a1f5;background:#fbf9ff}
+.lorder-playall.playing{background:#fff2f2;border-color:#f0a8a8;color:#b02a2a}
+.lp-prompt .bub{border:1.5px solid #d5def5;background:#f4f7ff}
+.lp-prompt .en{font-size:.95rem}
+.lp-prompt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #b9c7f2;background:#fff;color:#334b9a;border-radius:999px;padding:8px 14px;font-size:.88rem;font-weight:900;line-height:1.2;box-shadow:0 4px 10px -8px rgba(40,70,130,.45);min-height:44px}
+.lp-prompt-btn:hover{border-color:#8e9ff0;background:#fbfbff}
+.lp-prompt-btn.playing{background:#fff2f2;border-color:#f0a8a8;color:#b02a2a}
+.lp-prompt.audio-playing .bub{border-color:#b9a8ff;background:#f6f3ff}
+.lp-tag{display:inline-block;font-size:.68rem;font-weight:900;color:#6d5bd0;background:#f1edff;border-radius:999px;padding:2px 8px;margin-bottom:4px;line-height:1.4}
+.lp-opts{display:grid;grid-template-columns:1fr;gap:7px;margin:2px 0 12px 38px}
+.lp-opt{font-size:.91rem;padding:9px 11px}
+.lp-opt .k{flex:0 0 23px;width:23px;height:23px}
+.lp-fb{font-size:.8rem;font-weight:700;line-height:1.55;margin:-6px 0 10px 38px;color:#6b7892}
+.lp-fb.ok{color:#0f6b38}
+.lp-fb.bad{color:#a5302c}
+.lp-fb .note{display:block;font-weight:600;color:#5b6b88;font-size:.78rem;margin-top:2px}
+.lp-tip{display:block;font-weight:600;color:#8a5a00;background:#fff8e6;border:1px solid #f3e2b5;border-radius:10px;padding:7px 10px;margin-top:8px;font-size:.8rem;line-height:1.55}
+.lp-score{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eefbf3;border:1px solid #bfe7cf;border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.lp-score.bad{background:#fff7ed;border-color:#f5d7b5}
+.lp-score .big-emoji{font-size:1.4rem}
+.lp-score b{color:#0f6b38;font-size:.95rem}
+.lp-score.bad b{color:#9a5300}
+.lp-score .stat{display:block;font-size:.78rem;color:#4d6b5c;font-weight:600;margin-top:2px}
+.lp-score.bad .stat{color:#8a6a4c}
+.lbank-item{display:flex;align-items:flex-start;gap:6px;border:1.5px solid #dbe3f2;background:#fff;border-radius:14px;padding:6px 8px 6px 6px;transition:all .12s}
+.lbank-item:hover{border-color:#a9b5f5;background:#fafaff}
+.lbank-item.bad{border-color:#ef6b6b;background:var(--bad-bg);animation:shake .28s}
+.lbank-item.audio-playing{border-color:#b9a8ff;background:#f7f5ff}
+.lspk{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1.5px solid #cfd9f3;background:#f6f8ff;color:#3b4fa3;font-size:1rem;font-weight:900;padding:0;line-height:1}
+.lspk:hover{border-color:#9daef0;background:#fff}
+.lspk.playing{background:#fff2f2;border-color:#f0a8a8;color:#b02a2a}
+.lcard-main{flex:1 1 auto;min-width:0;text-align:left;border:0;background:transparent;padding:6px 4px;font-size:.94rem;line-height:1.5;font-weight:650;color:#223252;display:flex;gap:8px;align-items:flex-start;min-height:44px;cursor:pointer}
+.lcard-main .dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#c3cdea;margin-top:7px}
+.lcard-main .txt{min-width:0;word-break:break-word}
+.lcard-main .bzh{display:block;font-weight:500;color:#6f7c95;font-size:.8rem;margin-top:2px}
+@media (min-width:720px){
+  .lp-opts{grid-template-columns:1fr 1fr}
+}
+@media (max-width:480px){
+  .lp-opts,.lp-fb{margin-left:34px}
+  .lp-opt{font-size:.87rem;padding:8px 9px}
+  .lorder-playall{font-size:.76rem;padding:7px 10px}
+  .lp-prompt-btn{font-size:.82rem;padding:7px 11px}
+}
 </style>
 </head>
 <body>
@@ -39000,7 +39051,7 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
       <div class="logo" aria-hidden="true">💬</div>
       <div>
         <h1>对话练习 <span class="tag">课本对话版</span></h1>
-        <p class="sub">用课本里的真实对话练一练：补全 · 排顺序 · 分角色读</p>
+        <p class="sub">用课本里的真实对话练一练：补全 · 排顺序 · 分角色读 · 听录音选答语 · 听录音排序</p>
       </div>
     </div>
     <div class="hero-side"><div class="scope">当前收录：<b>六年级上册 Unit 1–6</b> · <b>四年级上册 Unit 1–6</b></div><button type="button" class="soundBtn" id="soundBtn" aria-pressed="true" title="答对时的音效开关">🔊 答对音效</button></div>
@@ -39015,8 +39066,11 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
 
   <div class="metaBar" id="metaBar"></div>
   <main class="stage" id="stage"></main>
-  <footer class="foot">对话句子取自最新《PEP教学内容》、教材图识别稿里的课文句子，以及《句型建筑师》对应单元已设定的句型；英文保持课本原文与教材句型，中文译文供理解参考。目前先开放六年级上册和四年级上册；其余未收录的书册和单元入口暂时关闭，整理好后陆续开放。</footer>
+  <footer class="foot">对话句子取自最新《PEP教学内容》、教材图识别稿里的课文句子，以及《句型建筑师》对应单元已设定的句型；英文保持课本原文与教材句型，中文译文供理解参考。目前先开放六年级上册和四年级上册；其余未收录的书册和单元入口暂时关闭，整理好后陆续开放。听力考查使用每句读两遍的整句录音（与听写 / 认读系统同一批音频），点 🔊 可反复听。</footer>
 </div>
+
+<audio id="listenAu" preload="auto"></audio>
+<div class="listen-msg" id="listenMsg" role="status" aria-live="polite"></div>
 
 <script>
 var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Unit 1","title":"周末过得怎么样","scene":"周末返校，两名同学聊周末","roles":["同学 A","同学 B（Leo）"],"tip":"一般过去时：问 What did you do? 或 How was ...?，答语用过去式。","turns":[{"spk":"A","en":"Hi, Leo! How was your weekend?","zh":"嗨，利奥！ 你的周末过得怎么样？","refs":["P001","S01"]},{"spk":"B","en":"Not too bad, thanks. And you?","zh":"还不错，谢谢。 你呢？","refs":["P002","P003"]},{"spk":"A","en":"It was great! I climbed the Great Wall.","zh":"太棒了！ 我爬了长城。","refs":["S02","S03"]},{"spk":"B","en":"Wow! The Great Wall is amazing.","zh":"哇！ 长城太令人惊叹了。","refs":["P004","P005"]},{"spk":"A","en":"Yes, it is! It's about 21,000 kilometres long.","zh":"是的，没错！ 它大约有两万一千公里长。","refs":["P006","P007"]}]},{"id":"g6u1d2","book":"六上","unit":"Unit 1","title":"姜饼屋是什么","scene":"Leo 分享上周六去的地方","roles":["同学 A","同学 B（Leo）"],"tip":"Gingerbread House 不是真的姜饼屋，而是一座火车站。","turns":[{"spk":"A","en":"What did you do, Leo?","zh":"你做了什么，利奥？","refs":["S04"]},{"spk":"B","en":"I visited the \"Gingerbread House\" last Saturday.","zh":"上周六我参观了“姜饼屋”。","refs":["S05"]},{"spk":"A","en":"Eat gingerbread?","zh":"吃姜饼吗？","refs":["P008"]},{"spk":"B","en":"Ha! Ha! No! It's a beautiful train station in New Zealand.","zh":"哈哈，不是！ 这是新西兰一个美丽的火车站。","refs":["P009","P010"]},{"spk":"A","en":"That sounds interesting. Please send me some pictures.","zh":"听起来很有趣。 请给我发一些照片。","refs":["P011","P012"]}]},{"id":"g6u1d3","book":"六上","unit":"Unit 1","title":"西安暑假之旅","scene":"开学后，同学问 Binbin 暑假去了哪里","roles":["同学 A","同学 B（Binbin）"],"tip":"Where did you go? → I went to ...；What did you do? → 过去式答语。","turns":[{"spk":"A","en":"Where did you go over the summer holidays, Binbin?","zh":"彬彬，你暑假去了哪里？","refs":["S06"]},{"spk":"B","en":"I went to Xi'an with my family.","zh":"我和家人去了西安。","refs":["S07"]},{"spk":"A","en":"What did you do there?","zh":"你在那里做了什么？","refs":["S08"]},{"spk":"B","en":"We ate some famous Xi'an noodles. Then we went to see the Terracotta Warriors.","zh":"我们吃了一些有名的西安面条。 然后我们去看了兵马俑。","refs":["P027","P028"]},{"spk":"A","en":"What else did you do?","zh":"你还做了什么？","refs":["S10"]},{"spk":"B","en":"Well, we walked around the old city and rode bikes on the old city wall.","zh":"嗯，我们在古城里走了走，还在古城墙上骑了自行车。","refs":["P034"]},{"spk":"A","en":"How was it?","zh":"怎么样？","refs":["P030"]},{"spk":"B","en":"Amazing! There are over seven thousand clay warriors and horses.","zh":"太棒了！ 那里有七千多个陶俑和陶马。","refs":["P031","P032"]},{"spk":"A","en":"I saw pictures on the internet. I really want to go there!","zh":"我在网上看到了图片。 我真想去那里！","refs":["P033","P029"]}]},{"id":"g6u1d4","book":"六上","unit":"Unit 1","title":"热干面之城","scene":"课后，两名同学聊假期去了哪里","roles":["同学 A","同学 B"],"tip":"Where did you go? 问去了哪里；How was it? 用 It was great! 来评价；拍照用 take photos。","turns":[{"spk":"A","en":"Where did you go over the holidays?","zh":"假期你去了哪里？","refs":[]},{"spk":"B","en":"I went to Wuhan. I ate hot dry noodles.","zh":"我去了武汉。我吃了热干面。","refs":[]},{"spk":"A","en":"How was it?","zh":"那里怎么样？","refs":[]},{"spk":"B","en":"It was great! I also went to the Yellow Crane Tower.","zh":"太棒了！我还去了黄鹤楼。","refs":[]},{"spk":"A","en":"Did you take any photos?","zh":"你拍照了吗？","refs":[]},{"spk":"B","en":"Yes, I did. Look! The tower is beautiful.","zh":"拍了。看！这座楼真美。","refs":[]},{"spk":"A","en":"Wow! I want to go there too.","zh":"哇！我也想去那里。","refs":[]}]},{"id":"g6u1d5","book":"六上","unit":"Unit 1","title":"劳动节去敦煌","scene":"课后，两名同学聊劳动节假期去了哪里","roles":["同学 A","同学 B"],"tip":"Where did you go? 问地点；What did you do there? 问做了什么，动词用过去式：went, visited, rode, had。","turns":[{"spk":"A","en":"Where did you go over the Labour Day holiday?","zh":"劳动节假期你去了哪里？","refs":[]},{"spk":"B","en":"I went to Dunhuang.","zh":"我去了敦煌。","refs":[]},{"spk":"A","en":"What did you do there?","zh":"你在那里做了什么？","refs":[]},{"spk":"B","en":"I visited the Mogao Caves. They are amazing.","zh":"我参观了莫高窟。它们太令人惊叹了。","refs":[]},{"spk":"A","en":"What else did you do?","zh":"你还做了什么？","refs":[]},{"spk":"B","en":"I rode a camel in the desert. It was fun!","zh":"我在沙漠里骑了骆驼。真有趣！","refs":[]},{"spk":"A","en":"How was your holiday?","zh":"你的假期过得怎么样？","refs":[]},{"spk":"B","en":"It was great! I had a good time.","zh":"太棒了！我玩得很开心。","refs":[]}]},{"id":"g6u1d6","book":"六上","unit":"Unit 1","title":"我的周末","scene":"周一早上，两名同学聊周末","roles":["同学 A","同学 B"],"tip":"How was your weekend? 用 It was + 评价回答；Where did you go? 用 I went to ...；过去式：cleaned, watched, went。","turns":[{"spk":"A","en":"How was your weekend?","zh":"你的周末过得怎么样？","refs":[]},{"spk":"B","en":"It was good, thanks.","zh":"很好，谢谢。","refs":[]},{"spk":"A","en":"Where did you go last weekend?","zh":"你上周末去了哪里？","refs":[]},{"spk":"B","en":"I went to the park with my mum.","zh":"我和妈妈去了公园。","refs":[]},{"spk":"A","en":"What did you do there?","zh":"你们在那里做了什么？","refs":[]},{"spk":"B","en":"We watched the birds and took a walk.","zh":"我们看了看小鸟，散了散步。","refs":[]},{"spk":"A","en":"That sounds nice! I cleaned my room and watched TV at home.","zh":"听起来真不错！我在家打扫了房间、看了电视。","refs":[]},{"spk":"B","en":"That's good too. Let's go to the park together next time!","zh":"那也挺好。下次我们一起去公园吧！","refs":[]}]}],"Unit 2":[{"id":"g6u2d1","book":"六上","unit":"Unit 2","title":"中秋节怎么过的","scene":"中秋节后返校，Mike 问 Binbin 假期过得怎么样","roles":["Mike","Binbin"],"tip":"Did you ...? 用 Yes, we did. / No, we didn't. 回答；长句子可以分成短短的几句来说。","turns":[{"spk":"A","en":"How was your Mid-Autumn Festival holiday, Binbin?","zh":"彬彬，你的中秋节假期过得怎么样？","refs":[]},{"spk":"B","en":"It was great! My family and I had a really nice day.","zh":"太棒了！我和家人度过了非常美好的一天。","refs":[]},{"spk":"A","en":"Did you take a trip?","zh":"你们去旅行了吗？","refs":[]},{"spk":"B","en":"No, we didn't.","zh":"不，我们没有。","refs":[]},{"spk":"A","en":"Did you eat mooncakes?","zh":"你们吃月饼了吗？","refs":[]},{"spk":"B","en":"Yes, we did. My aunt's family visited us. We enjoyed some mooncakes and fruit.","zh":"是的，我们吃了。我姨妈一家来看我们了。我们享用了月饼和水果。","refs":[]},{"spk":"A","en":"That sounds nice!","zh":"听起来真不错！","refs":[]},{"spk":"B","en":"Grandpa also told us some stories about the festival.","zh":"爷爷还给我们讲了一些关于这个节日的故事。","refs":[]},{"spk":"A","en":"Wow! Can I join you next year?","zh":"哇！明年我能和你们一起过吗？","refs":[]},{"spk":"B","en":"Sure. You can also join us for the Spring Festival. We can paste fu and eat jiaozi together.","zh":"当然可以。你也可以来和我们一起过春节。我们可以一起贴福字、吃饺子。","refs":[]},{"spk":"A","en":"Great! I can't wait!","zh":"太棒了！我都等不及了！","refs":[]}]},{"id":"g6u2d2","book":"六上","unit":"Unit 2","title":"马拉松与线上书展","scene":"周一早上，同学聊周末活动","roles":["同学 A","同学 B（Amy）","同学 C（Chen Jie）"],"tip":"What did you like about it? 问喜欢它哪里，用 I liked ... 回答；share ideas 分享想法。","turns":[{"spk":"A","en":"How was your weekend, Amy?","zh":"埃米，你的周末过得怎么样？","refs":[]},{"spk":"B","en":"My mother and I went to a marathon on Sunday.","zh":"周日我和妈妈去参加了一场马拉松。","refs":[]},{"spk":"A","en":"What did you like about it?","zh":"你喜欢它的什么？","refs":[]},{"spk":"B","en":"I liked watching the runners. They ran very fast. I cheered for them.","zh":"我喜欢看跑步的人。他们跑得非常快。我为他们欢呼加油。","refs":[]},{"spk":"A","en":"Nice! And you, Chen Jie?","zh":"不错！你呢，陈洁？","refs":[]},{"spk":"C","en":"I joined an online book fair. We shared ideas and talked about books.","zh":"我参加了一个线上书展。我们分享想法，谈论了各种书。","refs":[]},{"spk":"A","en":"That sounds fun!","zh":"听起来很有趣！","refs":[]}]},{"id":"g6u2d3","book":"六上","unit":"Unit 2","title":"书展怎么样","scene":"课间，Zhang Peng 问 Sarah 昨天的书展","roles":["Zhang Peng","Sarah"],"tip":"Did you go to ...? → Yes, I did. / No, I didn't.","turns":[{"spk":"A","en":"Did you go to the book fair yesterday?","zh":"你昨天去书展了吗？","refs":["P040"]},{"spk":"B","en":"Yes, I did. I liked it.","zh":"是的，我去了。 我喜欢它。","refs":["P041","P042"]},{"spk":"A","en":"What did you like about it?","zh":"你喜欢它的什么？","refs":["S08"]},{"spk":"B","en":"The writer read his book to us.","zh":"作家给我们读了他的书。","refs":["P043"]}]},{"id":"g6u2d4","book":"六上","unit":"Unit 2","title":"春节做了什么","scene":"课后，两名同学聊春节做了什么","roles":["同学 A","同学 B"],"tip":"What did you do? 的答句用过去式：pasted, ate, watched, visited, got；过年收的压岁钱是 lucky money。","turns":[{"spk":"A","en":"What did you do for the Spring Festival?","zh":"你春节做了什么？","refs":[]},{"spk":"B","en":"Xinxin and I pasted fu on the door.","zh":"我和欣欣在门上贴了福字。","refs":[]},{"spk":"A","en":"That's nice! Did you eat jiaozi?","zh":"真不错！你们吃饺子了吗？","refs":[]},{"spk":"B","en":"Yes, we did. My grandma made lots of jiaozi.","zh":"是的，我们吃了。我奶奶包了很多饺子。","refs":[]},{"spk":"A","en":"What else did you do?","zh":"你们还做了什么？","refs":[]},{"spk":"B","en":"We watched TV and visited our relatives. I got some lucky money too!","zh":"我们看了电视，还去走了亲戚。我还收到了压岁钱呢！","refs":[]},{"spk":"A","en":"Wow! That sounds fun!","zh":"哇！听起来真有趣！","refs":[]}]},{"id":"g6u2d5","book":"六上","unit":"Unit 2","title":"昨天的跑步比赛","scene":"课间，两名同学聊昨天的跑步比赛","roles":["同学 A","同学 B"],"tip":"There was a race yesterday. 表示昨天有一场比赛；ran in the race / cheered for the runners / counted down 都用过去式。","turns":[{"spk":"A","en":"There was a race yesterday. Did you go?","zh":"昨天有一场跑步比赛。你去了吗？","refs":[]},{"spk":"B","en":"Yes, I did. I ran in the race.","zh":"是的，我去了。我参加了跑步比赛。","refs":[]},{"spk":"A","en":"Wow! I cheered for the runners there.","zh":"哇！我在那里为选手们加油了。","refs":[]},{"spk":"B","en":"Thank you! I ran very fast.","zh":"谢谢！我跑得很快。","refs":[]},{"spk":"A","en":"Yes, you did! We counted down before the race.","zh":"没错！比赛前我们还一起倒计时了。","refs":[]},{"spk":"B","en":"It was an exciting day!","zh":"那是令人兴奋的一天！","refs":[]}]}],"Unit 3":[{"id":"g6u3d1","book":"六上","unit":"Unit 3","title":"明天去科学博物馆吗","scene":"Binbin 打电话给 Mike 约明天去科学博物馆","roles":["Mike","Binbin"],"tip":"电话用语：Hello? / It's ... / Are you going?","turns":[{"spk":"A","en":"Hello?","zh":"喂？","refs":["P001"]},{"spk":"B","en":"Hi, Mike. It's Binbin. I'm going to the science museum tomorrow. Are you going?","zh":"嗨，迈克。 我是彬彬。 我明天要去科学博物馆。 你要去吗？","refs":["P002","P003","P004","P005"]},{"spk":"A","en":"I'm afraid not, Binbin. I have a bad cold.","zh":"恐怕去不了，彬彬。 我得了重感冒。","refs":["P006","P007"]},{"spk":"B","en":"Oh dear!","zh":"哎呀！","refs":["P008"]},{"spk":"A","en":"I know. My mum is going to take me to hospital this afternoon.","zh":"我知道。 今天下午妈妈要带我去医院。","refs":["P009","P010"]},{"spk":"B","en":"That's good. Take care and get well soon!","zh":"那很好。 保重，早日康复！","refs":["P011","P012"]},{"spk":"A","en":"Thanks.","zh":"谢谢。","refs":["P013"]}]},{"id":"g6u3d2","book":"六上","unit":"Unit 3","title":"不舒服时怎么说","scene":"同学看起来不舒服，关心地问一问","roles":["同学 A","同学 B"],"tip":"How do you feel? → I feel ...；关心别人说 I'm sorry to hear that.","turns":[{"spk":"A","en":"How do you feel?","zh":"你感觉怎么样？","refs":["S01"]},{"spk":"B","en":"I feel ill. My head hurts and I have a runny nose.","zh":"我感觉不舒服。 我头疼，还流鼻涕。","refs":["S02","S03"]},{"spk":"A","en":"I'm sorry to hear that. Maybe you should see a doctor.","zh":"听到这个消息我很难过。 也许你应该去看医生。","refs":["S04","S05"]},{"spk":"B","en":"Thanks.","zh":"谢谢。","refs":["P013"]}]},{"id":"g6u3d3","book":"六上","unit":"Unit 3","title":"什么是健康","scene":"健康主题班会上，老师与同学们讨论","roles":["老师","同学 B（Chen Jie）","同学 C（Binbin）"],"tip":"What is health? 的回答可以是 Health is ...","turns":[{"spk":"A","en":"Class, now we're going to discuss health. First, what is health?","zh":"同学们，现在我们来讨论健康。 首先，什么是健康？","refs":["P021","P022"]},{"spk":"B","en":"Health is having a good body and feeling happy.","zh":"健康就是拥有好身体并感到快乐。","refs":["P023"]},{"spk":"A","en":"Thank you, Chen Jie. That's right. What do you think, Binbin?","zh":"谢谢你，陈洁。 说得对。 你怎么看，彬彬？","refs":["P024","P025","P026"]},{"spk":"C","en":"I think our family and friends are also very important.","zh":"我认为我们的家人和朋友也非常重要。","refs":["P027"]},{"spk":"A","en":"Yes, it's always good to talk to our family and friends. Good job, everyone!","zh":"是的，和家人朋友聊聊天总是好的。 大家都很棒！","refs":["P028","P029"]}]},{"id":"g6u3d4","book":"六上","unit":"Unit 3","title":"怎样过健康生活","scene":"同学问：怎样过健康的生活？","roles":["同学 A","同学 B"],"tip":"How can we ...? 问怎样做；给建议用 We should ... / Don't ...；stay up late 是熬夜。","turns":[{"spk":"A","en":"How can we live a healthy life?","zh":"我们怎样才能过上健康的生活？","refs":[]},{"spk":"B","en":"We should eat healthy food and exercise often.","zh":"我们应该吃健康的食物，经常锻炼。","refs":[]},{"spk":"A","en":"What else?","zh":"还要注意什么？","refs":[]},{"spk":"B","en":"Don't stay up late. Think about happy things.","zh":"不要熬夜。多想开心的事。","refs":[]},{"spk":"A","en":"Good ideas! We can also join clubs and teams.","zh":"好主意！我们还可以参加俱乐部和社团。","refs":[]},{"spk":"B","en":"Yes. Have fun with our friends and family!","zh":"是的。和我们的朋友、家人一起开心地玩吧！","refs":[]}]},{"id":"g6u3d5","book":"六上","unit":"Unit 3","title":"我发烧了","scene":"课间，同学发现 Amy 有些不舒服","roles":["同学 A","Amy"],"tip":"What's the matter? 问怎么了；I have a fever / cough / headache. 说病情；You should ... 给建议。","turns":[{"spk":"A","en":"What's the matter, Amy?","zh":"怎么了，埃米？","refs":[]},{"spk":"B","en":"I have a fever.","zh":"我发烧了。","refs":[]},{"spk":"A","en":"Oh no! You should stay in bed.","zh":"哎呀！你应该待在床上休息。","refs":[]},{"spk":"B","en":"But I have a headache too.","zh":"而且我还头疼。","refs":[]},{"spk":"A","en":"You should see a doctor. Drink more water, too.","zh":"你应该去看医生。还要多喝水。","refs":[]},{"spk":"B","en":"Thank you. I will go home now.","zh":"谢谢你。我现在就回家。","refs":[]}]},{"id":"g6u3d6","book":"六上","unit":"Unit 3","title":"感冒了不能踢球","scene":"课间，同学约 Binbin 下午踢球","roles":["同学 A","同学 B（Binbin）"],"tip":"拒绝邀请说 Sorry, I can't.；关心别人用 I'm sorry to hear that.；给建议用 You should ...","turns":[{"spk":"A","en":"Let's play football this afternoon.","zh":"今天下午我们踢足球吧。","refs":[]},{"spk":"B","en":"Sorry, I can't. I have a bad cold.","zh":"对不起，我去不了。我得了重感冒。","refs":[]},{"spk":"A","en":"I'm sorry to hear that. You should drink more water.","zh":"听到这个消息我很难过。你应该多喝水。","refs":[]},{"spk":"B","en":"Thanks. I also have a cough.","zh":"谢谢。我还咳嗽。","refs":[]},{"spk":"A","en":"Then you should stay in bed and have a good rest.","zh":"那你应该待在床上好好休息。","refs":[]},{"spk":"B","en":"OK. Maybe we can play next weekend.","zh":"好的。也许下个周末我们可以一起踢球。","refs":[]}]}],"Unit 4":[{"id":"g6u4d1","book":"六上","unit":"Unit 4","title":"357 元零花钱怎么花","scene":"Mike 和 Matt 聊零花钱","roles":["Mike","Matt"],"tip":"be going to 表示“打算做某事”。","turns":[{"spk":"A","en":"Are you counting your pocket money, Matt?","zh":"马特，你在数你的零花钱吗？","refs":["P001"]},{"spk":"B","en":"Yes. I have three hundred and fifty-seven yuan.","zh":"是的。 我有三百五十七元。","refs":["P002","P003"]},{"spk":"A","en":"Wow, that's a lot! How are you going to spend it?","zh":"哇，那可真不少！ 你打算怎么花它？","refs":["P004","S01"]},{"spk":"B","en":"I'm going to buy a schoolbag. I also want to buy some animal books.","zh":"我打算买一个书包。 我还想买一些动物方面的书。","refs":["S02","S03"]},{"spk":"A","en":"What else are you going to buy?","zh":"你还打算买什么？","refs":["S04"]},{"spk":"B","en":"Maybe I can also buy some ice cream.","zh":"也许我还可以买一些冰淇淋。","refs":["P008"]},{"spk":"A","en":"Sure, but don't eat too much.","zh":"当然可以，但不要吃太多。","refs":["P009"]},{"spk":"B","en":"Don't worry. I won't.","zh":"别担心。 我不会的。","refs":["P010","P011"]}]},{"id":"g6u4d2","book":"六上","unit":"Unit 4","title":"给爷爷买太阳镜","scene":"Sarah 和妈妈商量零花钱怎么花","roles":["妈妈","Sarah"],"tip":"How much ... do you have? 问有多少钱；be going to 表示打算；wait for a sale 等打折再买。","turns":[{"spk":"A","en":"How much pocket money do you have?","zh":"你有多少零花钱？","refs":[]},{"spk":"B","en":"I have one hundred and forty-six yuan.","zh":"我有一百四十六元。","refs":[]},{"spk":"A","en":"A lot. How are you going to spend it?","zh":"真不少。你打算怎么花它？","refs":[]},{"spk":"B","en":"I'm going to buy a pair of sunglasses for Grandpa. I also want to buy a microscope.","zh":"我打算给爷爷买一副太阳镜。我还想买一台显微镜。","refs":[]},{"spk":"A","en":"That's so nice of you! But microscopes are expensive.","zh":"你真是太好了！但是显微镜很贵。","refs":[]},{"spk":"B","en":"I have some lucky money, but I still need to save more.","zh":"我有一些压岁钱，但我还需要多存一些。","refs":[]},{"spk":"A","en":"Maybe you can wait for a sale!","zh":"也许你可以等到打折再买！","refs":[]},{"spk":"B","en":"Good idea!","zh":"好主意！","refs":[]}]},{"id":"g6u4d3","book":"六上","unit":"Unit 4","title":"买笔记本","scene":"文具店里，Amy 想买一本笔记本","roles":["店员","Amy"],"tip":"想买某物用 I want to buy ...；问价钱用 How much is it?；回答 It's ... yuan.","turns":[{"spk":"A","en":"Can I help you?","zh":"你好，需要帮忙吗？","refs":[]},{"spk":"B","en":"I want to buy a notebook.","zh":"我想买一本笔记本。","refs":[]},{"spk":"A","en":"How about this one?","zh":"这本怎么样？","refs":[]},{"spk":"B","en":"It's nice. How much is it?","zh":"很好看。它多少钱？","refs":[]},{"spk":"A","en":"It's ten yuan.","zh":"十元。","refs":[]},{"spk":"B","en":"OK. I'll take it.","zh":"好的。我买了。","refs":[]},{"spk":"A","en":"Thank you. Here you are.","zh":"谢谢。给你。","refs":[]}]},{"id":"g6u4d4","book":"六上","unit":"Unit 4","title":"买书包和尺子","scene":"课间，两名同学聊想买的东西","roles":["同学 A","同学 B"],"tip":"How much is it? 问价钱，回答 It's ... yuan.；I want to buy ... 表达想买的东西。","turns":[{"spk":"A","en":"I want to buy a schoolbag.","zh":"我想买一个书包。","refs":[]},{"spk":"B","en":"How much is it?","zh":"它多少钱？","refs":[]},{"spk":"A","en":"It's fifty yuan.","zh":"五十元。","refs":[]},{"spk":"B","en":"That's nice! Do you want to buy anything else?","zh":"真不错！你还想买别的吗？","refs":[]},{"spk":"A","en":"Yes. I want to buy a ruler.","zh":"是的。我还想买一把尺子。","refs":[]},{"spk":"B","en":"How much is it?","zh":"它多少钱？","refs":[]},{"spk":"A","en":"It's ten yuan. I think I can buy both!","zh":"十元。我想两个都能买啦！","refs":[]}]},{"id":"g6u4d5","book":"六上","unit":"Unit 4","title":"零花钱怎么花","scene":"课间，Chen Jie 和 Sarah 聊零花钱","roles":["Chen Jie","Sarah"],"tip":"How much pocket money do you have? 问有多少零花钱；How are you going to spend it? 问打算怎么花；I want to buy ... 表达想买什么。","turns":[{"spk":"A","en":"How much pocket money do you have?","zh":"你有多少零花钱？","refs":[]},{"spk":"B","en":"I have thirty yuan.","zh":"我有三十元。","refs":[]},{"spk":"A","en":"How are you going to spend it?","zh":"你打算怎么花这些钱？","refs":[]},{"spk":"B","en":"I want to buy a notebook. It's twenty yuan.","zh":"我想买一本笔记本。它二十元。","refs":[]},{"spk":"A","en":"Good! What about the ten yuan?","zh":"不错！那剩下的十元呢？","refs":[]},{"spk":"B","en":"I want to buy a pencil too. It's ten yuan.","zh":"我还想买一支铅笔。它十元。","refs":[]},{"spk":"A","en":"Great! You can buy both.","zh":"太棒了！你两个都能买。","refs":[]}]}],"Unit 5":[{"id":"g6u5d1","book":"六上","unit":"Unit 5","title":"从太空看地球","scene":"科学课上，刘老师带同学们看空间站拍的照片","roles":["老师","同学们"],"tip":"从太空看地球：We can see mountains, oceans and clouds.","turns":[{"spk":"A","en":"Hi, children. Let's talk about our planet Earth.","zh":"孩子们好。 让我们来谈谈我们的地球吧。","refs":["P001","P002"]},{"spk":"B","en":"The sky is often blue in the daytime. We can also see birds and planes.","zh":"白天的天空常常是蓝色的。 我们还能看到鸟和飞机。","refs":["P003","P004"]},{"spk":"A","en":"Very good. But what can we see from outer space? Let's look at some photos from a space station.","zh":"非常好。 但是从太空我们能看到的什么呢？ 让我们看看来自空间站的一些照片。","refs":["P005","P006","P007"]},{"spk":"B","en":"Wow! We can see mountains, oceans and clouds.","zh":"哇！ 我们能看到山脉、海洋和云。","refs":["P008","P009"]},{"spk":"A","en":"There are large oceans on Earth. It looks like a big blue marble.","zh":"地球上有广阔的海洋。 它看起来像一个巨大的蓝色弹珠。","refs":["P010","P011"]},{"spk":"B","en":"It's so beautiful. I want to know more about our Mother Earth!","zh":"它太美了。 我想更多地了解我们的地球母亲！","refs":["P012","P013"]}]},{"id":"g6u5d2","book":"六上","unit":"Unit 5","title":"火星上的日出","scene":"课间，同学看到 Chen Jie 在读一本杂志","roles":["同学 A","Chen Jie"],"tip":"What are you reading about? → Mars. / It talks about ...","turns":[{"spk":"A","en":"Hey, Chen Jie. What are you reading about?","zh":"嘿，陈洁。 你在读什么？","refs":["P028","P029"]},{"spk":"B","en":"Mars.","zh":"火星。","refs":["P030"]},{"spk":"A","en":"Mars? What does it say?","zh":"火星？ 它说了什么？","refs":["P031","P032"]},{"spk":"B","en":"It talks about things on Mars.","zh":"它讲的是火星上的事情。","refs":["P033"]},{"spk":"A","en":"Oh! I see.","zh":"哦！ 我明白了。","refs":["P034","P035"]},{"spk":"B","en":"Look! This is the sunrise on Mars.","zh":"看！ 这是火星上的日出。","refs":["P036","P037"]},{"spk":"A","en":"How beautiful! I really want to travel to Mars.","zh":"多美啊！ 我真想去火星旅行。","refs":["P038","P039"]},{"spk":"B","en":"Maybe you can go one day. We learn more about the \"red planet\" every year.","zh":"也许有一天你可以去。 每年我们都对这颗“红色星球”了解更多。","refs":["P040","P041"]}]},{"id":"g6u5d3","book":"六上","unit":"Unit 5","title":"火星上有水吗","scene":"角色扮演：问一问火星车","roles":["同学 A","同学 B"],"tip":"Is there ...? → Yes, there is. / No, there isn't.；Are there ...? → Yes, there are. / No, there aren't.","turns":[{"spk":"A","en":"What can you see in the sky?","zh":"你在天空中能看到什么？","refs":["S01"]},{"spk":"B","en":"We can see the Sun and clouds. At night, we can see the Moon and the stars.","zh":"我们能看到太阳和云。 夜晚，我们能看到月亮和星星。","refs":["S02","S03"]},{"spk":"A","en":"Is there any water on Mars?","zh":"火星上有水吗？","refs":["S04"]},{"spk":"B","en":"Yes, there is. There is soil too.","zh":"是的，有。 还有土壤。","refs":["S05","S06"]},{"spk":"A","en":"Are there any aliens?","zh":"有外星人吗？","refs":["S07"]},{"spk":"B","en":"I don't think so. They say there aren't any living things. China put a rover on Mars.","zh":"我不这么认为。 他们说那里没有任何生物。 中国把一辆火星车送上了火星。","refs":["S08","S09","S10"]}]},{"id":"g6u5d4","book":"六上","unit":"Unit 5","title":"怎样探索太空","scene":"课堂问答：我们怎样探索太空？","roles":["老师","同学们"],"tip":"用 with telescopes 表示“用望远镜”；in a spaceship 表示“乘宇宙飞船”；on a space station 表示“在空间站上”。","turns":[{"spk":"A","en":"How can we explore space?","zh":"我们怎样才能探索太空？","refs":[]},{"spk":"B","en":"We can look into space with telescopes.","zh":"我们可以用望远镜观察太空。","refs":[]},{"spk":"A","en":"How do astronauts travel to space?","zh":"宇航员怎样去太空？","refs":[]},{"spk":"B","en":"They travel to space in a spaceship.","zh":"他们乘宇宙飞船去太空。","refs":[]},{"spk":"A","en":"Where do some astronauts live?","zh":"一些宇航员住在哪里？","refs":[]},{"spk":"B","en":"Some live on a space station for months.","zh":"一些宇航员在空间站上住好几个月。","refs":[]}]},{"id":"g6u5d5","book":"六上","unit":"Unit 5","title":"看夜空","scene":"晚上，两名同学在院子里看夜空","roles":["同学 A","同学 B"],"tip":"What can you see in the sky? 答 I can see the ...；描述天体：The moon is bright and round. The stars are bright too.","turns":[{"spk":"A","en":"What can you see in the sky?","zh":"你在天空中能看到什么？","refs":[]},{"spk":"B","en":"I can see the moon and the stars.","zh":"我能看到月亮和星星。","refs":[]},{"spk":"A","en":"The moon is bright and round tonight.","zh":"今晚的月亮又亮又圆。","refs":[]},{"spk":"B","en":"Yes! The stars are bright too.","zh":"是的！星星也很明亮。","refs":[]},{"spk":"A","en":"I can see a cloud near the moon.","zh":"我能看到月亮旁边有一朵云。","refs":[]},{"spk":"B","en":"The sky is so beautiful at night.","zh":"夜晚的天空真美。","refs":[]}]},{"id":"g6u5d6","book":"六上","unit":"Unit 5","title":"太阳、地球和月亮","scene":"科学课上，老师带同学们看图片聊天空","roles":["老师","同学们"],"tip":"I can see ... 说看到的东西；描述天体：The sun is bright. The earth is blue. The moon is round and far.","turns":[{"spk":"A","en":"Look at the picture. What can you see in the sky?","zh":"看这张图片。你在天空中能看到什么？","refs":[]},{"spk":"B","en":"I can see the sun. It is bright.","zh":"我能看到太阳。它很明亮。","refs":[]},{"spk":"A","en":"What else can you see?","zh":"你还能看到什么？","refs":[]},{"spk":"B","en":"I can see the earth. It is blue.","zh":"我能看到地球。它是蓝色的。","refs":[]},{"spk":"A","en":"Yes. And what is that?","zh":"是的。那是什么？","refs":[]},{"spk":"B","en":"It is the moon. The moon is round. It is far from us.","zh":"那是月亮。月亮是圆的。它离我们很远。","refs":[]},{"spk":"A","en":"Good job! The sky is full of beautiful things.","zh":"很好！天空里满是最美好的事物。","refs":[]}]}],"Unit 6":[{"id":"g6u6d1","book":"六上","unit":"Unit 6","title":"我们的项目选什么","scene":"科学课上，Binbin 和 Mike 讨论项目选题","roles":["Binbin","Mike"],"tip":"Any ideas about ...? 问“有什么想法”；Maybe we can ... 提建议。","turns":[{"spk":"A","en":"Hi, Mike. Any ideas about our project?","zh":"嗨，迈克。 对我们的项目有什么想法吗？","refs":["P001","P002"]},{"spk":"B","en":"Maybe we can talk about water power.","zh":"也许我们可以谈谈水能。","refs":["P003"]},{"spk":"A","en":"OK. We use water every day. Let's find out more about water power.","zh":"好的。 我们每天都用水。 让我们更多地了解水能吧。","refs":["P004","P005","P006"]},{"spk":"B","en":"We can get power from the sea too. How do we make power from water?","zh":"我们也可以从海洋中获取能量。 我们怎样用水发电？","refs":["P007","P008"]},{"spk":"A","en":"Good questions. Let's go to the library. We can work on it together.","zh":"问得好。 我们去图书馆吧。 我们可以一起研究它。","refs":["P009","P010","P011"]},{"spk":"B","en":"Good idea!","zh":"好主意！","refs":["P012"]}]},{"id":"g6u6d2","book":"六上","unit":"Unit 6","title":"小改变，大不同","scene":"Binbin 和 Mike 展示绿色能源项目","roles":["Binbin","Mike"],"tip":"介绍环保做法：We can take quick showers. / We should turn off the lights.；Small changes can make a big difference. 小改变带来大不同。","turns":[{"spk":"A","en":"Our project is about green energy. Wind power, solar power and water power are all green energy.","zh":"我们的项目是关于绿色能源的。风能、太阳能和水能都是绿色能源。","refs":[]},{"spk":"B","en":"They are clean and good for Mother Earth. We use green energy to light, heat and cool our homes.","zh":"它们很清洁，对地球母亲有益。我们用绿色能源为家庭照明、取暖和降温。","refs":[]},{"spk":"A","en":"We use energy every day. We should save energy.","zh":"我们每天都使用能源。我们应该节约能源。","refs":[]},{"spk":"B","en":"Can you give us an example, Binbin?","zh":"彬彬，你能给我们举个例子吗？","refs":[]},{"spk":"A","en":"Sure. We can take quick showers. We can also use LED lighting.","zh":"当然可以。我们可以缩短淋浴时间。我们还可以使用 LED 灯。","refs":[]},{"spk":"B","en":"Good idea! We should also turn off the lights when we leave a room.","zh":"好主意！我们离开房间时还应该随手关灯。","refs":[]},{"spk":"A","en":"Great! Small changes can make a big difference.","zh":"太棒了！小改变可以带来大不同。","refs":[]}]},{"id":"g6u6d3","book":"六上","unit":"Unit 6","title":"怎样节约能源","scene":"课堂问答：怎样节约能源？","roles":["同学 A","同学 B"],"tip":"节约能源：We should save electricity.；请别人关掉电器：Please turn off the light / TV.；少用空调：use air conditioners less。","turns":[{"spk":"A","en":"How can we save energy?","zh":"我们怎样才能节约能源？","refs":[]},{"spk":"B","en":"We should save electricity and water.","zh":"我们应该节约用电和用水。","refs":[]},{"spk":"A","en":"What can we do at home?","zh":"我们在家能做什么？","refs":[]},{"spk":"B","en":"Please turn off the light when you leave the room.","zh":"离开房间时请关灯。","refs":[]},{"spk":"A","en":"Good idea! What else?","zh":"好主意！还有呢？","refs":[]},{"spk":"B","en":"Please turn off the TV too. And we can use air conditioners less.","zh":"也请关掉电视。我们还可以少用空调。","refs":[]},{"spk":"A","en":"Great! We can also reuse bottles and plant trees.","zh":"太棒了！我们还可以重复使用瓶子、多植树。","refs":[]},{"spk":"B","en":"Yes! Small changes can make a big difference.","zh":"是的！小改变可以带来大不同。","refs":[]}]},{"id":"g6u6d4","book":"六上","unit":"Unit 6","title":"环保小行动","scene":"课间，两名同学聊能为地球做什么","roles":["同学 A","同学 B"],"tip":"We can + 环保动作：reuse bottles / plant trees；We should save + 资源：water / electricity；Please turn off the + 电器。","turns":[{"spk":"A","en":"What can we do for Mother Earth?","zh":"我们能为地球母亲做些什么？","refs":[]},{"spk":"B","en":"We can reuse bottles.","zh":"我们可以重复使用瓶子。","refs":[]},{"spk":"A","en":"Great! We can plant trees too.","zh":"太棒了！我们还可以种树。","refs":[]},{"spk":"B","en":"Yes. We should save water.","zh":"是的。我们应该节约用水。","refs":[]},{"spk":"A","en":"And please turn off the TV when we leave.","zh":"还有，离开时请关掉电视。","refs":[]},{"spk":"B","en":"Good idea! Let's start today.","zh":"好主意！我们从今天开始吧。","refs":[]}]},{"id":"g6u6d5","book":"六上","unit":"Unit 6","title":"离开教室前","scene":"放学后，两名同学发现教室的灯和电视还开着","roles":["同学 A","同学 B"],"tip":"Please turn off the + 电器；We should save energy / electricity / water.","turns":[{"spk":"A","en":"Oh no! The lights are still on.","zh":"哎呀！灯还开着。","refs":[]},{"spk":"B","en":"Please turn off the light. We should save electricity.","zh":"请关掉灯。我们应该节约用电。","refs":[]},{"spk":"A","en":"You're right. The TV is on too.","zh":"你说得对。电视也开着。","refs":[]},{"spk":"B","en":"Please turn off the TV.","zh":"请关掉电视。","refs":[]},{"spk":"A","en":"What about the air conditioner?","zh":"空调呢？","refs":[]},{"spk":"B","en":"Let's turn it off too when we leave.","zh":"我们离开时也把它关掉吧。","refs":[]},{"spk":"A","en":"OK! We should save energy every day.","zh":"好的！我们应该每天节约能源。","refs":[]}]}]},"四上":{"Unit 1":[{"id":"s4u1d1","book":"四上","unit":"Unit 1","title":"家人做什么工作","scene":"看职业图，问问同学爸爸妈妈的工作","roles":["同学 A","同学 B"],"tip":"问职业：What's your father's / mother's job? 答：He's / She's a + 职业。","turns":[{"spk":"A","en":"What's your father's job?","zh":"你爸爸的工作是什么？","refs":[]},{"spk":"B","en":"He's a factory worker.","zh":"他是一名工厂工人。","refs":[]},{"spk":"A","en":"What about your mother?","zh":"你妈妈呢？","refs":[]},{"spk":"B","en":"She's a nurse.","zh":"她是一名护士。","refs":[]},{"spk":"A","en":"My mother is a nurse too.","zh":"我妈妈也是一名护士。","refs":[]},{"spk":"B","en":"Nice! Nurses are great.","zh":"真好！护士太了不起了。","refs":[]}]},{"id":"s4u1d2","book":"四上","unit":"Unit 1","title":"看全家福问职业","scene":"看全家福，问问家人的工作","roles":["同学 A","同学 B"],"tip":"Is this your ...? → Yes, it is. / No, it isn't.","turns":[{"spk":"A","en":"You have a big family. Is this your father?","zh":"你有一个大家庭。这是你的爸爸吗？","refs":[]},{"spk":"B","en":"Yes, it is. He's a PE teacher.","zh":"是的。他是一名体育老师。","refs":[]},{"spk":"A","en":"What's your mother's job?","zh":"你妈妈的工作是什么？","refs":[]},{"spk":"B","en":"She's a doctor.","zh":"她是一名医生。","refs":[]},{"spk":"A","en":"Doctors are great! My father is a doctor too.","zh":"医生真了不起！我的爸爸也是一名医生。","refs":[]}]},{"id":"s4u1d3","book":"四上","unit":"Unit 1","title":"我们能做什么家务","scene":"爸爸妈妈又忙又累，孩子们商量能做什么","roles":["同学 A","同学 B"],"tip":"What can we do for ...? → We can ... / I can ...","turns":[{"spk":"A","en":"Mum and Dad are busy and tired. What can we do for them?","zh":"爸爸妈妈又忙又累。我们能为他们做什么？","refs":[]},{"spk":"B","en":"We can do some chores. I can cook.","zh":"我们可以做一些家务。我会做饭。","refs":[]},{"spk":"A","en":"I can clean the room.","zh":"我会打扫房间。","refs":[]},{"spk":"B","en":"We can also make a gift!","zh":"我们还可以做一份礼物！","refs":[]}]},{"id":"s4u1d4","book":"四上","unit":"Unit 1","title":"我在家照顾奶奶","scene":"课间，两名同学聊在家帮家人做什么","roles":["同学 A","同学 B"],"tip":"I look after + 家人 表示照顾某人；I can + 家务；We ... together 表示一起做。","turns":[{"spk":"A","en":"What do you do at home?","zh":"你在家做什么？","refs":[]},{"spk":"B","en":"I look after my grandma.","zh":"我照顾我的奶奶。","refs":[]},{"spk":"A","en":"You're so kind! I look after my sister.","zh":"你真有孝心！我照顾我的妹妹。","refs":[]},{"spk":"B","en":"What can you do for her?","zh":"你能为她做什么？","refs":[]},{"spk":"A","en":"I can cook. We clean the room together.","zh":"我会做饭。我们一起打扫房间。","refs":[]},{"spk":"B","en":"Great! You're a good helper.","zh":"太棒了！你是个好帮手。","refs":[]}]},{"id":"s4u1d5","book":"四上","unit":"Unit 1","title":"帮妈妈做家务","scene":"周末，孩子看到妈妈很累，主动帮忙","roles":["孩子","妈妈"],"tip":"主动帮忙用 What can I do for you?；答应别人用 Sure!；I can + 家务；We ... together。","turns":[{"spk":"A","en":"Mum, you are tired. What can I do for you?","zh":"妈妈，你累了。我能为你做什么？","refs":[]},{"spk":"B","en":"Can you sweep the floor?","zh":"你能扫扫地吗？","refs":[]},{"spk":"A","en":"Sure! I can clean the room too.","zh":"当然可以！我还可以打扫房间。","refs":[]},{"spk":"B","en":"Thank you. We can cook together.","zh":"谢谢你。我们可以一起做饭。","refs":[]},{"spk":"A","en":"Great! Let's do it now.","zh":"太好了！我们现在就做吧。","refs":[]},{"spk":"B","en":"You're a good child.","zh":"你真是个好孩子。","refs":[]}]}],"Unit 2":[{"id":"s4u2d1","book":"四上","unit":"Unit 2","title":"最好的朋友","scene":"和同学聊最好的朋友","roles":["同学 A","同学 B"],"tip":"Who's your best friend? 答名字；介绍性格用 She's / He's + 形容词；一起玩用 We play ... together。","turns":[{"spk":"A","en":"Who's your best friend?","zh":"你最好的朋友是谁？","refs":[]},{"spk":"B","en":"Chen Jie. She's funny. She often makes me smile. Who's your best friend?","zh":"陈洁。她很有趣，经常逗我笑。你最好的朋友是谁？","refs":[]},{"spk":"A","en":"My best friend is John. He's very kind. He often helps me with English.","zh":"我最好的朋友是约翰。他非常友善，经常帮我学英语。","refs":[]},{"spk":"B","en":"That's nice! Chen Jie and I play games together.","zh":"那真好！我和陈洁一起玩游戏。","refs":[]},{"spk":"A","en":"John and I play football together. We have a lot of fun.","zh":"我和约翰一起踢足球。我们玩得很开心。","refs":[]},{"spk":"B","en":"Great! Let's all play together next time.","zh":"太好了！下次我们大家一起玩吧。","refs":[]},{"spk":"A","en":"Good idea!","zh":"好主意！","refs":[]}]},{"id":"s4u2d2","book":"四上","unit":"Unit 2","title":"我的好朋友张鹏","scene":"说说自己的最好的朋友","roles":["同学 A","同学 B"],"tip":"What's he like? 问性格和长相，用 He's tall and strong. / He's kind. 回答；helps me with maths 帮我学数学。","turns":[{"spk":"A","en":"Who's your best friend?","zh":"你最好的朋友是谁？","refs":[]},{"spk":"B","en":"Zhang Peng. He often reads books with me.","zh":"张鹏。他经常和我一起看书。","refs":[]},{"spk":"A","en":"What's he like?","zh":"他是什么样的人？","refs":[]},{"spk":"B","en":"He's tall and strong. He has nice short hair too.","zh":"他又高又壮，还有一头好看的短发。","refs":[]},{"spk":"A","en":"Is he kind?","zh":"他友善吗？","refs":[]},{"spk":"B","en":"Yes, he is. He's also funny. He often helps me with maths.","zh":"是的。他还很风趣，经常帮我学数学。","refs":[]},{"spk":"A","en":"That's great! You are good friends.","zh":"那真好！你们是好朋友。","refs":[]}]},{"id":"s4u2d3","book":"四上","unit":"Unit 2","title":"给妈妈看新朋友照片","scene":"给妈妈看新朋友的照片，介绍张鹏","roles":["孩子","妈妈"],"tip":"介绍新朋友：His / Her name is ...；描述长相：He's tall and strong. He has nice short hair too.；He often helps me. 他经常帮我。","turns":[{"spk":"A","en":"Mum, I have a new friend.","zh":"妈妈，我有一个新朋友。","refs":[]},{"spk":"B","en":"Really? What's your friend's name?","zh":"真的吗？你的朋友叫什么名字？","refs":[]},{"spk":"A","en":"His name is Zhang Peng. Look! He's tall and strong.","zh":"他叫张鹏。看！他又高又壮。","refs":[]},{"spk":"B","en":"He has nice short hair too. He looks kind.","zh":"他还有一头好看的短发。他看起来很友善。","refs":[]},{"spk":"A","en":"Yes! He's also funny. He often helps me.","zh":"是的！他还很风趣，经常帮助我。","refs":[]},{"spk":"B","en":"That's nice! You have a good friend now.","zh":"那真好！你现在有个好朋友了。","refs":[]}]},{"id":"s4u2d4","book":"四上","unit":"Unit 2","title":"介绍新朋友 Sarah","scene":"课间，两名同学聊新来的朋友","roles":["同学 A","同学 B"],"tip":"问名字：Who's your new friend? / What's her name?；介绍女生：Her name is ... She's tall and kind.；help me with maths 帮我学数学。","turns":[{"spk":"A","en":"Who's your new friend?","zh":"你的新朋友是谁？","refs":[]},{"spk":"B","en":"Her name is Sarah.","zh":"她叫萨拉。","refs":[]},{"spk":"A","en":"What's she like?","zh":"她是什么样的人？","refs":[]},{"spk":"B","en":"She's tall and kind. She's also funny.","zh":"她又高又友善，还很风趣。","refs":[]},{"spk":"A","en":"Does she help you?","zh":"她帮助你吗？","refs":[]},{"spk":"B","en":"Yes. She often helps me with maths. We play games together.","zh":"是的。她经常帮我学数学。我们一起玩游戏。","refs":[]},{"spk":"A","en":"That's nice! I want to meet her.","zh":"那真好！我想见见她。","refs":[]}]},{"id":"s4u2d5","book":"四上","unit":"Unit 2","title":"周末一起踢球","scene":"课间，两名同学聊各自的好朋友","roles":["同学 A","同学 B"],"tip":"介绍朋友：His / Her name is ...；性格：He's / She's + 形容词；一起活动：We play ... together。","turns":[{"spk":"A","en":"Who's your best friend?","zh":"你最好的朋友是谁？","refs":[]},{"spk":"B","en":"His name is Mike. He's strong and funny.","zh":"他叫迈克。他又强壮又风趣。","refs":[]},{"spk":"A","en":"What do you do together?","zh":"你们一起做什么？","refs":[]},{"spk":"B","en":"We play football together after school.","zh":"放学后我们一起踢足球。","refs":[]},{"spk":"A","en":"That's fun! My best friend is Amy. She's quiet and kind.","zh":"真有趣！我最好的朋友是埃米。她安静又友善。","refs":[]},{"spk":"B","en":"We can all play together this weekend!","zh":"这个周末我们可以一起玩！","refs":[]},{"spk":"A","en":"Great idea!","zh":"好主意！","refs":[]}]}],"Unit 3":[{"id":"s4u3d1","book":"四上","unit":"Unit 3","title":"遇见邻居","scene":"社区里遇见邻居，聊起周围的地方","roles":["同学 A","同学 B"],"tip":"There is ... 表示“某处有……”。","turns":[{"spk":"A","en":"Good afternoon!","zh":"下午好！","refs":[]},{"spk":"B","en":"Good afternoon!","zh":"下午好！","refs":[]},{"spk":"A","en":"Your neighbours are very friendly.","zh":"你的邻居们非常友好。","refs":[]},{"spk":"B","en":"Yes, they are. There is a playground. We often play there.","zh":"是的，他们很友好。这里有一个操场，我们经常在那里玩。","refs":[]},{"spk":"A","en":"That's nice.","zh":"那真好。","refs":[]},{"spk":"B","en":"There is also a nice park over there.","zh":"那边还有一个漂亮的公园。","refs":[]},{"spk":"A","en":"Let's go and see!","zh":"我们去看看吧！","refs":[]}]},{"id":"s4u3d2","book":"四上","unit":"Unit 3","title":"图书馆、太极拳俱乐部和体育馆","scene":"介绍社区里的好地方","roles":["同学 A","同学 B"],"tip":"There is a ... / There are many ... 介绍有什么。","turns":[{"spk":"A","en":"This is a library.","zh":"这是一座图书馆。","refs":[]},{"spk":"B","en":"Wow! There are so many books.","zh":"哇！有这么多书。","refs":[]},{"spk":"A","en":"There is a taijiquan club.","zh":"有一个太极拳俱乐部。","refs":[]},{"spk":"B","en":"There are many people.","zh":"有很多人。","refs":[]},{"spk":"A","en":"There is a gym too.","zh":"也有一个体育馆。","refs":[]},{"spk":"B","en":"Great! Let's do some sports.","zh":"太棒了！让我们做运动吧。","refs":[]}]},{"id":"s4u3d3","book":"四上","unit":"Unit 3","title":"看社区地图","scene":"看着社区地图找地方","roles":["同学 A","同学 B"],"tip":"There is a + 单数地点；There are many people. 有很多人；My favourite place is the + 地点；Let's do some sports. 提议做运动。","turns":[{"spk":"A","en":"We're at the park. Look! There is a shop.","zh":"我们在公园这里。看！那里有一家商店。","refs":[]},{"spk":"B","en":"Great! Let's go and see!","zh":"太好了！我们去看看吧！","refs":[]},{"spk":"A","en":"Look! There is a museum over there.","zh":"看！那边有一个博物馆。","refs":[]},{"spk":"B","en":"There are many people in it.","zh":"里面有很多人。","refs":[]},{"spk":"A","en":"My favourite place is the park. Let's do some sports.","zh":"我最喜欢的地方是公园。让我们做运动吧。","refs":[]},{"spk":"B","en":"Great! Let's play football.","zh":"太棒了！我们踢足球吧。","refs":[]}]},{"id":"s4u3d4","book":"四上","unit":"Unit 3","title":"我最喜欢的地方","scene":"课间，两名同学聊最喜欢的地方","roles":["同学 A","同学 B"],"tip":"My favourite place is the + 地点；There is a + 地点；Let's do some sports. 提议做运动。","turns":[{"spk":"A","en":"My favourite place is the gym.","zh":"我最喜欢的地方是体育馆。","refs":[]},{"spk":"B","en":"Me too! Let's do some sports.","zh":"我也是！让我们做运动吧。","refs":[]},{"spk":"A","en":"Great! There is a big playground near the gym too.","zh":"太好了！体育馆附近还有一个大操场。","refs":[]},{"spk":"B","en":"There are many people there.","zh":"那里有很多人。","refs":[]},{"spk":"A","en":"We can play basketball there.","zh":"我们可以在那里打篮球。","refs":[]},{"spk":"B","en":"Let's go!","zh":"我们走吧！","refs":[]}]},{"id":"s4u3d5","book":"四上","unit":"Unit 3","title":"学校旁边的新公园","scene":"放学路上，两名同学聊学校旁边的新公园","roles":["同学 A","同学 B"],"tip":"There is / There are 表示某处有；There are many people. 有很多人；Let's ... 提建议。","turns":[{"spk":"A","en":"Look! There is a new park near our school.","zh":"看！我们学校附近有一个新公园。","refs":[]},{"spk":"B","en":"Wow! It's big and nice.","zh":"哇！它又大又漂亮。","refs":[]},{"spk":"A","en":"There are many trees and flowers in it.","zh":"里面有许多树和花。","refs":[]},{"spk":"B","en":"There are many people too.","zh":"也有很多人。","refs":[]},{"spk":"A","en":"Let's do some sports!","zh":"让我们做运动吧！","refs":[]},{"spk":"B","en":"Great! Let's go!","zh":"太好了！我们走吧！","refs":[]}]}],"Unit 4":[{"id":"s4u4d1","book":"四上","unit":"Unit 4","title":"邻居的工作","scene":"社区里，两名同学聊起邻居的工作","roles":["同学 A","同学 B"],"tip":"注意听对方是在说谁的工作，再判断下一句。","turns":[{"spk":"A","en":"Look! A firefighter!","zh":"看！ 一名消防员！","refs":["S01","S02"]},{"spk":"B","en":"Our neighbour is a firefighter. He often helps people.","zh":"我们的邻居是一名消防员。 他经常帮助别人。","refs":["S03","S04"]},{"spk":"A","en":"Yes, he's a very nice man.","zh":"是的，他是一个非常友善的人。","refs":["S05"]},{"spk":"B","en":"Liu Jia's father is also very nice.","zh":"刘佳的爸爸也非常友善。","refs":["S06"]},{"spk":"A","en":"Why?","zh":"为什么？","refs":["S07"]},{"spk":"B","en":"He's a school bus driver. He takes us to school every day.","zh":"他是一名校车司机。 他每天送我们上学。","refs":["S08","S09"]},{"spk":"A","en":"That's an important job too!","zh":"那也是一份很重要的工作！","refs":["S10"]}]},{"id":"s4u4d2","book":"四上","unit":"Unit 4","title":"邻居是快递员","scene":"课间，两名同学聊起邻居的工作","roles":["同学 A","同学 B"],"tip":"Our neighbour is a + 职业；He often helps people. 说他经常帮助别人；That's an important job too! 表示赞同。","turns":[{"spk":"A","en":"Our neighbour is a delivery worker.","zh":"我们的邻居是一位快递员。","refs":[]},{"spk":"B","en":"He is very busy every day.","zh":"他每天都很忙。","refs":[]},{"spk":"A","en":"Yes, he is. He often helps people.","zh":"是的。他经常帮助别人。","refs":[]},{"spk":"B","en":"That's an important job too!","zh":"那也是一份重要的工作！","refs":[]},{"spk":"A","en":"Yes. He is very kind.","zh":"是的。他人非常好。","refs":[]},{"spk":"B","en":"We should say thank you to him.","zh":"我们应该对他说声谢谢。","refs":[]}]},{"id":"s4u4d3","book":"四上","unit":"Unit 4","title":"警察和清洁工","scene":"课间，两名同学聊邻居和家人的工作","roles":["同学 A","同学 B"],"tip":"介绍职业：Our neighbour is a + 职业 / My uncle is a + 职业；He often helps people.；赞同用 That's an important job too!","turns":[{"spk":"A","en":"Our neighbour is a police officer.","zh":"我们的邻居是一位警察。","refs":[]},{"spk":"B","en":"He often helps people.","zh":"他经常帮助别人。","refs":[]},{"spk":"A","en":"Yes, he does. We all like him.","zh":"是的。我们都喜欢他。","refs":[]},{"spk":"B","en":"My uncle is a cleaner.","zh":"我叔叔是一位清洁工。","refs":[]},{"spk":"A","en":"That's an important job too!","zh":"那也是一份重要的工作！","refs":[]},{"spk":"B","en":"Yes. He cleans our street every day.","zh":"是的。他每天打扫我们的街道。","refs":[]}]},{"id":"s4u4d4","book":"四上","unit":"Unit 4","title":"陈杰帮妈妈做家务","scene":"放学后，两名同学聊起陈杰","roles":["同学 A","同学 B"],"tip":"be 动词 + 动词-ing 表示正在做：She is making the bed.；介绍邻居：Her neighbour is a + 职业；He often helps people.","turns":[{"spk":"A","en":"Where is Chen Jie?","zh":"陈杰在哪里？","refs":[]},{"spk":"B","en":"She is making the bed.","zh":"她在整理床铺。","refs":[]},{"spk":"A","en":"She often helps her mother.","zh":"她经常帮妈妈。","refs":[]},{"spk":"B","en":"Yes. Her mother is a cleaner.","zh":"是的。她的妈妈是一名清洁工。","refs":[]},{"spk":"A","en":"That's an important job too!","zh":"那也是一份重要的工作！","refs":[]},{"spk":"B","en":"Her neighbour is a driver. He often helps people.","zh":"她的邻居是一位司机。他经常帮助别人。","refs":[]},{"spk":"A","en":"Chen Jie is a good helper.","zh":"陈杰是个好帮手。","refs":[]}]},{"id":"s4u4d5","book":"四上","unit":"Unit 4","title":"长大想做什么","scene":"课间，两名同学聊长大以后想做什么","roles":["同学 A","同学 B"],"tip":"I want to be a + 职业 表达理想；He often helps people. / He takes us to school every day. 介绍职业做的事。","turns":[{"spk":"A","en":"Our neighbour is a firefighter. He often helps people.","zh":"我们的邻居是一名消防员。他经常帮助别人。","refs":[]},{"spk":"B","en":"He is great! I want to be a firefighter too.","zh":"他了不起！我长大后也想当消防员。","refs":[]},{"spk":"A","en":"You want to help people?","zh":"你想帮助别人？","refs":[]},{"spk":"B","en":"Yes! I want to help people.","zh":"是的！我想帮助别人。","refs":[]},{"spk":"A","en":"That's great! I want to be a school bus driver.","zh":"那太好了！我想当一名校车司机。","refs":[]},{"spk":"B","en":"That's an important job too! You can take us to school every day.","zh":"那也是一份重要的工作！你可以每天送我们上学。","refs":[]}]}],"Unit 5":[{"id":"s4u5d1","book":"四上","unit":"Unit 5","title":"悉尼的天气","scene":"越洋电话：Mark 在悉尼，John 在北京","roles":["Mark","John"],"tip":"打电话先自报姓名；问天气用 What's the weather like in ...?。","turns":[{"spk":"A","en":"Hello! Mark speaking.","zh":"喂！ 我是马克。","refs":["S01","S02"]},{"spk":"B","en":"Hi, Mark! This is John. What's the weather like in Sydney?","zh":"嗨，马克！ 我是约翰。 悉尼的天气怎么样？","refs":["S03","S04","S05"]},{"spk":"A","en":"Well, it's sunny today.","zh":"嗯，今天天气晴朗。","refs":["S06"]},{"spk":"B","en":"Is it hot?","zh":"天气热吗？","refs":["S07"]},{"spk":"A","en":"No, it isn't. It's 21 degrees.","zh":"不，不热。 气温是 21 度。","refs":["S08","S09"]},{"spk":"B","en":"That's not bad. It's only two degrees in Beijing. Wow! It's cold!","zh":"那还不错。 北京只有两度。 哇！ 太冷了！","refs":["S10","S11","S12","S13"]}]},{"id":"s4u5d2","book":"四上","unit":"Unit 5","title":"下雨天去哪儿","scene":"外面下雨了，两名同学商量接下来去哪儿","roles":["同学 A","同学 B"],"tip":"每个建议后面都可能跟着一个转折或回应。","turns":[{"spk":"A","en":"John, it's raining now.","zh":"约翰，现在下雨了。","refs":["S22"]},{"spk":"B","en":"Oh no! We can't play basketball in the park.","zh":"哦不！ 我们不能在公园里打篮球了。","refs":["S23","S24"]},{"spk":"A","en":"It's OK. We can go to the library.","zh":"没关系。 我们可以去图书馆。","refs":["S25","S26"]},{"spk":"B","en":"But it's closed now.","zh":"但是它现在关门了。","refs":["S27"]},{"spk":"A","en":"Hmm. Let's go and see a film.","zh":"嗯…… 我们去看电影吧。","refs":["S28","S29"]},{"spk":"B","en":"That's a good idea!","zh":"好主意！","refs":["S30"]}]},{"id":"s4u5d3","book":"四上","unit":"Unit 5","title":"北京与哈尔滨的天气","scene":"看天气图，一问一答","roles":["同学 A","同学 B"],"tip":"问天气用 What's the weather like in ...?，答语用 It's ...。","turns":[{"spk":"A","en":"What's the weather like in Beijing?","zh":"北京的天气怎么样？","refs":["S14"]},{"spk":"B","en":"It's cool and sunny.","zh":"天气凉爽又晴朗。","refs":["S15"]},{"spk":"A","en":"What's the weather like in Harbin?","zh":"哈尔滨的天气怎么样？","refs":["S19"]},{"spk":"B","en":"It's cold and snowy. The boy is having fun in the snow.","zh":"天气寒冷又下雪。 那个男孩在雪地里玩得很开心。","refs":["S20","S21"]}]},{"id":"s4u5d4","book":"四上","unit":"Unit 5","title":"伦敦、东京和纽约的天气","scene":"课间，两名同学看世界天气图聊天","roles":["同学 A","同学 B"],"tip":"What's the weather like in + 城市? 问某地天气；It's + 天气词 today. 回答。","turns":[{"spk":"A","en":"What's the weather like in London today?","zh":"今天伦敦的天气怎么样？","refs":[]},{"spk":"B","en":"It's rainy today.","zh":"今天下雨。","refs":[]},{"spk":"A","en":"What's the weather like in Tokyo?","zh":"东京的天气怎么样？","refs":[]},{"spk":"B","en":"It's windy today.","zh":"今天有风。","refs":[]},{"spk":"A","en":"What's the weather like in New York?","zh":"纽约的天气怎么样？","refs":[]},{"spk":"B","en":"It's snowy today.","zh":"今天下雪。","refs":[]},{"spk":"A","en":"Wow! It's very cold in New York.","zh":"哇！纽约真冷啊。","refs":[]},{"spk":"B","en":"Yes. It's snowy and cold.","zh":"是的。那里又下雪又冷。","refs":[]}]},{"id":"s4u5d5","book":"四上","unit":"Unit 5","title":"上海今天天气好","scene":"早上，两名同学聊上海的天气和活动","roles":["同学 A","同学 B"],"tip":"What's the weather like in + 城市? 答 It's + 天气；提议用 Let's ...，同意用 Good idea!","turns":[{"spk":"A","en":"What's the weather like in Shanghai today?","zh":"今天上海的天气怎么样？","refs":[]},{"spk":"B","en":"It's warm and sunny today.","zh":"今天温暖又晴朗。","refs":[]},{"spk":"A","en":"Great! Let's go to the park.","zh":"太好了！我们去公园吧。","refs":[]},{"spk":"B","en":"Good idea! We can play basketball there.","zh":"好主意！我们可以在那里打篮球。","refs":[]},{"spk":"A","en":"OK! Let's go!","zh":"好的！我们走吧！","refs":[]}]}],"Unit 6":[{"id":"s4u6d1","book":"四上","unit":"Unit 6","title":"和妈妈找衣服","scene":"早上和妈妈一起找衣服","roles":["孩子","妈妈"],"tip":"Whose ... is this / are these? 问“这是谁的”。","turns":[{"spk":"A","en":"Whose sweater is this, Mum?","zh":"妈妈，这是谁的毛衣？","refs":[]},{"spk":"B","en":"It's your dad's. Put it there, please.","zh":"这是你爸爸的。请把它放在那里。","refs":[]},{"spk":"A","en":"Can I wear this new shirt today?","zh":"我今天可以穿这件新衬衫吗？","refs":[]},{"spk":"B","en":"Yes, but wear a coat too. It's cold and windy outside.","zh":"可以，但是也要穿外套。外面又冷又有风。","refs":[]},{"spk":"A","en":"Whose socks are these?","zh":"这些是谁的袜子？","refs":[]},{"spk":"B","en":"They're mine.","zh":"它们是我的。","refs":[]}]},{"id":"s4u6d2","book":"四上","unit":"Unit 6","title":"根据气温卡片认衣物","scene":"看气温卡片，认一认衣服是谁的","roles":["同学 A","同学 B"],"tip":"Whose ...? → It's ... / They're ... 回答归属。","turns":[{"spk":"A","en":"Whose sweater is it?","zh":"这是谁的毛衣？","refs":[]},{"spk":"B","en":"It's Lu Wei's.","zh":"是陆伟的。","refs":[]},{"spk":"A","en":"Whose shirts are these?","zh":"这些是谁的衬衫？","refs":[]},{"spk":"B","en":"They're Xiao Fei's.","zh":"它们是肖飞的。","refs":[]}]},{"id":"s4u6d3","book":"四上","unit":"Unit 6","title":"Sarah 和同学画四季","scene":"画四季时，聊一聊喜欢的季节","roles":["同学 A","Sarah"],"tip":"Which season do you like? → Winter. / I like ...","turns":[{"spk":"A","en":"Sarah, which season do you like?","zh":"萨拉，你喜欢哪个季节？","refs":[]},{"spk":"B","en":"Winter. It snows a lot. I can play in the snow and make a snowman. What about you?","zh":"冬天。冬天经常下雪，我可以在雪地里玩、堆雪人。你呢？","refs":[]},{"spk":"A","en":"I like winter too. There are many festivals. My family and I often get together and have fun.","zh":"我也喜欢冬天。冬天有很多节日，我和家人经常聚在一起，玩得很开心。","refs":[]}]},{"id":"s4u6d4","book":"四上","unit":"Unit 6","title":"课堂问四季","scene":"课堂上，两名同学聊一聊各自喜欢的季节","roles":["同学 A","同学 B"],"tip":"Which season do you like? 答 I like + 季节；在某个季节做事用 in + 季节：in spring / in winter。","turns":[{"spk":"A","en":"Which season do you like?","zh":"你喜欢哪个季节？","refs":[]},{"spk":"B","en":"Winter. I can make a snowman.","zh":"冬天。我可以堆雪人。","refs":[]},{"spk":"A","en":"I like spring. It's warm.","zh":"我喜欢春天。春天很暖和。","refs":[]},{"spk":"B","en":"What can you do in spring?","zh":"春天你可以做什么？","refs":[]},{"spk":"A","en":"I can play in the park and see beautiful flowers.","zh":"我可以在公园里玩，看美丽的花。","refs":[]},{"spk":"B","en":"That's nice! Spring is nice too.","zh":"那真好！春天也很好。","refs":[]}]},{"id":"s4u6d5","book":"四上","unit":"Unit 6","title":"冬天和夏天穿什么","scene":"课间，两名同学聊喜欢的季节和穿着","roles":["同学 A","同学 B"],"tip":"Which season do you like? 答 I like + 季节；穿什么用 wear a coat / a hat / a T-shirt；in winter / in summer 在冬天 / 在夏天。","turns":[{"spk":"A","en":"Which season do you like?","zh":"你喜欢哪个季节？","refs":[]},{"spk":"B","en":"I like winter.","zh":"我喜欢冬天。","refs":[]},{"spk":"A","en":"It's cold in winter.","zh":"冬天很冷。","refs":[]},{"spk":"B","en":"Yes. I wear a coat and a hat.","zh":"是的。我穿外套、戴帽子。","refs":[]},{"spk":"A","en":"I like summer. I can wear my new T-shirt.","zh":"我喜欢夏天。我可以穿我的新 T 恤。","refs":[]},{"spk":"B","en":"Summer is fun too!","zh":"夏天也很有趣！","refs":[]}]}]}};
@@ -39027,9 +39081,11 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
   var MODES = [
     { id: 'fill', label: '🧩 补全对话' },
     { id: 'order', label: '🔀 对话排序' },
-    { id: 'role', label: '🎭 分角色读' }
+    { id: 'role', label: '🎭 分角色读' },
+    { id: 'lpick', label: '🎧 听录音选答语' },
+    { id: 'lorder', label: '🎧 听录音排序' }
   ];
-  var state = { book: '六上', unit: 'Unit 1', mode: 'fill', showZh: false, fill: null, order: null, role: null };
+  var state = { book: '六上', unit: 'Unit 1', mode: 'fill', showZh: false, fill: null, order: null, role: null, lpick: null, lorder: null };
   window.__dialogState = state;
   var root = document.getElementById('stage');
   var ROUND = 6;
@@ -39059,6 +39115,116 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
   function unitDialogues() { return (DATA[state.book] && DATA[state.book][state.unit]) || []; }
   function roleName(d, t) { return d.roles[t.spk.charCodeAt(0) - 65] || t.spk; }
   function wordCount(s) { return (String(s).match(/[A-Za-z0-9''-]+/g) || []).length; }
+
+  /* ---------- 听力考查：整句录音播放层（与站台 audio/ 里 认读系统/听写 同一批文件） ---------- */
+  function fnv1a8(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+    }
+    var x = h.toString(16);
+    while (x.length < 8) x = '0' + x;
+    return x;
+  }
+  function sentFileName(s) {
+    var slug = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      slug += /[A-Za-z0-9]/.test(ch) ? ch : '_';
+      if (slug.length >= 40) break;
+    }
+    return slug + '__' + fnv1a8(s) + '.mp3';
+  }
+  function sentAudioUrl(en) { return 'audio/' + encodeURIComponent(sentFileName(en)); }
+  var listenAu = document.getElementById('listenAu');
+  var listenMsgTimer = null;
+  function listenToast(msg, ms) {
+    var el = document.getElementById('listenMsg'); if (!el) return;
+    el.textContent = msg || ''; el.classList.add('on');
+    if (listenMsgTimer) clearTimeout(listenMsgTimer);
+    listenMsgTimer = setTimeout(function () { el.classList.remove('on'); }, ms || 2400);
+  }
+  var audioState = { token: 0, items: [], idx: 0, owner: '', currentKey: '', active: false, gapMs: 0, timer: null };
+  window.__dialogAudio = audioState;
+  function paintListenButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lplay]'), function (btn) {
+      var own = btn.getAttribute('data-lown') || 'single';
+      var follow = btn.getAttribute('data-lfollow') === '1';
+      var on = audioState.active && ((own === 'single' && audioState.owner === 'single' && btn.getAttribute('data-lkey') === audioState.currentKey) || (own === 'single' && follow && audioState.currentKey && btn.getAttribute('data-lkey') === audioState.currentKey) || (own !== 'single' && audioState.owner === own));
+      btn.classList.toggle('playing', on);
+      var label = on ? (btn.getAttribute('data-stop') || '⏹ 停止') : (btn.getAttribute('data-idle') || '🔊 播放录音');
+      if (btn.textContent !== label) btn.textContent = label;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var host = btn.closest ? btn.closest('.lp-prompt,.lbank-item') : null;
+      if (host) host.classList.toggle('audio-playing', on);
+    });
+  }
+  function stopListen() {
+    audioState.token++;
+    if (audioState.timer) { clearTimeout(audioState.timer); audioState.timer = null; }
+    audioState.active = false; audioState.items = []; audioState.idx = 0; audioState.owner = ''; audioState.currentKey = '';
+    if (listenAu) { try { listenAu.pause(); } catch (e) { } }
+    paintListenButtons();
+  }
+  function listenAudioFail(msg) {
+    stopListen();
+    listenToast(msg || '录音加载失败，请稍后再试', 2800);
+  }
+  function playNextListen(tok) {
+    if (tok !== audioState.token || !audioState.active) return;
+    if (audioState.idx >= audioState.items.length) {
+      audioState.active = false; audioState.owner = ''; audioState.currentKey = ''; audioState.items = [];
+      paintListenButtons(); return;
+    }
+    var it = audioState.items[audioState.idx];
+    audioState.currentKey = it.key;
+    var url = sentAudioUrl(it.en);
+    try {
+      if (listenAu.getAttribute('data-url') !== url) { listenAu.src = url; listenAu.setAttribute('data-url', url); }
+      listenAu.currentTime = 0;
+    } catch (e) { }
+    var p = null;
+    try { p = listenAu.play(); } catch (e2) { p = null; }
+    if (p && p.catch) p.catch(function (err) {
+      if (tok !== audioState.token) return;
+      if (err && err.name === 'AbortError') return;
+      listenAudioFail('播放被浏览器拦住了，请再点一次 🔊 播放');
+    });
+    paintListenButtons();
+  }
+  function playListen(items, owner, gapMs) {
+    if (!items || !items.length) return;
+    if (audioState.active && audioState.owner === owner && (owner !== 'single' || audioState.currentKey === items[0].key)) {
+      stopListen(); return;   // 再点一次同一个按钮 = 停止
+    }
+    if (audioState.timer) { clearTimeout(audioState.timer); audioState.timer = null; }
+    try { listenAu.pause(); } catch (e) { }
+    audioState.token++;
+    audioState.items = items; audioState.idx = 0; audioState.owner = owner; audioState.currentKey = '';
+    audioState.gapMs = (gapMs == null ? 600 : gapMs); audioState.active = true;
+    playNextListen(audioState.token);
+  }
+  if (listenAu) {
+    listenAu.addEventListener('ended', function () {
+      if (!audioState.active) return;
+      audioState.idx++;
+      if (audioState.idx >= audioState.items.length) {
+        audioState.active = false; audioState.owner = ''; audioState.currentKey = ''; audioState.items = [];
+        paintListenButtons(); return;
+      }
+      audioState.currentKey = '';
+      paintListenButtons();
+      var tok = audioState.token;
+      audioState.timer = setTimeout(function () { audioState.timer = null; playNextListen(tok); }, audioState.gapMs);
+    });
+    listenAu.addEventListener('error', function () {
+      if (!audioState.active) return;
+      listenAudioFail('这道题的录音没加载出来，请检查 audio 文件夹');
+    });
+  }
+
+  window.__dialogAudioApi = { sentFileName: sentFileName, sentAudioUrl: sentAudioUrl, audioState: audioState, stopListen: stopListen, playListen: playListen };
 
   /* ---------- 补全对话干扰项池：每个单元只从别的单元取「话题明显不对」的原句，避免同一道题多个答案都能接 ---------- */
   var DISTRACTOR_POOL = {"四上|Unit 1":["What's the weather like in Beijing?","It's cool and sunny.","What's the weather like in Harbin?","It's cold and snowy.","The boy is having fun in the snow.","It's only two degrees in Beijing.","Whose sweater is this, Mum?","I like winter."],"四上|Unit 2":["What's your father's job?","What's your mother's job?","We can do some chores.","I can clean the room.","I can cook.","What's the weather like in London today?","It's windy today.","It's cold and snowy."],"四上|Unit 3":["Whose sweater is this, Mum?","It's your dad's. Put it there, please.","Can I wear this new shirt today?","Whose socks are these?","Whose sweater is it?","Winter. I can make a snowman.","It's rainy today.","It's windy today."],"四上|Unit 4":["Zhang Peng. He often reads books with me.","My best friend is John. He's very kind. He often helps me with English.","His name is Zhang Peng. Look! He's tall and strong.","Chen Jie. She's funny. She often makes me smile.","She's tall and kind. She's also funny.","Yes! He's also funny. He often helps me.","It's cold and snowy.","It's warm and sunny today."],"四上|Unit 5":["Look! A firefighter!","Our neighbour is a firefighter. He often helps people.","He's a school bus driver. He takes us to school every day.","That's an important job too!","What's your father's job?","We can do some chores.","Who's your best friend?","Her name is Sarah."],"四上|Unit 6":["Good afternoon!","Your neighbours are very friendly.","Yes, they are. There is a playground. We often play there.","There is also a nice park over there.","This is a library.","There is a taijiquan club.","He often helps people.","She's a doctor."],"六上|Unit 1":["What's the matter?","I feel ill. My head hurts and I have a runny nose.","Maybe you should see a doctor.","How are you going to spend it?","I'm going to buy a schoolbag. I also want to buy some animal books.","Maybe I can also buy some ice cream.","What can you see in the sky?","I can see the moon and the stars."],"六上|Unit 2":["What can you see in the sky?","We can see the Sun and clouds.","Is there any water on Mars?","Yes, there is. There is soil too.","How can we save energy?","We can take quick showers.","How much pocket money do you have?","It's ten yuan."],"六上|Unit 3":["Where did you go over the summer holidays, Binbin?","I went to Xi'an with my family.","What did you do there?","How much pocket money do you have?","I have one hundred and forty-six yuan.","Maybe you can wait for a sale!","Did you eat mooncakes?","What can you see in the sky?"],"六上|Unit 4":["How was your Mid-Autumn Festival holiday, Binbin?","Did you take a trip?","No, we didn't.","Yes, we did. My aunt's family visited us. We enjoyed some mooncakes and fruit.","How was your weekend, Amy?","I joined an online book fair. We shared ideas and talked about books.","What's the matter?","I have a fever."],"六上|Unit 5":["How was your Mid-Autumn Festival holiday, Binbin?","Did you eat mooncakes?","Yes, we did. My aunt's family visited us. We enjoyed some mooncakes and fruit.","What's the matter?","I feel ill. My head hurts and I have a runny nose.","Maybe you should see a doctor.","We should save water.","Please turn off the light."],"六上|Unit 6":["How much pocket money do you have?","I have one hundred and forty-six yuan.","How are you going to spend it?","I'm going to buy a schoolbag. I also want to buy some animal books.","Maybe you can wait for a sale!","Don't worry. I won't.","I can see the moon and the stars.","The moon is round."]};
@@ -39604,10 +39770,300 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
     });
   }
 
+
+  /* ================= 玩法四：听录音选答语（一段对话多个空） ================= */
+  function listenPool() {
+    var key = state.book + '|' + state.unit;
+    var src = (DISTRACTOR_POOL && DISTRACTOR_POOL[key]) || [];
+    var cur = unitDialogues();
+    function inCur(s) {
+      for (var i = 0; i < cur.length; i++) for (var j = 0; j < cur[i].turns.length; j++) if (cur[i].turns[j].en === s) return true;
+      return false;
+    }
+    var out = [];
+    src.forEach(function (x) { if (x.indexOf('?') < 0 && !inCur(x) && out.indexOf(x) < 0) out.push(x); });
+    if (out.length < 3) {
+      // 兜底：从别的单元取不含问号的陈述句（正常每个单元都有 ≥3 条，不会走到这里）
+      for (var bi = 0; bi < BOOKS.length && out.length < 3; bi++) {
+        var bk = DATA[BOOKS[bi].id]; if (!bk) continue;
+        for (var u in bk) {
+          if (BOOKS[bi].id === state.book && u === state.unit) continue;
+          (bk[u] || []).forEach(function (dd) {
+            dd.turns.forEach(function (tt) {
+              if (out.length < 3 && tt.en.indexOf('?') < 0 && !inCur(tt.en) && out.indexOf(tt.en) < 0) out.push(tt.en);
+            });
+          });
+        }
+      }
+    }
+    return out;
+  }
+  function buildLpickTask(d) {
+    var pool = listenPool();
+    var blanks = [];
+    for (var i = 1; i < d.turns.length; i += 2) {
+      var t = d.turns[i];
+      var correct = t.en;
+      var ds = shuffle(pool.filter(function (s) { return s !== correct; }));
+      var picked = ds.slice(0, 3);
+      if (picked.length < 3) {
+        // 极端兜底：用同单元其它句子补足（正常不会触发）
+        for (var k = 0; k < d.turns.length && picked.length < 3; k++) {
+          var e = d.turns[k].en;
+          if (e !== correct && picked.indexOf(e) < 0) picked.push(e);
+        }
+      }
+      var opts = shuffle([correct].concat(picked));
+      blanks.push({ ti: i, promptTi: i - 1, ord: blanks.length + 1, prompt: d.turns[i - 1].en, promptZh: d.turns[i - 1].zh || '', correct: correct, zh: t.zh || '', options: opts, answer: opts.indexOf(correct) });
+    }
+    return { dlg: d, blanks: blanks };
+  }
+  function initLpick(taskIdx) {
+    stopListen();
+    state.showZh = false;
+    var ds = unitDialogues();
+    var tasks = ds.map(buildLpickTask).filter(function (x) { return x.blanks.length > 0; });
+    var ti = taskIdx || 0;
+    if (ti < 0 || ti >= tasks.length) ti = 0;
+    var task = tasks[ti] || null;
+    state.lpick = { tasks: tasks, taskIdx: ti, dlg: task ? task.dlg : null, blanks: task ? task.blanks : [], answers: {}, checked: false };
+  }
+  function lpickCounts(lp) {
+    var answered = 0, right = 0;
+    lp.blanks.forEach(function (b) {
+      if (lp.answers[b.ti] !== undefined) answered++;
+      if (lp.answers[b.ti] === b.answer) right++;
+    });
+    return { answered: answered, right: right, total: lp.blanks.length };
+  }
+  function renderLpick() {
+    var lp = state.lpick;
+    if (!lp || !lp.dlg) { root.innerHTML = '<div class="empty">这个单元暂时没有可听录音的对话。</div>'; paintListenButtons(); return; }
+    var d = lp.dlg;
+    var c = lpickCounts(lp); var total = c.total, answered = c.answered, right = c.right;
+    var html = '<div class="quizHead"><span class="headTxt">🎧 听录音选答语 · 第 ' + (lp.taskIdx + 1) + ' / ' + lp.tasks.length + ' 段</span>' +
+      '<span class="pill">共 ' + total + ' 空</span><span class="pill ' + (lp.checked ? 'ok' : '') + '">' + (lp.checked ? ('✓ 答对 ' + right + ' / ' + total) : ('已答 ' + answered + ' / ' + total)) + '</span></div>';
+    html += '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+      '<button type="button" class="lplay lorder-playall" id="lpickPlayAll" data-lplay="all" data-lown="pickall" data-lkey="__pickall__" data-idle="▶ 播放全部录音" data-stop="⏹ 停止播放" aria-label="按顺序播放全部录音">▶ 播放全部录音</button></div>' +
+      '<div class="lp-hint">🎧 <b>先听录音，再选答语：</b>每一段录音后面都有一句答语要选（这段对话一共 <b>' + total + ' 个空</b>）。点每个 🔊 录音按钮可以反复听；全部选好后点「检查答案」。</div>';
+    if (lp.checked) {
+      var pct = total ? Math.round(right / total * 100) : 0;
+      var allOk = right === total;
+      var emoji = allOk ? '🎉' : (pct >= 60 ? '👍' : '💪');
+      var note = allOk ? '全部答对，听得真仔细！' : (pct >= 60 ? '不错！把答错的句子再听两遍，然后试试下一段。' : '别着急，点 🔊 把录音再听几遍，注意问句和答语的搭配。');
+      html += '<div class="lp-score' + (pct >= 60 ? '' : ' bad') + '" id="lpickScore"><span class="big-emoji">' + emoji + '</span><div><b>答对 ' + right + ' / ' + total + ' 空' + (allOk ? ' · 全对！' : '') + '</b><span class="stat">' + note + '</span></div></div>';
+    }
+    html += '<div class="chat" id="lpickChat">';
+    var promptMap = {}, blankMap = {};
+    lp.blanks.forEach(function (b) { promptMap[b.promptTi] = b; blankMap[b.ti] = b; });
+    d.turns.forEach(function (t, i) {
+      var role = roleName(d, t);
+      var cls = 'turn ' + t.spk.toLowerCase();
+      if (blankMap[i]) {
+        var b = blankMap[i];
+        if (!lp.checked) {
+          html += '<div class="' + cls + ' is-blank"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div><div class="bub"><div class="who">' + esc(role) + '</div>' +
+            '<div class="lp-tag">第 ' + b.ord + ' 空</div><div class="en"><span class="blank">▁▁▁▁▁▁▁</span></div></div></div>';
+          html += '<div class="lp-opts" data-lblank="' + b.ti + '" role="group" aria-label="第 ' + b.ord + ' 空选项">';
+          b.options.forEach(function (txt, oi) {
+            var sel = lp.answers[b.ti] === oi;
+            html += '<button type="button" class="opt lp-opt' + (sel ? ' sel' : '') + '" data-lblank="' + b.ti + '" data-loi="' + oi + '" aria-pressed="' + (sel ? 'true' : 'false') + '"><span class="k">' + 'ABCD'[oi] + '</span><span class="t">' + esc(txt) + '</span></button>';
+          });
+          html += '</div>';
+        } else {
+          html += '<div class="' + cls + ' is-blank answered"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div><div class="bub"><div class="who">' + esc(role) + '</div>' +
+            '<div class="lp-tag">第 ' + b.ord + ' 空</div><div class="en"><span class="fill-ok">' + esc(t.en) + '</span></div>' + (t.zh ? '<div class="zh">' + esc(t.zh) + '</div>' : '') + '</div></div>';
+          var chosen = lp.answers[b.ti];
+          html += '<div class="lp-opts" data-lblank="' + b.ti + '">';
+          b.options.forEach(function (txt, oi) {
+            var ocls = 'opt lp-opt';
+            if (oi === b.answer) ocls += ' good'; else if (oi === chosen) ocls += ' bad'; else ocls += ' dim';
+            html += '<button type="button" class="' + ocls + '" data-lblank="' + b.ti + '" data-loi="' + oi + '" disabled><span class="k">' + 'ABCD'[oi] + '</span><span class="t">' + esc(txt) + '</span></button>';
+          });
+          html += '</div>';
+          var ok = chosen === b.answer;
+          html += '<div class="lp-fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ 第 ' + b.ord + ' 空选对了！' : '✕ 第 ' + b.ord + ' 空应该选：<b>' + esc(b.correct) + '</b>') + (t.zh ? '<span class="note">这句意思：' + esc(t.zh) + '</span>' : '') + '</div>';
+        }
+      } else if (promptMap[i] && !lp.checked) {
+        var pb = promptMap[i];
+        html += '<div class="' + cls + ' lp-prompt" data-prompt-turn="' + i + '"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div>' +
+          '<div class="bub"><div class="who">' + esc(role) + '</div>' +
+          '<button type="button" class="lplay lp-prompt-btn" data-lplay="prompt" data-lown="single" data-lfollow="1" data-lkey="p:' + esc(d.id) + ':' + i + '" data-idle="🔊 听第 ' + pb.ord + ' 段录音" data-stop="⏹ 停止播放" aria-label="播放第 ' + pb.ord + ' 段录音">🔊 听第 ' + pb.ord + ' 段录音</button>' +
+          '</div></div>';
+      } else {
+        html += '<div class="' + cls + '"><div class="av" aria-hidden="true">' + esc(t.spk) + '</div><div class="bub"><div class="who">' + esc(role) + '</div><div class="en">' + esc(t.en) + '</div>' + (lp.checked && t.zh ? '<div class="zh">' + esc(t.zh) + '</div>' : '') + '</div></div>';
+      }
+    });
+    html += '</div>';
+    if (!lp.checked) {
+      var remain = total - answered;
+      html += '<div class="actions"><div class="hintline' + (remain === 0 ? ' ok' : '') + '" id="lpickHint">' + (remain > 0 ? ('还有 ' + remain + ' 空没选，选完就可以检查。') : '全部选好了，可以检查答案。') + '</div><div class="right">' +
+        '<button type="button" class="primary" id="lpickCheck"' + (remain > 0 ? ' disabled' : '') + '>检查答案</button></div></div>';
+    } else {
+      var nextLbl = lp.taskIdx + 1 < lp.tasks.length ? '下一段对话 →' : '🔁 再来一轮';
+      html += (d.tip ? '<span class="lp-tip">💡 ' + esc(d.tip) + '</span>' : '') +
+        '<div class="actions"><button type="button" class="ghost big" id="lpickAgain">🔁 重做本段</button>' +
+        '<button type="button" class="primary" id="lpickNext">' + nextLbl + '</button></div>';
+    }
+    html += '</div>';
+    root.innerHTML = html;
+
+    var pa = document.getElementById('lpickPlayAll');
+    if (pa) pa.addEventListener('click', function () {
+      var items = lp.blanks.map(function (b) { return { key: 'p:' + d.id + ':' + b.promptTi, en: d.turns[b.promptTi].en }; });
+      playListen(items, 'pickall', 650);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('.lp-prompt-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        var m = /^p:.*:(\d+)$/.exec(btn.getAttribute('data-lkey') || '');
+        if (!m) return;
+        var pi = parseInt(m[1], 10);
+        playListen([{ key: btn.getAttribute('data-lkey'), en: d.turns[pi].en }], 'single', 0);
+      });
+    });
+    if (!lp.checked) {
+      Array.prototype.forEach.call(root.querySelectorAll('.lp-opt'), function (btn) {
+        btn.addEventListener('click', function () {
+          if (lp.checked) return;
+          var ti = parseInt(btn.getAttribute('data-lblank'), 10);
+          var oi = parseInt(btn.getAttribute('data-loi'), 10);
+          lp.answers[ti] = oi;
+          var y = window.pageYOffset || 0;
+          renderLpick();
+          try { window.scrollTo(0, y); } catch (e) { }
+        });
+      });
+      var ck = document.getElementById('lpickCheck');
+      if (ck) ck.addEventListener('click', function () {
+        if (lpickCounts(lp).answered < lp.blanks.length) return;
+        stopListen();
+        lp.checked = true;
+        renderLpick();
+        var pct2 = total ? Math.round(right / total * 100) : 0;
+        setTimeout(function () { if (state.mode === 'lpick' && state.lpick && state.lpick.checked) fxResult(pct2); }, 70);
+      });
+    } else {
+      var again = document.getElementById('lpickAgain');
+      if (again) again.addEventListener('click', function () { lp.answers = {}; lp.checked = false; renderLpick(); try { window.scrollTo(0, 0); } catch (e) { } });
+      var nxt = document.getElementById('lpickNext');
+      if (nxt) nxt.addEventListener('click', function () { initLpick(lp.taskIdx + 1 < lp.tasks.length ? lp.taskIdx + 1 : 0); renderLpick(); try { window.scrollTo(0, 0); } catch (e) { } });
+    }
+    paintListenButtons();
+  }
+
+  /* ================= 玩法五：听录音给句子排序 ================= */
+  function lorderTasks() {
+    return unitDialogues().filter(function (d) { return d.turns.length >= 3; });
+  }
+  function initLorder(taskIdx) {
+    stopListen();
+    state.showZh = false;
+    var tasks = lorderTasks();
+    if (!tasks.length) { state.lorder = { tasks: [], taskIdx: 0, dlg: null, pool: [], placed: [], mistakes: 0, done: false, wrong: -1, fb: '' }; return; }
+    var ti = taskIdx || 0;
+    if (ti < 0 || ti >= tasks.length) ti = 0;
+    var d = tasks[ti];
+    var pool = shuffle(range(d.turns.length));
+    if (pool.length > 2 && pool.every(function (v, i) { return v === i; })) pool = shuffle(pool);
+    state.lorder = { tasks: tasks, taskIdx: ti, dlg: d, pool: pool, placed: [], mistakes: 0, done: false, wrong: -1, fb: '' };
+  }
+  function lorderPlayAllBind(d) {
+    var pa = document.getElementById('lorderPlayAll');
+    if (!pa) return;
+    pa.addEventListener('click', function () {
+      var items = d.turns.map(function (t, i) { return { key: 'c:' + d.id + ':' + i, en: t.en }; });
+      playListen(items, 'lorderall', 700);
+    });
+  }
+  function renderLorder() {
+    var o = state.lorder;
+    if (!o || !o.dlg) { root.innerHTML = '<div class="empty">这个单元的对话都比较短，先去「补全对话」或「听录音选答语」练一练吧。</div>'; paintListenButtons(); return; }
+    var d = o.dlg, total = d.turns.length;
+    var head = '<div class="quizHead"><span class="headTxt">🎧 听录音排序 · 第 ' + (o.taskIdx + 1) + ' / ' + o.tasks.length + ' 段</span><span class="pill">已接好 ' + o.placed.length + ' / ' + total + ' 句</span>';
+    if (o.done) {
+      var stars = o.mistakes === 0 ? '⭐⭐⭐' : o.mistakes <= 2 ? '⭐⭐' : '⭐';
+      var note = o.mistakes === 0 ? '一次就听对了，对对话顺序很熟！' : (o.mistakes <= 2 ? '只点错了 ' + o.mistakes + ' 次，再听一遍会更顺。' : '点错了 ' + o.mistakes + ' 次，把整段录音再听两遍吧。');
+      var nextBtn = o.taskIdx + 1 < o.tasks.length ? '<button type="button" class="primary" id="lorderNext">下一段对话 →</button>' : '<button type="button" class="primary" id="lorderRestartAll">🔁 从第一段再来</button>';
+      root.innerHTML = head + '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+        '<button type="button" class="lplay lorder-playall" id="lorderPlayAll" data-lplay="all" data-lown="lorderall" data-lkey="__lorderall__" data-idle="▶ 播放整段录音" data-stop="⏹ 停止播放" aria-label="按顺序播放整段对话录音">▶ 播放整段录音</button>' +
+        '<button type="button" class="ghost' + (state.showZh ? ' on' : '') + '" id="lorderZhBtn2">💡 中文提示</button></div>' +
+        '<div class="done-banner"><span class="big-emoji">🎉</span><div><b>排列正确！</b><span class="stat">' + note + ' · 点错 ' + o.mistakes + ' 次 ' + stars + '</span></div></div>' +
+        dialogueChat(d, { showZh: state.showZh }) +
+        '<div class="actions"><button type="button" class="ghost big" id="lorderAgain">🔁 再听一遍、再排一次</button>' + nextBtn + '</div></div>';
+      lorderPlayAllBind(d);
+      document.getElementById('lorderZhBtn2').addEventListener('click', function () { state.showZh = !state.showZh; renderLorder(); });
+      document.getElementById('lorderAgain').addEventListener('click', function () { initLorder(o.taskIdx); renderLorder(); });
+      var nx = document.getElementById('lorderNext');
+      if (nx) nx.addEventListener('click', function () { initLorder(state.lorder.taskIdx + 1); renderLorder(); try { window.scrollTo(0, 0); } catch (e) { } });
+      var rAll = document.getElementById('lorderRestartAll');
+      if (rAll) rAll.addEventListener('click', function () { initLorder(0); renderLorder(); try { window.scrollTo(0, 0); } catch (e) { } });
+      paintListenButtons();
+      return;
+    }
+    var html = head + '<div class="card"><div class="card-top"><span class="scene">📍 ' + esc(d.scene) + '</span><span class="badge">' + esc(d.title) + '</span><span class="spacer"></span>' +
+      '<button type="button" class="lplay lorder-playall" id="lorderPlayAll" data-lplay="all" data-lown="lorderall" data-lkey="__lorderall__" data-idle="▶ 播放整段录音" data-stop="⏹ 停止播放" aria-label="按顺序播放整段对话录音">▶ 播放整段录音</button>' +
+      '<button type="button" class="ghost' + (state.showZh ? ' on' : '') + '" id="lorderZhBtn">💡 中文提示</button></div>' +
+      '<div class="lp-hint">🎧 <b>先听整段录音：</b>点「▶ 播放整段录音」按正确顺序听一遍（随时可点「⏹ 停止播放」）。听完后从<b>第 1 句</b>开始，把听到的句子依次点出来；每张卡片也可以单独点 🔊 重听。</div>' +
+      '<div class="order-placed" id="lorderPlaced">';
+    if (!o.placed.length) html += '<div class="order-empty">👆 下面是我们打乱的句子（都带录音），请从<b>第 1 句</b>开始，按你听到的顺序一句一句点出来。</div>';
+    else o.placed.forEach(function (idx) { html += turnHtml(d, idx, { showZh: state.showZh }); });
+    html += '</div><div class="bank-title">打乱的句子 <small>点句子接龙 · 点 🔊 单独听这一句</small></div><div class="bank" id="lorderBank">';
+    o.pool.forEach(function (idx) {
+      var t = d.turns[idx];
+      var key = 'c:' + d.id + ':' + idx;
+      html += '<div class="lbank-item' + (o.wrong === idx ? ' bad' : '') + '" data-lidx="' + idx + '">' +
+        '<button type="button" class="lspk lplay" data-lplay="card" data-lown="single" data-lkey="' + esc(key) + '" data-idle="🔊" data-stop="⏹" aria-label="播放第 ' + (idx + 1) + ' 句录音">🔊</button>' +
+        '<button type="button" class="lcard-main" data-lpickcard="' + idx + '"><span class="dot"></span><span class="txt">' + esc(t.en) + (state.showZh && t.zh ? '<span class="bzh">' + esc(t.zh) + '</span>' : '') + '</span></button></div>';
+    });
+    html += '</div><div class="fb' + (o.fb ? (o.fb === 'ok' ? ' good' : ' bad') : '') + '" id="lorderFb">' + (o.fb === 'ok' ? '✓ 接对了，继续下一句！' : o.fb === 'bad' ? '这一句还接不上，再听一听、读读上一句。' : '') + '</div></div>';
+    root.innerHTML = html;
+    lorderPlayAllBind(d);
+    document.getElementById('lorderZhBtn').addEventListener('click', function () { state.showZh = !state.showZh; renderLorder(); });
+    Array.prototype.forEach.call(root.querySelectorAll('.lspk'), function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var m = /^c:.*:(\d+)$/.exec(btn.getAttribute('data-lkey') || '');
+        if (!m) return;
+        var ti = parseInt(m[1], 10);
+        playListen([{ key: btn.getAttribute('data-lkey'), en: d.turns[ti].en }], 'single', 0);
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-lpickcard]'), function (btn) {
+      btn.addEventListener('click', function () { lorderPick(parseInt(btn.getAttribute('data-lpickcard'), 10)); });
+    });
+    paintListenButtons();
+  }
+  function lorderPick(idx) {
+    var o = state.lorder; if (!o || o.done) return;
+    if (audioState.owner === 'single') stopListen();
+    var expected = o.placed.length;
+    if (idx === expected) {
+      o.placed.push(idx);
+      o.pool = o.pool.filter(function (x) { return x !== idx; });
+      o.wrong = -1; o.fb = 'ok';
+      if (o.placed.length === o.dlg.turns.length) { o.done = true; o.fb = ''; }
+      renderLorder();
+      if (o.done) { stopListen(); fxOrderComplete(); }
+      else fxCorrectStep(document.querySelector('.order-placed .turn:last-child .bub') || document.querySelector('.done-banner'));
+    } else {
+      o.mistakes++; o.wrong = idx; o.fb = 'bad';
+      renderLorder();
+      var wrongIdx = idx;
+      setTimeout(function () {
+        if (state.mode === 'lorder' && state.lorder && !state.lorder.done && state.lorder.wrong === wrongIdx) {
+          state.lorder.wrong = -1; if (state.lorder.fb === 'bad') state.lorder.fb = ''; renderLorder();
+        }
+      }, 900);
+    }
+  }
+
   /* ---------- 调度 ---------- */
   function resetMode() {
+    stopListen();
     if (state.mode === 'fill') initFill();
     else if (state.mode === 'order') initOrder(0);
+    else if (state.mode === 'lpick') initLpick(0);
+    else if (state.mode === 'lorder') initLorder(0);
     else initRole();
   }
   function renderAll() {
@@ -39615,7 +40071,10 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
     renderMeta();
     if (state.mode === 'fill') renderFill();
     else if (state.mode === 'order') renderOrder();
+    else if (state.mode === 'lpick') renderLpick();
+    else if (state.mode === 'lorder') renderLorder();
     else renderRole();
+    paintListenButtons();
   }
   initFx();
   resetMode();
