@@ -372,10 +372,10 @@ body.liquid .guide-card{
 }
 .mnav:hover{background:rgba(47,93,158,.18)}
 .mnav:active{transform:scale(.93)}
-/* 曲名 = 打开播放列表的按钮（触屏 44px 高；右边留 12px 给下拉小三角，不挡歌名） */
+/* 曲名 = 打开播放列表的按钮（触屏 44px 高；右边留 16px 给下拉小三角，与歌名隔开 4px） */
 .mname{
   position:relative;display:block;flex:0 1 auto;min-width:0;
-  height:44px;line-height:44px;padding:0 12px 0 4px;border:0;border-radius:10px;
+  height:44px;line-height:44px;padding:0 16px 0 4px;border:0;border-radius:10px;
   background:transparent;cursor:pointer;font-family:inherit;text-align:left;
   font-size:.74rem;font-weight:700;color:#3d5a86;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -420,7 +420,24 @@ body.liquid .guide-card{
 .mpop-list{
   position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;padding:4px 0 2px;
-  scrollbar-width:thin;scrollbar-color:rgba(47,93,158,.30) transparent;
+  scrollbar-width:thin;scrollbar-color:rgba(47,93,158,.42) transparent;
+}
+/* 列表还有歌在下面时，底部渐隐 + 小箭头提示可下滑；滑到底由 JS 挂 .at-end 收掉。
+   绝对定位盖在列表底边（不占行高、不吃点击），渐变底色调与卡片一致。 */
+.mpop-fade{
+  display:none;position:absolute;left:6px;right:6px;bottom:6px;height:34px;
+  border-radius:0 0 14px 14px;pointer-events:none;
+  background:linear-gradient(to top,rgba(251,253,255,.99) 34%,rgba(251,253,255,0) 100%);
+}
+.mpop-fade::after{
+  content:'';position:absolute;left:50%;bottom:5px;width:8px;height:8px;margin-left:-4px;
+  border-right:2px solid #7b93b6;border-bottom:2px solid #7b93b6;
+  border-radius:1px;transform:rotate(45deg);
+}
+.mpop.has-more:not(.at-end) .mpop-fade{display:block}
+@media (prefers-reduced-motion: no-preference){
+  .mpop.has-more:not(.at-end) .mpop-fade::after{animation:mpNudge 1.15s ease-in-out infinite}
+  @keyframes mpNudge{0%,100%{transform:translateY(-1px) rotate(45deg)}50%{transform:translateY(2px) rotate(45deg)}}
 }
 .mp-item{
   display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
@@ -48935,7 +48952,7 @@ var HW = {"v":1,"books":[{"id":"三上","name":"三年级上册","units":["Unit 
   var LS_SOUND = 'hub.soundOff';
   var LS_MUSIC = 'hub.musicOff';
   var LS_TRACK = 'hub.musicTrack';           // 记住放到第几首
-  var TRACKS = [{"name": "Alive", "src": "audio/bgm/Alive.mp3"}, {"name": "Freak", "src": "audio/bgm/Freak.mp3"}, {"name": "Monsters", "src": "audio/bgm/Monsters.mp3"}, {"name": "Look At Me Now", "src": "audio/bgm/Look%20At%20Me%20Now.mp3"}, {"name": "Try", "src": "audio/bgm/Try.mp3"}, {"name": "Roar", "src": "audio/bgm/Roar.mp3"}, {"name": "Sucker for You", "src": "audio/bgm/Sucker%20for%20You.mp3"}, {"name": "Beautiful People", "src": "audio/bgm/Beautiful%20People.mp3"}, {"name": "We Don't Talk Anymore", "src": "audio/bgm/We%20Don%27t%20Talk%20Anymore.mp3"}, {"name": "Call Me Maybe", "src": "audio/bgm/Call%20Me%20Maybe.mp3"}, {"name": "Boom Clap", "src": "audio/bgm/Boom%20Clap.mp3"}, {"name": "I Really Like You", "src": "audio/bgm/I%20Really%20Like%20You.mp3"}, {"name": "Be What You Wanna Be", "src": "audio/bgm/Be%20What%20You%20Wanna%20Be.mp3"}];                    // 构建时注入的播放列表
+  var TRACKS = [{"name": "L!!!!ght", "src": "audio/bgm/L%21%21%21%21ght.mp3"}, {"name": "What Do You Mean", "src": "audio/bgm/What%20Do%20You%20Mean.mp3"}, {"name": "Ghost On The Radio", "src": "audio/bgm/Ghost%20On%20The%20Radio.mp3"}, {"name": "Rumors", "src": "audio/bgm/Rumors.mp3"}, {"name": "Paris", "src": "audio/bgm/Paris.mp3"}, {"name": "Yummy", "src": "audio/bgm/Yummy.mp3"}, {"name": "Breathe", "src": "audio/bgm/Breathe.mp3"}, {"name": "Alive", "src": "audio/bgm/Alive.mp3"}, {"name": "Freak", "src": "audio/bgm/Freak.mp3"}, {"name": "Monsters", "src": "audio/bgm/Monsters.mp3"}, {"name": "Look At Me Now", "src": "audio/bgm/Look%20At%20Me%20Now.mp3"}, {"name": "Try", "src": "audio/bgm/Try.mp3"}, {"name": "Roar", "src": "audio/bgm/Roar.mp3"}, {"name": "Sucker for You", "src": "audio/bgm/Sucker%20for%20You.mp3"}, {"name": "Beautiful People", "src": "audio/bgm/Beautiful%20People.mp3"}, {"name": "We Don't Talk Anymore", "src": "audio/bgm/We%20Don%27t%20Talk%20Anymore.mp3"}, {"name": "Call Me Maybe", "src": "audio/bgm/Call%20Me%20Maybe.mp3"}, {"name": "Boom Clap", "src": "audio/bgm/Boom%20Clap.mp3"}, {"name": "I Really Like You", "src": "audio/bgm/I%20Really%20Like%20You.mp3"}, {"name": "Be What You Wanna Be", "src": "audio/bgm/Be%20What%20You%20Wanna%20Be.mp3"}];                    // 构建时注入的播放列表
   var LS_VOL = 'hub.musicVol';
   var LS_GUIDE = 'hub.guideDone';             // 首次引导「走完」才置 1（中途关掉不算）
   var VOL_DEFAULT = 5;                        // 默认音量 5%（只影响没动过音量条的人）
@@ -49219,7 +49236,22 @@ var HW_BOOT_CODE = hwCodeFromUrl();
       box.appendChild(b);
     });
     listEl.appendChild(box);
+    var fade = document.createElement('div');
+    fade.className = 'mpop-fade'; fade.setAttribute('aria-hidden', 'true');
+    listEl.appendChild(fade);
+    box.addEventListener('scroll', updateListMore, { passive: true });
     paintPlaylist();
+  }
+
+  // 列表下面还有歌时，底部渐隐 + 小箭头提示"还能往下滑"；滑到底就收掉
+  function updateListMore() {
+    if (!listEl) return;
+    var box = listEl.querySelector('.mpop-list');
+    if (!box) return;
+    var more = box.scrollHeight > box.clientHeight + 2;
+    var atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    listEl.classList.toggle('has-more', more);
+    listEl.classList.toggle('at-end', !more || atEnd);
   }
 
   function paintPlaylist() {
@@ -49265,6 +49297,7 @@ var HW_BOOT_CODE = hwCodeFromUrl();
     if (box && on) {
       box.scrollTop = Math.max(0, on.offsetTop - (box.clientHeight - on.offsetHeight) / 2);
     }
+    updateListMore();
     if (on && on.focus) { try { on.focus({ preventScroll: true }); } catch (e) { try { on.focus(); } catch (e2) {} } }
   }
 
