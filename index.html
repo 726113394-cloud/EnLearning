@@ -38829,6 +38829,19 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
 .chip:hover{border-color:#a9b5f5;color:#3735a8}
 .chip.on{border-color:transparent;background:linear-gradient(135deg,var(--brand),#4654d8);color:#fff;box-shadow:0 6px 14px -7px rgba(88,86,214,.7)}
 .chip.unit.on{background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 6px 14px -7px rgba(37,99,235,.65)}
+.hero-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.soundBtn{border:1.5px solid #dbe3f2;background:#fff;color:#35528a;border-radius:999px;padding:7px 12px;font-size:.78rem;font-weight:800;line-height:1.2;box-shadow:0 4px 10px -8px rgba(40,70,130,.4);white-space:nowrap}
+.soundBtn:hover{border-color:#a9b5f5;color:#3735a8}
+.soundBtn.off{color:#8a96ad;background:#f3f5fa;border-color:#e3e8f2}
+#fxLayer{position:fixed;inset:0;pointer-events:none;z-index:99999;overflow:hidden}
+.fx-p{position:fixed;left:0;top:0;pointer-events:none;will-change:transform,opacity;line-height:1;user-select:none}
+.fx-dot{width:10px;height:10px;border-radius:50%}
+.fx-rect{width:9px;height:15px;border-radius:3px}
+.fx-star{font-size:1.05rem;filter:drop-shadow(0 1px 2px rgba(0,0,0,.12))}
+.fx-float{position:fixed;left:0;top:0;pointer-events:none;font-size:1.12rem;font-weight:900;color:#0f8a4f;text-shadow:0 2px 0 #fff,0 6px 18px rgba(21,128,61,.32);white-space:nowrap;will-change:transform,opacity;letter-spacing:.3px}
+.fx-float.gold{color:#c26a00;text-shadow:0 2px 0 #fff,0 6px 18px rgba(196,106,0,.35)}
+.opt.good{position:relative}
+@media (max-width:420px){.soundBtn{font-size:.72rem;padding:6px 10px}.fx-float{font-size:1rem}}
 .chip.off,.chip.off:hover{border-color:#e3e8f2;background:#f3f5fa;color:#9aa6bd;box-shadow:none;cursor:not-allowed}
 .chip.off.on{background:#f3f5fa;color:#9aa6bd}
 .lockNote{font-size:.74rem;color:#8a96ad;line-height:1.5;padding-top:2px;border-top:1px dashed #e6ebf5;margin-top:1px}
@@ -38961,7 +38974,7 @@ h1 .tag{font-size:.68rem;font-weight:800;color:var(--brand);background:#ecebff;b
         <p class="sub">用课本里的真实对话练一练：补全 · 排顺序 · 分角色读</p>
       </div>
     </div>
-    <div class="scope">当前收录：<b>六年级上册 Unit 1–6</b> · <b>四年级上册 Unit 1–6</b></div>
+    <div class="hero-side"><div class="scope">当前收录：<b>六年级上册 Unit 1–6</b> · <b>四年级上册 Unit 1–6</b></div><button type="button" class="soundBtn" id="soundBtn" aria-pressed="true" title="答对时的音效开关">🔊 答对音效</button></div>
   </header>
 
   <section class="panel" aria-label="选择册别、单元和玩法">
@@ -39017,6 +39030,172 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
   function unitDialogues() { return (DATA[state.book] && DATA[state.book][state.unit]) || []; }
   function roleName(d, t) { return d.roles[t.spk.charCodeAt(0) - 65] || t.spk; }
   function wordCount(s) { return (String(s).match(/[A-Za-z0-9''-]+/g) || []).length; }
+
+  /* ---------- 答对特效与音效（Web Audio 合成，不需要外部文件） ---------- */
+  var SOUND = { on: true };
+  var FX = { sfxCalls: 0, bursts: 0, soundOn: true };
+  window.__dialogFx = FX;
+  var audioCtx = null, fxLayer = null;
+  try { SOUND.on = localStorage.getItem('dialogPractice.sound') !== '0'; } catch (e) { }
+  FX.soundOn = SOUND.on;
+  function initFx() {
+    if (!fxLayer) {
+      fxLayer = document.createElement('div'); fxLayer.id = 'fxLayer'; fxLayer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(fxLayer);
+    }
+    var btn = document.getElementById('soundBtn');
+    if (btn) {
+      paintSoundBtn();
+      btn.addEventListener('click', function () {
+        SOUND.on = !SOUND.on; FX.soundOn = SOUND.on;
+        try { localStorage.setItem('dialogPractice.sound', SOUND.on ? '1' : '0'); } catch (e) { }
+        paintSoundBtn();
+      });
+    }
+  }
+  function paintSoundBtn() {
+    var btn = document.getElementById('soundBtn'); if (!btn) return;
+    btn.textContent = SOUND.on ? '🔊 答对音效' : '🔇 音效已关';
+    btn.className = 'soundBtn' + (SOUND.on ? '' : ' off');
+    btn.setAttribute('aria-pressed', SOUND.on ? 'true' : 'false');
+  }
+  function getAudio() {
+    if (!SOUND.on) return null;
+    try {
+      if (!audioCtx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; audioCtx = new C(); }
+      if (audioCtx.state === 'suspended' && audioCtx.resume) { try { var pr = audioCtx.resume(); if (pr && pr.catch) pr.catch(function () { }); } catch (e2) { } }
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(ctx, freq, delay, dur, vol, type) {
+    try {
+      var t0 = ctx.currentTime + delay;
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.10, t0 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.04);
+    } catch (e) { }
+  }
+  function sfxCorrect() {
+    if (!SOUND.on) return;
+    FX.sfxCalls++;
+    var ctx = getAudio(); if (!ctx) return;
+    var notes = [[523.25, 0, 0.16, 0.10], [659.25, 0.075, 0.16, 0.10], [783.99, 0.15, 0.18, 0.11], [1046.5, 0.23, 0.34, 0.12], [1318.51, 0.31, 0.28, 0.055]];
+    for (var i = 0; i < notes.length; i++) tone(ctx, notes[i][0], notes[i][1], notes[i][2], notes[i][3], i === 4 ? 'sine' : 'triangle');
+  }
+  function sfxTick() {
+    if (!SOUND.on) return;
+    FX.sfxCalls++;
+    var ctx = getAudio(); if (!ctx) return;
+    tone(ctx, 880, 0, 0.09, 0.075, 'triangle');
+    tone(ctx, 1174.66, 0.06, 0.15, 0.09, 'triangle');
+  }
+  function sfxVictory() {
+    if (!SOUND.on) return;
+    FX.sfxCalls++;
+    var ctx = getAudio(); if (!ctx) return;
+    var notes = [[523.25, 0, 0.16, 0.11], [659.25, 0.10, 0.16, 0.11], [783.99, 0.20, 0.16, 0.115], [1046.5, 0.30, 0.22, 0.12], [987.77, 0.43, 0.14, 0.09], [1318.51, 0.52, 0.42, 0.125]];
+    for (var i = 0; i < notes.length; i++) tone(ctx, notes[i][0], notes[i][1], notes[i][2], notes[i][3], 'triangle');
+    for (var k = 0; k < 5; k++) tone(ctx, 1568 + k * 220, 0.55 + k * 0.055, 0.12, 0.035, 'sine');
+  }
+  var FX_COLORS = ['#fb7185', '#f59e0b', '#facc15', '#34d399', '#60a5fa', '#a78bfa', '#f472b6', '#22d3ee'];
+  var FX_EMOJI = ['✨', '⭐', '🌟', '💫', '🎉', '✅'];
+  function fxCenter(el) {
+    if (!el) return { x: window.innerWidth / 2, y: Math.max(120, window.innerHeight * 0.4) };
+    var r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function fxBurst(x, y, opts) {
+    opts = opts || {};
+    if (!fxLayer) initFx();
+    if (!fxLayer) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var count = opts.count || 22, power = opts.power || 1;
+    FX.bursts++; FX.particles = (FX.particles || 0) + count;
+    for (var i = 0; i < count; i++) {
+      var el = document.createElement('div');
+      var kind = i % 3;
+      if (kind === 0) {
+        el.className = 'fx-p fx-star';
+        el.textContent = FX_EMOJI[Math.floor(Math.random() * FX_EMOJI.length)];
+        el.style.fontSize = (12 + Math.random() * 12) + 'px';
+      } else {
+        el.className = 'fx-p ' + (kind === 1 ? 'fx-dot' : 'fx-rect');
+        el.style.background = FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+        if (kind === 2) { el.style.width = (6 + Math.random() * 5) + 'px'; el.style.height = (11 + Math.random() * 8) + 'px'; }
+      }
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      fxLayer.appendChild(el);
+      var ang = Math.random() * Math.PI * 2;
+      var dist = (44 + Math.random() * 118) * power;
+      var dx = Math.cos(ang) * dist;
+      var dy = Math.sin(ang) * dist - (22 + Math.random() * 46) * power;
+      var dur = 620 + Math.random() * 520;
+      var rot = (Math.random() - 0.5) * 520;
+      var scale = 0.55 + Math.random() * 0.75;
+      try {
+        var anim = el.animate([
+          { transform: 'translate(-50%,-50%) translate(0px,0px) scale(.35) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(-50%,-50%) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(2) + ') rotate(' + rot.toFixed(0) + 'deg)', opacity: 0 }
+        ], { duration: dur, easing: 'cubic-bezier(.16,.84,.44,1)', fill: 'forwards' });
+        anim.onfinish = function (ev) { var t = ev.target && ev.target.effect && ev.target.effect.target; if (t && t.remove) t.remove(); };
+        (function (node) { setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, dur + 120); })(el);
+      } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); }
+    }
+  }
+  function fxFloat(x, y, text, cls) {
+    if (!fxLayer) initFx();
+    if (!fxLayer) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var el = document.createElement('div');
+    el.className = 'fx-float' + (cls ? ' ' + cls : '');
+    el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    fxLayer.appendChild(el);
+    try {
+      el.animate([
+        { transform: 'translate(-50%,-50%) scale(.7)', opacity: 0, offset: 0 },
+        { transform: 'translate(-50%,-115%) scale(1.06)', opacity: 1, offset: 0.25 },
+        { transform: 'translate(-50%,-175%) scale(1)', opacity: 0, offset: 1 }
+      ], { duration: 1050, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    } catch (e) { }
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1150);
+  }
+  function fxCorrectFill() {
+    var bub = document.querySelector('.turn.is-blank.answered .bub');
+    var pt = fxCenter(bub);
+    fxBurst(pt.x, pt.y + 8, { count: 30, power: 1.15 });
+    fxBurst(pt.x, pt.y, { count: 10, power: 0.8 });
+    fxFloat(pt.x, pt.y - 22, '✓ 太棒了！');
+    var opt = document.querySelector('#fillOpts .opt.good');
+    try { if (opt) opt.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,1.4,.4,1)' }); } catch (e) { }
+    try { if (bub) bub.animate([{ boxShadow: '0 0 0 0 rgba(34,197,94,.55)' }, { boxShadow: '0 0 0 14px rgba(34,197,94,0)' }], { duration: 620, easing: 'ease-out' }); } catch (e) { }
+    sfxCorrect();
+  }
+  function fxCorrectStep(placedEl) {
+    var pt = fxCenter(placedEl);
+    fxBurst(pt.x, pt.y, { count: 10, power: 0.72 });
+    fxFloat(pt.x, pt.y - 12, '+1', 'gold');
+    sfxTick();
+  }
+  function fxOrderComplete() {
+    var center = { x: window.innerWidth / 2, y: Math.max(140, window.innerHeight * 0.28) };
+    fxBurst(center.x, center.y, { count: 46, power: 1.55 });
+    fxFloat(center.x, center.y, '🎉 排列正确！', 'gold');
+    var b = document.querySelector('.done-banner');
+    try { if (b) b.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 480, easing: 'cubic-bezier(.2,1.3,.4,1)' }); } catch (e) { }
+    sfxVictory();
+  }
+  function fxResult(pct) {
+    var card = document.querySelector('.result .res-score');
+    var pt = fxCenter(card);
+    fxBurst(pt.x, Math.max(130, pt.y - 20), { count: pct >= 70 ? 34 : 16, power: 1.3 });
+    if (pct >= 70) { fxFloat(pt.x, pt.y - 24, pct >= 90 ? '🌟 太厉害了！' : '✨ 做得不错！', pct >= 90 ? 'gold' : ''); sfxVictory(); }
+  }
 
   /* ---------- 顶部选择器 ---------- */
   function renderSelectors() {
@@ -39206,6 +39385,7 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
       if (ok) fb.className = 'fb good';
       else fb.className = 'fb bad';
     }
+    if (ok) fxCorrectFill();
   }
   function paintFillAnswered() {
     var f = state.fill; var it = f.items[f.idx];
@@ -39242,6 +39422,7 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
     document.getElementById('fillAgain').addEventListener('click', function () { initFill(); renderFill(); });
     document.getElementById('fillToOrder').addEventListener('click', function () { state.mode = 'order'; resetMode(); renderAll(); });
     document.getElementById('fillToRole').addEventListener('click', function () { state.mode = 'role'; resetMode(); renderAll(); });
+    setTimeout(function () { if (state.mode === 'fill' && state.fill && state.fill.idx >= state.fill.items.length) fxResult(pct); }, 70);
   }
 
   /* ================= 玩法二：对话排序 ================= */
@@ -39308,6 +39489,8 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
       o.fb = 'ok';
       if (o.placed.length === o.dlg.turns.length) { o.done = true; o.fb = ''; }
       renderOrder();
+      if (o.done) fxOrderComplete();
+      else fxCorrectStep(document.querySelector('.order-placed .turn:last-child .bub') || document.querySelector('.done-banner'));
     } else {
       o.mistakes++; o.wrong = idx; o.fb = 'bad';
       renderOrder();
@@ -39393,6 +39576,7 @@ var DIALOG_DATA = {"六上":{"Unit 1":[{"id":"g6u1d1","book":"六上","unit":"Un
     else if (state.mode === 'order') renderOrder();
     else renderRole();
   }
+  initFx();
   resetMode();
   renderAll();
 })();
